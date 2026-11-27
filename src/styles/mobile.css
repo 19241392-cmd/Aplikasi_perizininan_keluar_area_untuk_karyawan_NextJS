@@ -1,0 +1,3668 @@
+/* ===================================================================
+   SISTEM PERIZINAN KELUAR AREA - PT PUPUK KUJANG CIKAMPEK
+   MOBILE RESPONSIVE STYLESHEET (DUAL-CONTAINER MOBILE ISOLATION)
+   Ref: Figma Mobile PDFs (Karyawan, Atasan, Pos Jaga)
+   =================================================================== */
+
+/* -------------------------------------------------------------------
+   1. VIEWPORT & CONTAINER DISPLAY RULES
+   ------------------------------------------------------------------- */
+#mobileAppContainer {
+  display: none;
+}
+
+@media (max-width: 768px) {
+
+  html,
+  body {
+    overflow-x: clip !important;
+  }
+
+  #desktopAppContainer {
+    display: none !important;
+  }
+
+  #mobileAppContainer {
+    display: block !important;
+    background: #f8fafc;
+    min-height: 100vh;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    position: relative;
+    padding-bottom: 74px;
+    /* Space for bottom nav */
+    box-shadow: none;
+    font-family: var(--font-sans, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+    color: #0f172a;
+    -webkit-tap-highlight-color: transparent;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+}
+
+@media (min-width: 769px) {
+  #mobileAppContainer {
+    display: none !important;
+  }
+
+  #desktopAppContainer {
+    display: flex !important;
+  }
+}
+
+/* -------------------------------------------------------------------
+   2. MOBILE TOP APP BAR
+   ------------------------------------------------------------------- */
+.mobile-top-bar {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px 10px 16px;
+  background: #ffffff;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.mobile-brand-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobile-brand-img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
+.mobile-brand-text-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.mobile-brand-name {
+  font-weight: 800;
+  font-size: 0.925rem;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  display: block;
+}
+
+.mobile-brand-sub {
+  font-size: 0.7rem;
+  color: #059669;
+  font-weight: 700;
+  line-height: 1.15;
+  display: block;
+  margin-top: 1px;
+}
+
+.mobile-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  border: 1.5px solid #a7f3d0;
+  color: #047857;
+  font-weight: 800;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease;
+}
+
+.mobile-user-avatar:active {
+  transform: scale(0.92);
+}
+
+.mobile-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-top-role-pill {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.725rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: all 0.15s ease;
+  outline: none;
+}
+
+.mobile-top-role-pill:hover,
+.mobile-top-role-pill:active {
+  background: #e2e8f0;
+  transform: scale(0.97);
+}
+
+body.theme-dark .mobile-top-role-pill {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+/* -------------------------------------------------------------------
+   3. MOBILE CONTENT WRAPPER & HEADERS
+   ------------------------------------------------------------------- */
+.mobile-main-content {
+  padding: 14px 16px 88px 16px;
+  box-sizing: border-box;
+}
+
+.mobile-page-header {
+  margin-bottom: 1rem;
+}
+
+.mobile-page-category-tag {
+  font-size: 0.675rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #059669;
+  margin-bottom: 2px;
+}
+
+.mobile-page-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.mobile-page-subtitle {
+  font-size: 0.775rem;
+  color: #64748b;
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+/* -------------------------------------------------------------------
+   4. HERO CARDS (CORPORATE FOREST GREEN #1b3b2b)
+   ------------------------------------------------------------------- */
+.mobile-hero-card {
+  background: linear-gradient(145deg, #163324 0%, #1e4531 100%);
+  border-radius: 16px;
+  padding: 18px 16px;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(22, 51, 36, 0.2);
+  margin-bottom: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.mobile-hero-card::after {
+  content: '';
+  position: absolute;
+  top: -20px;
+  right: -20px;
+  width: 90px;
+  height: 90px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.mobile-hero-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #a7f3d0;
+  margin-bottom: 8px;
+}
+
+.mobile-hero-greeting-sub {
+  font-size: 0.75rem;
+  color: #a7f3d0;
+  font-weight: 600;
+}
+
+.mobile-hero-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 2px 0 3px 0;
+  letter-spacing: -0.01em;
+}
+
+.mobile-hero-role {
+  font-size: 0.8rem;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.mobile-hero-meta {
+  font-size: 0.725rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.mobile-hero-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  margin: 12px 0;
+}
+
+/* Dynamic Strip inside Hero */
+.mobile-active-strip {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.mobile-active-strip-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.mobile-active-strip-title {
+  font-size: 0.725rem;
+  font-weight: 800;
+  color: #34d399;
+  letter-spacing: 0.3px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mobile-active-strip-badge {
+  background: #059669;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.mobile-active-strip-desc {
+  font-size: 0.725rem;
+  color: #f1f5f9;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.mobile-active-strip-time {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+/* Hero Action Button */
+.mobile-hero-btn {
+  width: 100%;
+  background: #ffffff;
+  color: #1e3a2b;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.825rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.mobile-hero-btn:active {
+  transform: scale(0.98);
+  background: #f1f5f9;
+}
+
+/* -------------------------------------------------------------------
+   5. SEGMENT SWITCHERS & TABS
+   ------------------------------------------------------------------- */
+.mobile-segment-toggle {
+  display: flex;
+  background: #e2e8f0;
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+  margin-bottom: 1rem;
+  height: 36px;
+  box-sizing: border-box;
+}
+
+.mobile-seg-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 0.8125rem;
+  /* 13px */
+  font-weight: 700;
+  color: #64748b;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.mobile-seg-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+/* -------------------------------------------------------------------
+   6. CARDS & CONTAINER STYLING
+   ------------------------------------------------------------------- */
+.mobile-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 1rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+
+.mobile-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.mobile-card-title {
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+/* 3-Column Stats Card */
+.mobile-stats-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 1rem;
+}
+
+.mobile-stat-col {
+  text-align: center;
+  padding: 4px 6px;
+  border-right: 1px solid #f1f5f9;
+}
+
+.mobile-stat-col:last-child {
+  border-right: none;
+}
+
+.mobile-stat-label {
+  font-size: 0.675rem;
+  color: #64748b;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.mobile-stat-number {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+  margin: 3px 0 2px 0;
+}
+
+.mobile-stat-caption {
+  font-size: 0.65rem;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+/* -------------------------------------------------------------------
+   7. TICKETS & LIST ITEMS (MATCHING FIGMA CARDS)
+   ------------------------------------------------------------------- */
+.mobile-ticket-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.mobile-ticket-item:active {
+  transform: scale(0.99);
+  border-color: #cbd5e1;
+}
+
+.mobile-ticket-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+
+.mobile-ticket-id {
+  font-size: 0.825rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.mobile-ticket-date {
+  font-size: 0.675rem;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.mobile-ticket-category {
+  font-size: 0.725rem;
+  color: #059669;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.mobile-ticket-dest {
+  font-size: 0.8rem;
+  color: #1e293b;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-bottom: 4px;
+}
+
+.mobile-ticket-reason {
+  font-size: 0.725rem;
+  color: #64748b;
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+
+.mobile-ticket-grid-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: #f8fafc;
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.mobile-meta-sub {
+  font-size: 0.65rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.mobile-meta-val {
+  font-size: 0.75rem;
+  color: #0f172a;
+  font-weight: 700;
+  margin-top: 1px;
+}
+
+/* Status Badges - Prominent Pill / Badge as requested in Point 4 */
+.mobile-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.mobile-badge.disetujui,
+.mobile-badge.selesai {
+  color: #047857 !important;
+  background: #ecfdf5 !important;
+  border: 1px solid #a7f3d0 !important;
+}
+
+.mobile-badge.sedang-di-luar {
+  color: #6b21a8 !important;
+  background: #f3e8ff !important;
+  border: 1px solid #d8b4fe !important;
+}
+
+.mobile-badge.menunggu {
+  color: #b45309 !important;
+  background: #fef3c7 !important;
+  border: 1px solid #fde68a !important;
+}
+
+.mobile-badge.kedaluwarsa {
+  color: #c2410c !important;
+  background: #fff7ed !important;
+  border: 1px solid #fed7aa !important;
+}
+
+.mobile-badge.terlambat,
+.mobile-badge.darurat,
+.mobile-badge.ditolak {
+  color: #b91c1c !important;
+  background: #fef2f2 !important;
+  border: 1px solid #fecdd3 !important;
+}
+
+.mobile-badge.dibatalkan {
+  color: #475569 !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+/* -------------------------------------------------------------------
+   8. BUTTONS & ACTIONS (Rule: Tombol Utama = Biru, Setujui = Hijau Tua, Tolak = Merah)
+   ------------------------------------------------------------------- */
+.mobile-btn-primary {
+  width: 100%;
+  background: #2563eb;
+  color: #ffffff;
+  border: 1px solid #1d4ed8;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.825rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.25);
+  transition: all 0.15s ease;
+}
+
+.mobile-btn-primary:active {
+  transform: scale(0.98);
+  background: #1d4ed8;
+}
+
+.mobile-btn-approve {
+  width: 100%;
+  background: #047857;
+  color: #ffffff;
+  border: 1px solid #065f46;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.2);
+  transition: all 0.15s ease;
+}
+
+.mobile-btn-approve:active {
+  transform: scale(0.98);
+  background: #065f46;
+}
+
+.mobile-hero-btn-white {
+  background: #ffffff;
+  color: #065f46;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  transition: all 0.15s ease;
+}
+
+.mobile-hero-btn-white:active {
+  transform: scale(0.97);
+  background: #f1f5f9;
+}
+
+.mobile-btn-secondary {
+  width: 100%;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.mobile-btn-secondary:active {
+  transform: scale(0.98);
+  background: #f8fafc;
+}
+
+.mobile-btn-danger {
+  width: 100%;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.mobile-btn-danger:active {
+  background: #fee2e2;
+}
+
+/* Specific Solid Action Buttons (Mobile Parity) */
+.mobile-btn-edit-solid {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: 1.5px solid #2563eb !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25) !important;
+}
+
+.mobile-btn-edit-solid:hover,
+.mobile-btn-edit-solid:active {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+.mobile-btn-cancel-solid {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  border: 1.5px solid #dc2626 !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.25) !important;
+}
+
+.mobile-btn-cancel-solid:hover,
+.mobile-btn-cancel-solid:active {
+  background: #b91c1c !important;
+  border-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+.mobile-btn-extend-solid {
+  background: #d97706 !important;
+  color: #ffffff !important;
+  border: 1.5px solid #d97706 !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 1px 3px rgba(217, 119, 6, 0.25) !important;
+}
+
+.mobile-btn-extend-solid:hover,
+.mobile-btn-extend-solid:active {
+  background: #b45309 !important;
+  border-color: #b45309 !important;
+  color: #ffffff !important;
+}
+
+.mobile-btn-qr-blue,
+.mobile-btn-qr-outline {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: 1.5px solid #2563eb !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2) !important;
+  transition: all 0.15s ease !important;
+}
+
+.mobile-btn-qr-blue:hover,
+.mobile-btn-qr-blue:active,
+.mobile-btn-qr-outline:hover,
+.mobile-btn-qr-outline:active {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+/* Info Box Components */
+.mobile-info-box-blue {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 10px 0;
+}
+
+.mobile-info-box-blue-title {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #1e40af;
+  margin-bottom: 2px;
+}
+
+.mobile-info-box-blue-desc {
+  font-size: 0.7rem;
+  color: #2563eb;
+  line-height: 1.35;
+}
+
+.mobile-info-box-yellow {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 10px 0;
+}
+
+.mobile-info-box-yellow-title {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #92400e;
+  margin-bottom: 2px;
+}
+
+.mobile-info-box-yellow-desc {
+  font-size: 0.7rem;
+  color: #b45309;
+  line-height: 1.35;
+}
+
+/* Volume Bar Chart */
+.mobile-bar-chart-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 90px;
+  padding-top: 15px;
+  gap: 8px;
+}
+
+.mobile-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.mobile-bar-value {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #64748b;
+}
+
+.mobile-bar-pillar {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 6px 6px 2px 2px;
+  background: #cbd5e1;
+  transition: height 0.3s ease;
+}
+
+.mobile-bar-pillar.peak {
+  background: #2563eb;
+}
+
+.mobile-bar-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.mobile-btn-group-stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mobile-link-rincian {
+  display: inline-block;
+  font-size: 0.775rem;
+  color: #059669;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* -------------------------------------------------------------------
+   9. TIMELINE / KRONOLOGI
+   ------------------------------------------------------------------- */
+.mobile-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 6px;
+}
+
+.mobile-timeline-item {
+  display: flex;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 14px;
+}
+
+.mobile-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.mobile-timeline-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 16px;
+  flex-shrink: 0;
+}
+
+.mobile-timeline-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  margin-top: 4px;
+  z-index: 2;
+}
+
+.mobile-timeline-dot.active {
+  background: #059669;
+  box-shadow: 0 0 0 2px #a7f3d0;
+}
+
+.mobile-timeline-dot.done {
+  background: #059669;
+}
+
+.mobile-timeline-line {
+  width: 2px;
+  flex: 1;
+  background: #e2e8f0;
+  margin-top: 2px;
+  margin-bottom: -4px;
+}
+
+.mobile-timeline-item:last-child .mobile-timeline-line {
+  display: none;
+}
+
+.mobile-timeline-content {
+  flex: 1;
+}
+
+.mobile-timeline-time {
+  font-size: 0.675rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.mobile-timeline-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 1px;
+}
+
+.mobile-timeline-desc {
+  font-size: 0.725rem;
+  color: #64748b;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+/* -------------------------------------------------------------------
+   10. SEARCH & FILTER CONTROLS
+   ------------------------------------------------------------------- */
+.mobile-search-bar {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 12px;
+  gap: 8px;
+  margin-bottom: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.mobile-search-bar input {
+  border: none;
+  background: transparent;
+  width: 100%;
+  font-size: 0.8rem;
+  color: #0f172a;
+  outline: none;
+  font-family: inherit;
+}
+
+.mobile-filter-chips-scroll {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+}
+
+.mobile-filter-chips-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-filter-chip {
+  padding: 5px 12px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  font-size: 0.725rem;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.mobile-filter-chip.active {
+  background: #ecfdf5;
+  border-color: #059669;
+  color: #047857;
+}
+
+/* -------------------------------------------------------------------
+   11. FORM STYLING (NORMAL & DARURAT)
+   ------------------------------------------------------------------- */
+.mobile-form-section {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.mobile-form-section-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mobile-form-group {
+  margin-bottom: 12px;
+}
+
+.mobile-form-group:last-child {
+  margin-bottom: 0;
+}
+
+.mobile-form-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 5px;
+}
+
+.mobile-form-label span.req {
+  color: #dc2626;
+}
+
+.mobile-input,
+.mobile-select,
+.mobile-textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 0.825rem;
+  color: #0f172a;
+  background: #ffffff;
+  outline: none;
+  box-sizing: border-box;
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mobile-input:focus,
+.mobile-select:focus,
+.mobile-textarea:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+.mobile-textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+
+.mobile-emergency-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.mobile-emergency-banner-title {
+  font-size: 0.825rem;
+  font-weight: 800;
+  color: #b91c1c;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mobile-emergency-banner-desc {
+  font-size: 0.725rem;
+  color: #991b1b;
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+/* -------------------------------------------------------------------
+   12. SCANNER & POS JAGA VIEWPORT
+   ------------------------------------------------------------------- */
+.mobile-gate-selector-wrap {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+}
+
+.mobile-gate-btn {
+  flex: 1;
+  min-width: 110px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  text-align: center;
+}
+
+.mobile-gate-btn.active {
+  background: #1e3a2b;
+  border-color: #1e3a2b;
+  color: #ffffff;
+}
+
+.mobile-scanner-box {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: transparent;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.mobile-scanner-laser {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #10b981;
+  box-shadow: 0 0 12px #10b981, 0 0 24px #10b981;
+  animation: mobileScanMove 2.5s infinite alternate ease-in-out;
+}
+
+@keyframes mobileScanMove {
+  0% {
+    top: 10%;
+  }
+
+  100% {
+    top: 90%;
+  }
+}
+
+.mobile-scanner-frame {
+  width: 70%;
+  height: 70%;
+  border: 2px dashed rgba(255, 255, 255, 0.4);
+  border-radius: 16px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* -------------------------------------------------------------------
+   13. BOTTOM NAVIGATION BAR
+   ------------------------------------------------------------------- */
+.mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 50;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.mobile-bottom-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #64748b;
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 0.675rem;
+  font-weight: 700;
+  transition: color 0.15s ease;
+  padding: 6px 0;
+  user-select: none;
+}
+
+.mobile-bottom-nav-item svg {
+  width: 22px;
+  height: 22px;
+  stroke: #64748b;
+  stroke-width: 2;
+  transition: stroke 0.15s ease, transform 0.15s ease;
+}
+
+.mobile-bottom-nav-item.active {
+  color: #059669;
+}
+
+.mobile-bottom-nav-item.active svg {
+  stroke: #059669;
+  transform: translateY(-2px);
+}
+
+/* Badge on nav item */
+.mobile-nav-badge {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 18px);
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+
+/* -------------------------------------------------------------------
+   14. BOTTOM SHEET & MODALS
+   ------------------------------------------------------------------- */
+.mobile-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 10040 !important;
+  display: none;
+  pointer-events: none;
+}
+
+.mobile-bottom-sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 22px 22px 0 0;
+  max-height: 92vh;
+  overflow: hidden;
+  z-index: 10050 !important;
+  transform: translateY(100%);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.mobile-modal-backdrop.open {
+  display: block !important;
+  pointer-events: auto !important;
+}
+
+.mobile-bottom-sheet.open {
+  display: flex !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+  transform: translateY(0) !important;
+}
+
+/* Modal Popup Centered Mode (Opsi Pembatalan & Dialog Tengah Layar) */
+.mobile-bottom-sheet.modal-center {
+  top: 50% !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  width: calc(100% - 32px) !important;
+  max-width: 380px !important;
+  border-radius: 18px !important;
+  transform: translate(-50%, -50%) scale(0.92) !important;
+  opacity: 0 !important;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease !important;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.45) !important;
+  margin: 0 !important;
+}
+
+.mobile-bottom-sheet.modal-center.open {
+  transform: translate(-50%, -50%) scale(1) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: flex !important;
+}
+
+.mobile-bottom-sheet.modal-center .mobile-sheet-handle-bar {
+  display: none !important;
+}
+
+.mobile-bottom-sheet.modal-center .mobile-sheet-header {
+  border-radius: 18px 18px 0 0 !important;
+}
+
+.mobile-bottom-sheet.modal-center .mobile-sheet-body {
+  border-radius: 0 0 18px 18px !important;
+  padding-bottom: 20px !important;
+  max-height: 80vh !important;
+}
+
+.mobile-sheet-handle-bar {
+  width: 36px;
+  height: 4px;
+  background: #cbd5e1;
+  border-radius: 999px;
+  margin: 10px auto 4px auto;
+  flex-shrink: 0;
+}
+
+.mobile-sheet-header {
+  padding: 10px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
+}
+
+.mobile-sheet-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.mobile-sheet-close {
+  background: #f1f5f9;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 1rem;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-sheet-body {
+  padding: 16px 18px calc(36px + env(safe-area-inset-bottom, 16px)) 18px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1;
+  overscroll-behavior: contain;
+}
+
+/* -------------------------------------------------------------------
+   15. FLOATING ROLE SWITCHER (Moved to top header to avoid obscuring stats)
+   ------------------------------------------------------------------- */
+/* Centered Confirm Dialog & Modal Overlay */
+.mobile-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10060 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.mobile-confirm-dialog-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  color: #0f172a;
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.25);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.mobile-confirm-dialog-title {
+  color: #0f172a;
+}
+
+.mobile-role-floating-pill {
+  display: none !important;
+}
+
+/* -------------------------------------------------------------------
+   16. DARK MODE OVERRIDES FOR MOBILE
+   ------------------------------------------------------------------- */
+body.theme-dark #mobileAppContainer {
+  background: #0b1120 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-top-bar {
+  background: rgba(15, 23, 42, 0.95) !important;
+  border-bottom-color: #1e293b !important;
+}
+
+body.theme-dark .mobile-brand-name,
+body.theme-dark .mobile-page-title,
+body.theme-dark .mobile-card-title,
+body.theme-dark .mobile-stat-number,
+body.theme-dark .mobile-ticket-id,
+body.theme-dark .mobile-sheet-title,
+body.theme-dark .mobile-form-section-title {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-card,
+body.theme-dark .mobile-stats-card,
+body.theme-dark .mobile-ticket-item,
+body.theme-dark .mobile-form-section,
+body.theme-dark .mobile-bottom-sheet {
+  background: #131b2a !important;
+  border-color: #1e293b !important;
+}
+
+body.theme-dark .mobile-form-stepper {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+body.theme-dark .m-step-text {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .m-step-line {
+  background: #334155 !important;
+}
+
+body.theme-dark .mobile-ticket-grid-meta {
+  background: #1e293b !important;
+}
+
+body.theme-dark .mobile-meta-val {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-segment-toggle {
+  background: #1e293b !important;
+}
+
+body.theme-dark .mobile-seg-btn {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-seg-btn.active {
+  background: #0f172a !important;
+  color: #34d399 !important;
+}
+
+body.theme-dark .mobile-bottom-nav {
+  background: rgba(15, 23, 42, 0.98) !important;
+  border-top-color: #1e293b !important;
+}
+
+body.theme-dark .mobile-input,
+body.theme-dark .mobile-select,
+body.theme-dark .mobile-textarea,
+body.theme-dark .mobile-search-bar {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-btn-secondary {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+/* -------------------------------------------------------------------
+   17. MOBILE TOAST NOTIFICATION POSITIONING (TOP BAR STYLE)
+   ------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .toast-container {
+    top: 58px !important;
+    bottom: auto !important;
+    left: 16px !important;
+    right: 16px !important;
+    max-width: 448px !important;
+    margin: 0 auto !important;
+    z-index: 99999 !important;
+    pointer-events: none !important;
+  }
+
+  .toast {
+    font-size: 0.775rem !important;
+    padding: 8px 14px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25) !important;
+    backdrop-filter: blur(8px) !important;
+    animation: toast-slide-down 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+}
+
+@keyframes toast-slide-down {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* -------------------------------------------------------------------
+   18. MOBILE FORM & APPROVER SEARCHABLE DROPDOWN (MIRRORING PC)
+   ------------------------------------------------------------------- */
+.mobile-approver-combobox-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.mobile-approver-input-box {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  gap: 8px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.mobile-approver-input-box:focus-within {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+}
+
+.mobile-approver-search-input {
+  border: none !important;
+  background: transparent !important;
+  outline: none !important;
+  width: 100%;
+  font-size: 0.775rem;
+  color: #0f172a;
+  padding: 0 !important;
+  font-family: inherit;
+}
+
+.mobile-approver-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 120;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-approver-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.mobile-approver-item:last-child {
+  border-bottom: none;
+}
+
+.mobile-approver-item:active,
+.mobile-approver-item:hover {
+  background: #f8fafc;
+}
+
+.mobile-approver-item-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mobile-approver-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobile-approver-item-name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-approver-item-role {
+  font-size: 0.7rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.mobile-approver-selected-card {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-approver-selected-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mobile-approver-selected-meta {
+  min-width: 0;
+}
+
+.mobile-approver-selected-name {
+  font-size: 0.825rem;
+  font-weight: 800;
+  color: #14532d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-approver-selected-title {
+  font-size: 0.7rem;
+  color: #166534;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-btn-change-approver {
+  background: #ffffff;
+  border: 1px solid #bbf7d0;
+  color: #059669;
+  font-size: 0.725rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mobile-summary-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+}
+
+.mobile-summary-row {
+  display: grid;
+  grid-template-columns: 125px 1fr;
+  align-items: start;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.mobile-summary-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.mobile-summary-row:first-child {
+  padding-top: 0;
+}
+
+.mobile-summary-label {
+  color: #64748b;
+  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: left;
+  margin: 0;
+}
+
+.mobile-summary-value {
+  color: #0f172a;
+  font-weight: 700;
+  text-align: left;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  font-size: 0.775rem;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.mobile-summary-value.truncate,
+.mobile-summary-row .mobile-summary-value.truncate {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.mobile-text-truncate {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
+.mobile-text-truncate-inline {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.mobile-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.mobile-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.mobile-wrap-text {
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  white-space: normal !important;
+}
+
+/* Dark mode overrides for new form elements */
+body.theme-dark .mobile-approver-input-box {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-approver-search-input {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-approver-dropdown {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+}
+
+body.theme-dark .mobile-approver-item {
+  border-bottom-color: #1e293b !important;
+}
+
+body.theme-dark .mobile-approver-item:hover,
+body.theme-dark .mobile-approver-item:active {
+  background: #1e293b !important;
+}
+
+body.theme-dark .mobile-approver-item-name {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-approver-selected-card {
+  background: #064e3b !important;
+  border-color: #059669 !important;
+}
+
+body.theme-dark .mobile-approver-selected-name {
+  color: #a7f3d0 !important;
+}
+
+body.theme-dark .mobile-approver-selected-title {
+  color: #6ee7b7 !important;
+}
+
+body.theme-dark .mobile-summary-card {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+body.theme-dark .mobile-summary-value {
+  color: #f8fafc !important;
+}
+
+/* ===================================================================
+   DARK MODE VISIBILITY: KRONOLOGI TERCATAT, TIMELINE & TEXT CONTRAST (ALL ACTORS)
+   =================================================================== */
+body.theme-dark .mobile-timeline-title,
+.theme-dark .mobile-timeline-title {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-timeline-desc,
+.theme-dark .mobile-timeline-desc {
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark .mobile-timeline-time,
+.theme-dark .mobile-timeline-time {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-timeline-dot,
+.theme-dark .mobile-timeline-dot {
+  background: #475569 !important;
+  border-color: #1e293b !important;
+  box-shadow: 0 0 0 1px #475569 !important;
+}
+
+body.theme-dark .mobile-timeline-dot.active,
+.theme-dark .mobile-timeline-dot.active,
+body.theme-dark .mobile-timeline-dot.done,
+.theme-dark .mobile-timeline-dot.done {
+  background: #10b981 !important;
+  box-shadow: 0 0 0 2px #065f46 !important;
+  border-color: #0f172a !important;
+}
+
+body.theme-dark .mobile-timeline-line,
+.theme-dark .mobile-timeline-line {
+  background: #334155 !important;
+}
+
+body.theme-dark .mobile-timeline p,
+.theme-dark .mobile-timeline p,
+body.theme-dark .mobile-card p,
+.theme-dark .mobile-card p,
+body.theme-dark .mobile-bottom-sheet p,
+.theme-dark .mobile-bottom-sheet p {
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark .mobile-card-title,
+.theme-dark .mobile-card-title,
+body.theme-dark .mobile-card h2,
+.theme-dark .mobile-card h2,
+body.theme-dark .mobile-card h3,
+.theme-dark .mobile-card h3,
+body.theme-dark .mobile-card h4,
+.theme-dark .mobile-card h4 {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-meta-sub,
+.theme-dark .mobile-meta-sub {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-meta-val,
+.theme-dark .mobile-meta-val {
+  color: #f8fafc !important;
+}
+
+/* Explicit high-contrast white overrides for dark mode across all inline text */
+body.theme-dark #mobileAppContainer [style*="color: #0f172a"],
+body.theme-dark #mobileAppContainer [style*="color:#0f172a"],
+.theme-dark #mobileAppContainer [style*="color: #0f172a"],
+.theme-dark #mobileAppContainer [style*="color:#0f172a"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #0f172a"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#0f172a"],
+.theme-dark .mobile-bottom-sheet [style*="color: #0f172a"],
+.theme-dark .mobile-bottom-sheet [style*="color:#0f172a"],
+body.theme-dark #mobileAppContainer [style*="color: #1e293b"],
+body.theme-dark #mobileAppContainer [style*="color:#1e293b"],
+.theme-dark #mobileAppContainer [style*="color: #1e293b"],
+.theme-dark #mobileAppContainer [style*="color:#1e293b"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #1e293b"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#1e293b"],
+.theme-dark .mobile-bottom-sheet [style*="color: #1e293b"],
+.theme-dark .mobile-bottom-sheet [style*="color:#1e293b"],
+body.theme-dark #mobileAppContainer [style*="color: #334155"],
+body.theme-dark #mobileAppContainer [style*="color:#334155"],
+.theme-dark #mobileAppContainer [style*="color: #334155"],
+.theme-dark #mobileAppContainer [style*="color:#334155"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #334155"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#334155"],
+.theme-dark .mobile-bottom-sheet [style*="color: #334155"],
+.theme-dark .mobile-bottom-sheet [style*="color:#334155"] {
+  color: #f8fafc !important;
+}
+
+body.theme-dark #mobileAppContainer [style*="color: #475569"],
+body.theme-dark #mobileAppContainer [style*="color:#475569"],
+.theme-dark #mobileAppContainer [style*="color: #475569"],
+.theme-dark #mobileAppContainer [style*="color:#475569"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #475569"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#475569"],
+.theme-dark .mobile-bottom-sheet [style*="color: #475569"],
+.theme-dark .mobile-bottom-sheet [style*="color:#475569"],
+body.theme-dark #mobileAppContainer [style*="color: #64748b"],
+body.theme-dark #mobileAppContainer [style*="color:#64748b"],
+.theme-dark #mobileAppContainer [style*="color: #64748b"],
+.theme-dark #mobileAppContainer [style*="color:#64748b"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #64748b"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#64748b"],
+.theme-dark .mobile-bottom-sheet [style*="color: #64748b"],
+.theme-dark .mobile-bottom-sheet [style*="color:#64748b"] {
+  color: #cbd5e1 !important;
+}
+
+@media (max-width: 390px) {
+  .mobile-form-grid-2col {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+}
+
+/* Pos Jaga Mobile Visual Enhancements */
+.mobile-quick-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.mobile-quick-card:hover,
+.mobile-quick-card:active {
+  transform: translateY(-1px);
+  border-color: #2563eb;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
+}
+
+.mobile-scanner-idle {
+  background: #f8fafc;
+  border: 2px dashed #cbd5e1;
+  border-radius: 16px;
+  padding: 24px 16px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.mobile-scanner-idle .mobile-scanner-title {
+  color: #0f172a;
+}
+
+.mobile-scanner-idle .mobile-scanner-btn-upload {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+
+body.theme-dark .mobile-scanner-idle {
+  background: #111c2e !important;
+  border: 1.5px dashed #243550 !important;
+}
+
+body.theme-dark .mobile-scanner-idle .mobile-scanner-icon {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-scanner-idle .mobile-scanner-title {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-scanner-idle p {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-scanner-idle .mobile-scanner-btn-upload {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+}
+
+.mobile-video-wrap {
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #090d16;
+  position: relative;
+  margin-bottom: 14px;
+  min-height: 260px;
+}
+
+.mobile-scanner-viewfinder,
+.mobile-scanner-corner,
+.mobile-scanner-laser {
+  display: none !important;
+}
+
+.mobile-scanner-box {
+  width: 200px;
+  height: 200px;
+  background: transparent !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  border-radius: 16px;
+  position: relative;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+}
+
+.mobile-scanner-corner {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-color: #10b981;
+  border-style: solid;
+}
+
+.mobile-scanner-corner.tl { top: -2px; left: -2px; border-width: 4px 0 0 4px; border-top-left-radius: 14px; }
+.mobile-scanner-corner.tr { top: -2px; right: -2px; border-width: 4px 4px 0 0; border-top-right-radius: 14px; }
+.mobile-scanner-corner.bl { bottom: -2px; left: -2px; border-width: 0 0 4px 4px; border-bottom-left-radius: 14px; }
+.mobile-scanner-corner.br { bottom: -2px; right: -2px; border-width: 0 4px 4px 0; border-bottom-right-radius: 14px; }
+
+.mobile-scanner-laser {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  animation: mobileLaserScan 2s infinite ease-in-out alternate;
+}
+
+@keyframes mobileLaserScan {
+  0% { top: 8px; }
+  100% { top: 190px; }
+}
+
+/* ===================================================================
+   19. COMPACT MOBILE FILTER & DROPDOWN SYSTEM
+   (Strictly scoped to #mobileAppContainer - Zero impact on PC)
+   =================================================================== */
+#mobileAppContainer .mobile-filter-toggle-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 10px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 10px !important;
+  font-size: 0.8125rem !important;
+  /* 13px */
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  transition: all 0.15s ease !important;
+  user-select: none !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+
+#mobileAppContainer .mobile-filter-toggle-btn:active {
+  transform: scale(0.97) !important;
+  background: #f1f5f9 !important;
+}
+
+#mobileAppContainer .mobile-filter-toggle-btn.active {
+  background: #ecfdf5 !important;
+  border-color: #059669 !important;
+  color: #047857 !important;
+}
+
+#mobileAppContainer .mobile-filter-panel {
+  background: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+  margin-bottom: 14px !important;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04) !important;
+  animation: mobileFilterSlide 0.18s ease-out !important;
+}
+
+@keyframes mobileFilterSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#mobileAppContainer .mobile-filter-panel-title {
+  font-size: 0.8125rem !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  margin-bottom: 12px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+#mobileAppContainer .mobile-filter-label {
+  display: block !important;
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
+  color: #475569 !important;
+  margin-bottom: 5px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.025em !important;
+}
+
+#mobileAppContainer .mobile-filter-input,
+#mobileAppContainer .mobile-filter-select,
+#mobileAppContainer .mobile-filter-date,
+#mobileAppContainer input.mobile-input,
+#mobileAppContainer select.mobile-select {
+  width: 100% !important;
+  font-size: 0.725rem !important;
+  line-height: 1.35 !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  box-sizing: border-box !important;
+  font-family: inherit !important;
+  outline: none !important;
+  height: 35px !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+#mobileAppContainer .mobile-filter-input:focus,
+#mobileAppContainer .mobile-filter-select:focus,
+#mobileAppContainer .mobile-filter-date:focus,
+#mobileAppContainer input.mobile-input:focus,
+#mobileAppContainer select.mobile-select:focus {
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12) !important;
+}
+
+/* Custom dropdown arrow for mobile select ONLY (not date) */
+#mobileAppContainer select.mobile-select,
+#mobileAppContainer .mobile-filter-select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 12px 12px !important;
+  padding-right: 30px !important;
+}
+
+/* Dedicated clean date input for mobile filter (no fake chevron arrow) */
+#mobileAppContainer .mobile-filter-date {
+  appearance: auto !important;
+  -webkit-appearance: auto !important;
+  background-image: none !important;
+  padding: 0 8px !important;
+  font-weight: 600 !important;
+}
+
+/* Mobile Filter Close Button */
+#mobileAppContainer .mobile-filter-close-btn {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 6px !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
+  color: #64748b !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  transition: background 0.12s ease, color 0.12s ease !important;
+}
+
+#mobileAppContainer .mobile-filter-close-btn:active {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Mobile Filter Reset Button */
+#mobileAppContainer .mobile-filter-reset-btn {
+  width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  background: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 8px !important;
+  color: #475569 !important;
+  font-size: 0.775rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease !important;
+}
+
+#mobileAppContainer .mobile-filter-reset-btn:active {
+  background: #e2e8f0 !important;
+  transform: scale(0.99) !important;
+}
+
+body.theme-dark #mobileAppContainer .mobile-filter-toggle-btn {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+body.theme-dark #mobileAppContainer .mobile-filter-toggle-btn.active {
+  background: #064e3b !important;
+  border-color: #059669 !important;
+  color: #a7f3d0 !important;
+}
+
+body.theme-dark #mobileAppContainer .mobile-filter-panel {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
+}
+
+body.theme-dark #mobileAppContainer .mobile-filter-panel-title {
+  color: #f8fafc !important;
+  border-bottom-color: #334155 !important;
+}
+
+body.theme-dark #mobileAppContainer .mobile-filter-label {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark #mobileAppContainer .mobile-filter-input,
+body.theme-dark #mobileAppContainer .mobile-filter-select,
+body.theme-dark #mobileAppContainer .mobile-filter-date,
+body.theme-dark #mobileAppContainer input.mobile-input,
+body.theme-dark #mobileAppContainer select.mobile-select {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark #mobileAppContainer .mobile-filter-close-btn {
+  background: #334155 !important;
+  border-color: #475569 !important;
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark #mobileAppContainer .mobile-filter-reset-btn {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #cbd5e1 !important;
+}
+
+
+
+
+/* Recent tickets individual boxes on Dashboard (Point 11.a) */
+.mobile-recent-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: pointer;
+  min-height: 48px;
+  transition: all 0.15s ease;
+}
+
+.mobile-recent-card:active {
+  background: #f8fafc;
+  transform: scale(0.99);
+}
+
+/* Riwayat Ticket Card (Non-clickable container to prevent accidental scroll opening) */
+.mobile-ticket-card {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  background: #ffffff;
+  padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+/* Riwayat Ticket List Row (Non-clickable container to prevent accidental scroll opening) */
+.mobile-ticket-list-row {
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  background: #ffffff;
+  padding: 12px 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+/* Dedicated "Lihat Detail" Button (Min 44x44px touch target, bold text, NO icons) */
+.mobile-btn-detail {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 14px;
+  font-size: 0.775rem;
+  font-weight: 700;
+  color: #047857;
+  background: #f0fdf4;
+  border: 1.5px solid #a7f3d0;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.mobile-btn-detail:active {
+  background: #dcfce7;
+  border-color: #86efac;
+  transform: scale(0.98);
+}
+
+/* Accessible 44x44 Trash Button (Point 3) */
+.mobile-btn-trash {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+}
+
+.mobile-btn-trash:active {
+  background: #f1f5f9;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+/* Solid Red Hapus Riwayat Button (Perubahan 4) */
+.mobile-btn-clear-history {
+  height: 36px;
+  min-height: 36px;
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+  background: #dc2626;
+  color: #ffffff;
+  border: 1.5px solid #dc2626;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.2);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.mobile-btn-clear-history:active:not(:disabled) {
+  background: #b91c1c;
+  transform: scale(0.98);
+}
+
+.mobile-btn-clear-history:disabled {
+  background: #fca5a5 !important;
+  border-color: #fca5a5 !important;
+  color: #ffffff !important;
+  opacity: 0.75 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* High contrast secondary text (Point 9) */
+.mobile-text-secondary {
+  color: #334155 !important;
+}
+
+/* -------------------------------------------------------------------
+   19. MOBILE NOTIFICATION BELL BUTTON & BADGE
+   ------------------------------------------------------------------- */
+.mobile-top-notif-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.mobile-top-notif-btn:active {
+  background: #f1f5f9;
+  transform: scale(0.96);
+}
+
+.mobile-notif-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.4);
+}
+
+/* -------------------------------------------------------------------
+   20. PEKERJAAN A & B: TOUCH HIT AREA, 360PX HEADER & AVATAR LOGOUT
+   ------------------------------------------------------------------- */
+.mobile-touch-hit-44 {
+  position: relative;
+}
+
+.mobile-touch-hit-44::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+}
+
+@media (max-width: 380px) {
+  .mobile-top-bar {
+    padding: 10px 12px !important;
+  }
+
+  .mobile-brand-left {
+    gap: 8px !important;
+  }
+
+  .mobile-brand-name {
+    font-size: 0.85rem !important;
+  }
+
+  .mobile-brand-sub {
+    max-width: 90px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .mobile-top-actions {
+    gap: 6px !important;
+  }
+
+  .mobile-top-role-pill {
+    padding: 4px 8px !important;
+    font-size: 0.725rem !important;
+  }
+}
+
+.mobile-avatar-sheet-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.mobile-avatar-sheet-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+}
+
+.mobile-btn-logout-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 14px;
+  background: #ffffff;
+  color: #dc2626;
+  border: 1.5px solid #fecaca;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+
+.mobile-btn-logout-item:active {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  transform: scale(0.98);
+}
+
+/* ===================================================================
+   MOBILE REFINEMENT (BAGIAN A, B, C & PERUBAHAN 1-4)
+   =================================================================== */
+
+/* Touch Target Helper: visual 36px, hit-area >= 44x44px tanpa shifting */
+.mobile-touch-hit-44 {
+  position: relative;
+}
+
+.mobile-touch-hit-44::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  pointer-events: auto;
+}
+
+/* A8: Hilangkan garis aksen border-left kartu riwayat di mobile */
+.mobile-ticket-item,
+.mobile-ticket-card {
+  border-left: 1px solid #e2e8f0 !important;
+}
+
+/* Solid Button Helpers */
+.mobile-btn-danger-solid {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+.mobile-btn-primary-solid {
+  background: #059669 !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+}
+/* ===================================================================
+   18. COMPREHENSIVE EDITORIAL DARK THEME FOR MOBILE APP
+   =================================================================== */
+
+body.theme-dark #mobileAppContainer,
+.theme-dark #mobileAppContainer {
+  background: #0b1120 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-top-bar,
+.theme-dark .mobile-top-bar {
+  background: rgba(15, 23, 42, 0.95) !important;
+  border-bottom: 1px solid #1e2c42 !important;
+}
+
+body.theme-dark .mobile-top-role-pill,
+.theme-dark .mobile-top-role-pill {
+  background: #141c2c !important;
+  color: #f8fafc !important;
+  border: 1px solid #1e2c42 !important;
+}
+
+body.theme-dark .mobile-top-role-pill span,
+.theme-dark .mobile-top-role-pill span {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-top-role-pill:hover,
+body.theme-dark .mobile-top-role-pill:active,
+.theme-dark .mobile-top-role-pill:hover,
+.theme-dark .mobile-top-role-pill:active {
+  background: #1a2438 !important;
+  border-color: #334155 !important;
+}
+
+body.theme-dark .mobile-top-notif-btn,
+.theme-dark .mobile-top-notif-btn {
+  background: #141c2c !important;
+  border: 1px solid #1e2c42 !important;
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark .mobile-top-notif-btn svg,
+.theme-dark .mobile-top-notif-btn svg {
+  stroke: #cbd5e1 !important;
+}
+
+body.theme-dark .mobile-bottom-nav,
+.theme-dark .mobile-bottom-nav {
+  background: rgba(15, 23, 42, 0.98) !important;
+  border-top: 1px solid #1e2c42 !important;
+}
+
+body.theme-dark .mobile-nav-item,
+.theme-dark .mobile-nav-item {
+  color: #64748b !important;
+}
+
+body.theme-dark .mobile-nav-item.active,
+.theme-dark .mobile-nav-item.active {
+  color: #34d399 !important;
+}
+
+body.theme-dark .mobile-nav-item.active svg,
+.theme-dark .mobile-nav-item.active svg {
+  stroke: #34d399 !important;
+}
+
+/* Mobile Hero Banner & Action Button */
+body.theme-dark .mobile-hero-banner,
+.theme-dark .mobile-hero-banner {
+  background: linear-gradient(135deg, #064e3b 0%, #065f46 100%) !important;
+  border: 1px solid #047857 !important;
+  color: #ffffff !important;
+}
+
+body.theme-dark .mobile-hero-title,
+.theme-dark .mobile-hero-title {
+  color: #ffffff !important;
+}
+
+body.theme-dark .mobile-hero-meta,
+.theme-dark .mobile-hero-meta {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+body.theme-dark .mobile-hero-btn,
+.theme-dark .mobile-hero-btn {
+  background: #10b981 !important;
+  color: #ffffff !important;
+  border: 1px solid #059669 !important;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35) !important;
+}
+
+body.theme-dark .mobile-hero-btn span,
+.theme-dark .mobile-hero-btn span {
+  color: #ffffff !important;
+}
+
+body.theme-dark .mobile-hero-btn:hover,
+body.theme-dark .mobile-hero-btn:active,
+.theme-dark .mobile-hero-btn:hover,
+.theme-dark .mobile-hero-btn:active {
+  background: #059669 !important;
+  transform: translateY(-1px);
+}
+
+/* Mobile Cards, Sections, Stats, Tickets */
+body.theme-dark .mobile-card,
+body.theme-dark .mobile-stats-card,
+body.theme-dark .mobile-ticket-item,
+body.theme-dark .mobile-form-section,
+body.theme-dark .mobile-quick-card,
+body.theme-dark .mobile-ticket-card,
+body.theme-dark .mobile-stat-card,
+.theme-dark .mobile-card,
+.theme-dark .mobile-stats-card,
+.theme-dark .mobile-ticket-item,
+.theme-dark .mobile-form-section,
+.theme-dark .mobile-quick-card,
+.theme-dark .mobile-ticket-card,
+.theme-dark .mobile-stat-card {
+  background: #141c2c !important;
+  border: 1px solid #1e2c42 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-ticket-item,
+.theme-dark .mobile-ticket-item {
+  border-left: 1px solid #1e2c42 !important;
+}
+
+body.theme-dark .mobile-ticket-list-row,
+.theme-dark .mobile-ticket-list-row {
+  background: #141c2c !important;
+  border: 1px solid #1e2c42 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-ticket-list-row:hover,
+body.theme-dark .mobile-ticket-list-row:active,
+.theme-dark .mobile-ticket-list-row:hover,
+.theme-dark .mobile-ticket-list-row:active {
+  background: #1a2438 !important;
+}
+
+body.theme-dark .mobile-ticket-grid-meta,
+.theme-dark .mobile-ticket-grid-meta {
+  background: #101726 !important;
+  border: 1px solid #1e2c42 !important;
+}
+
+body.theme-dark .mobile-meta-val,
+.theme-dark .mobile-meta-val {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-stat-number,
+body.theme-dark .mobile-stat-value,
+.theme-dark .mobile-stat-number,
+.theme-dark .mobile-stat-value {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-stat-label,
+body.theme-dark .mobile-stat-desc,
+.theme-dark .mobile-stat-label,
+.theme-dark .mobile-stat-desc {
+  color: #94a3b8 !important;
+}
+
+/* Mobile Bottom Sheets & Modal Overlays */
+body.theme-dark .mobile-bottom-sheet,
+.theme-dark .mobile-bottom-sheet {
+  background: #111622 !important;
+  border-top: 1px solid #1e2c42 !important;
+  color: #f8fafc !important;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7) !important;
+}
+
+body.theme-dark .mobile-sheet-header,
+.theme-dark .mobile-sheet-header {
+  border-bottom: 1px solid #1e2c42 !important;
+}
+
+body.theme-dark .mobile-sheet-title,
+.theme-dark .mobile-sheet-title {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-sheet-handle-bar,
+.theme-dark .mobile-sheet-handle-bar {
+  background: #334155 !important;
+}
+
+body.theme-dark .mobile-sheet-close,
+.theme-dark .mobile-sheet-close {
+  background: #1e293b !important;
+  color: #94a3b8 !important;
+  border: 1px solid #334155 !important;
+}
+
+body.theme-dark .mobile-sheet-close:hover,
+.theme-dark .mobile-sheet-close:hover {
+  background: #25334a !important;
+  color: #f8fafc !important;
+}
+
+/* User Account Menu Bottom Sheet */
+body.theme-dark .mobile-avatar-sheet-card,
+.theme-dark .mobile-avatar-sheet-card {
+  background: #141c2c !important;
+  border: 1px solid #1e2c42 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-avatar-sheet-name,
+.theme-dark .mobile-avatar-sheet-name {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-sheet-info-box,
+.theme-dark .mobile-sheet-info-box {
+  background: #0d131f !important;
+  border: 1px solid #1e2c42 !important;
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-sheet-info-box strong,
+.theme-dark .mobile-sheet-info-box strong {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-btn-logout-item,
+.theme-dark .mobile-btn-logout-item {
+  background: rgba(220, 38, 38, 0.12) !important;
+  color: #f87171 !important;
+  border: 1px solid rgba(220, 38, 38, 0.35) !important;
+}
+
+body.theme-dark .mobile-btn-logout-item span,
+.theme-dark .mobile-btn-logout-item span {
+  color: #f87171 !important;
+}
+
+body.theme-dark .mobile-btn-logout-item svg,
+.theme-dark .mobile-btn-logout-item svg {
+  stroke: #f87171 !important;
+}
+
+body.theme-dark .mobile-btn-logout-item:active,
+.theme-dark .mobile-btn-logout-item:active {
+  background: rgba(220, 38, 38, 0.22) !important;
+  border-color: rgba(220, 38, 38, 0.5) !important;
+}
+
+body.theme-dark .mobile-confirm-dialog-card,
+.theme-dark .mobile-confirm-dialog-card {
+  background: #141c2c !important;
+  border: 1px solid #1e2c42 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-confirm-dialog-title,
+.theme-dark .mobile-confirm-dialog-title {
+  color: #f8fafc !important;
+}
+
+/* Mobile Role Switcher Sheet Items */
+body.theme-dark #mobileRoleSheet .mobile-btn-secondary,
+.theme-dark #mobileRoleSheet .mobile-btn-secondary {
+  background: #141c2c !important;
+  border: 1px solid #1e2c42 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark #mobileRoleSheet .mobile-btn-secondary:hover,
+body.theme-dark #mobileRoleSheet .mobile-btn-secondary:active,
+.theme-dark #mobileRoleSheet .mobile-btn-secondary:hover,
+.theme-dark #mobileRoleSheet .mobile-btn-secondary:active {
+  background: #1a2438 !important;
+  border-color: #38bdf8 !important;
+}
+
+body.theme-dark #mobileRoleSheet .mobile-btn-secondary span,
+.theme-dark #mobileRoleSheet .mobile-btn-secondary span {
+  color: #f8fafc !important;
+}
+
+body.theme-dark #mobileRoleSheet .mobile-badge,
+.theme-dark #mobileRoleSheet .mobile-badge {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #cbd5e1 !important;
+  border: 1px solid #334155 !important;
+}
+
+/* Mobile Badges (Selesai, Ditolak, Menunggu, Aktif) */
+body.theme-dark .mobile-badge.selesai,
+.theme-dark .mobile-badge.selesai {
+  background: rgba(16, 185, 129, 0.15) !important;
+  color: #34d399 !important;
+  border: 1px solid rgba(16, 185, 129, 0.3) !important;
+}
+
+body.theme-dark .mobile-badge.ditolak,
+.theme-dark .mobile-badge.ditolak {
+  background: rgba(239, 68, 68, 0.15) !important;
+  color: #f87171 !important;
+  border: 1px solid rgba(239, 68, 68, 0.3) !important;
+}
+
+body.theme-dark .mobile-badge.menunggu,
+.theme-dark .mobile-badge.menunggu {
+  background: rgba(245, 158, 11, 0.15) !important;
+  color: #fbbf24 !important;
+  border: 1px solid rgba(245, 158, 11, 0.3) !important;
+}
+
+body.theme-dark .mobile-badge.aktif,
+.theme-dark .mobile-badge.aktif {
+  background: rgba(56, 189, 248, 0.15) !important;
+  color: #38bdf8 !important;
+  border: 1px solid rgba(56, 189, 248, 0.3) !important;
+}
+
+/* Mobile Buttons */
+body.theme-dark .mobile-btn-secondary,
+.theme-dark .mobile-btn-secondary {
+  background: #1e293b !important;
+  border: 1px solid #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-btn-secondary span,
+.theme-dark .mobile-btn-secondary span {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-btn-secondary:hover,
+body.theme-dark .mobile-btn-secondary:active,
+.theme-dark .mobile-btn-secondary:hover,
+.theme-dark .mobile-btn-secondary:active {
+  background: #25334a !important;
+  border-color: #475569 !important;
+}
+
+/* Approver Search & Combobox in Mobile */
+body.theme-dark .mobile-approver-input-box,
+.theme-dark .mobile-approver-input-box {
+  background: #141c2c !important;
+  border: 1px solid #1e2c42 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-approver-search-input,
+.theme-dark .mobile-approver-search-input {
+  background: transparent !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-approver-dropdown,
+.theme-dark .mobile-approver-dropdown {
+  background: #111622 !important;
+  border: 1px solid #1e2c42 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7) !important;
+}
+
+body.theme-dark .mobile-approver-item,
+.theme-dark .mobile-approver-item {
+  background: #141c2c !important;
+  border-bottom: 1px solid #1e2c42 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-approver-item:hover,
+body.theme-dark .mobile-approver-item:active,
+.theme-dark .mobile-approver-item:hover,
+.theme-dark .mobile-approver-item:active {
+  background: #1a2438 !important;
+}
+
+body.theme-dark .mobile-approver-item-name,
+.theme-dark .mobile-approver-item-name {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-approver-selected-card,
+.theme-dark .mobile-approver-selected-card {
+  background: #141c2c !important;
+  border: 1px solid #1e2c42 !important;
+}
+
+body.theme-dark .mobile-approver-selected-name,
+.theme-dark .mobile-approver-selected-name {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-approver-selected-title,
+.theme-dark .mobile-approver-selected-title {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-btn-change-approver,
+.theme-dark .mobile-btn-change-approver {
+  background: #1e293b !important;
+  border: 1px solid #334155 !important;
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark .mobile-btn-change-approver:hover,
+body.theme-dark .mobile-btn-change-approver:active,
+.theme-dark .mobile-btn-change-approver:hover,
+.theme-dark .mobile-btn-change-approver:active {
+  background: #25334a !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-summary-card,
+.theme-dark .mobile-summary-card {
+  background: #141c2c !important;
+  border: 1px solid #1e2c42 !important;
+}
+
+body.theme-dark .mobile-summary-value,
+.theme-dark .mobile-summary-value {
+  color: #f8fafc !important;
+}
+
+/* Systematic Overrides for Mobile App Elements with Light Inline Styles */
+body.theme-dark #mobileAppContainer [style*="color: #0f172a"],
+body.theme-dark #mobileAppContainer [style*="color:#0f172a"],
+body.theme-dark #mobileAppContainer [style*="color: #1e293b"],
+body.theme-dark #mobileAppContainer [style*="color:#1e293b"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #0f172a"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#0f172a"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #1e293b"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#1e293b"],
+body.theme-dark .mobile-modal-overlay [style*="color: #0f172a"],
+body.theme-dark .mobile-modal-overlay [style*="color:#0f172a"],
+.theme-dark #mobileAppContainer [style*="color: #0f172a"],
+.theme-dark #mobileAppContainer [style*="color:#0f172a"],
+.theme-dark #mobileAppContainer [style*="color: #1e293b"],
+.theme-dark #mobileAppContainer [style*="color:#1e293b"],
+.theme-dark .mobile-bottom-sheet [style*="color: #0f172a"],
+.theme-dark .mobile-bottom-sheet [style*="color:#0f172a"],
+.theme-dark .mobile-bottom-sheet [style*="color: #1e293b"],
+.theme-dark .mobile-bottom-sheet [style*="color:#1e293b"],
+.theme-dark .mobile-modal-overlay [style*="color: #0f172a"],
+.theme-dark .mobile-modal-overlay [style*="color:#0f172a"] {
+  color: #f8fafc !important;
+}
+
+body.theme-dark #mobileAppContainer [style*="background: #ffffff"],
+body.theme-dark #mobileAppContainer [style*="background:#ffffff"],
+body.theme-dark #mobileAppContainer [style*="background: #fff"],
+body.theme-dark #mobileAppContainer [style*="background:#fff"],
+body.theme-dark #mobileAppContainer [style*="background: #f8fafc"],
+body.theme-dark #mobileAppContainer [style*="background:#f8fafc"],
+body.theme-dark #mobileAppContainer [style*="background: #fafafa"],
+body.theme-dark #mobileAppContainer [style*="background:#fafafa"],
+body.theme-dark .mobile-bottom-sheet [style*="background: #ffffff"],
+body.theme-dark .mobile-bottom-sheet [style*="background:#ffffff"],
+body.theme-dark .mobile-bottom-sheet [style*="background: #f8fafc"],
+body.theme-dark .mobile-bottom-sheet [style*="background:#f8fafc"],
+.theme-dark #mobileAppContainer [style*="background: #ffffff"],
+.theme-dark #mobileAppContainer [style*="background:#ffffff"],
+.theme-dark #mobileAppContainer [style*="background: #fff"],
+.theme-dark #mobileAppContainer [style*="background:#fff"],
+.theme-dark #mobileAppContainer [style*="background: #f8fafc"],
+.theme-dark #mobileAppContainer [style*="background:#f8fafc"],
+.theme-dark #mobileAppContainer [style*="background: #fafafa"],
+.theme-dark #mobileAppContainer [style*="background:#fafafa"],
+.theme-dark .mobile-bottom-sheet [style*="background: #ffffff"],
+.theme-dark .mobile-bottom-sheet [style*="background:#ffffff"],
+.theme-dark .mobile-bottom-sheet [style*="background: #f8fafc"],
+.theme-dark .mobile-bottom-sheet [style*="background:#f8fafc"] {
+  background: #141c2c !important;
+  border-color: #1e2c42 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-dark #mobileAppContainer [style*="background: #fff5f5"],
+body.theme-dark #mobileAppContainer [style*="background:#fff5f5"],
+.theme-dark #mobileAppContainer [style*="background: #fff5f5"],
+.theme-dark #mobileAppContainer [style*="background:#fff5f5"] {
+  background: rgba(220, 38, 38, 0.12) !important;
+  border-color: rgba(220, 38, 38, 0.35) !important;
+}
+
+body.theme-dark #mobileAppContainer [style*="background: #fffbeb"],
+body.theme-dark #mobileAppContainer [style*="background:#fffbeb"],
+.theme-dark #mobileAppContainer [style*="background: #fffbeb"],
+.theme-dark #mobileAppContainer [style*="background:#fffbeb"] {
+  background: rgba(245, 158, 11, 0.12) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+body.theme-dark #mobileAppContainer [style*="border: 1px solid #f1f5f9"],
+body.theme-dark #mobileAppContainer [style*="border-top: 1px solid #f1f5f9"],
+body.theme-dark #mobileAppContainer [style*="border-bottom: 1px solid #f1f5f9"],
+body.theme-dark .mobile-bottom-sheet [style*="border: 1px solid #f1f5f9"],
+body.theme-dark .mobile-bottom-sheet [style*="border-top: 1px solid #f1f5f9"],
+body.theme-dark .mobile-bottom-sheet [style*="border-bottom: 1px solid #f1f5f9"],
+.theme-dark #mobileAppContainer [style*="border: 1px solid #f1f5f9"],
+.theme-dark #mobileAppContainer [style*="border-top: 1px solid #f1f5f9"],
+.theme-dark #mobileAppContainer [style*="border-bottom: 1px solid #f1f5f9"],
+.theme-dark .mobile-bottom-sheet [style*="border: 1px solid #f1f5f9"],
+.theme-dark .mobile-bottom-sheet [style*="border-top: 1px solid #f1f5f9"],
+.theme-dark .mobile-bottom-sheet [style*="border-bottom: 1px solid #f1f5f9"] {
+  border-color: #1e2c42 !important;
+}
+
+body.theme-dark #mobileAppContainer [style*="border: 1px solid #e2e8f0"],
+body.theme-dark #mobileAppContainer [style*="border: 1.5px solid #e2e8f0"],
+body.theme-dark #mobileAppContainer [style*="border: 1.5px solid #cbd5e1"],
+body.theme-dark .mobile-bottom-sheet [style*="border: 1px solid #e2e8f0"],
+.theme-dark #mobileAppContainer [style*="border: 1px solid #e2e8f0"],
+.theme-dark #mobileAppContainer [style*="border: 1.5px solid #e2e8f0"],
+.theme-dark #mobileAppContainer [style*="border: 1.5px solid #cbd5e1"],
+.theme-dark .mobile-bottom-sheet [style*="border: 1px solid #e2e8f0"] {
+  border-color: #1e2c42 !important;
+}
+
+body.theme-dark .mobile-user-avatar,
+.theme-dark .mobile-user-avatar {
+  background: rgba(16, 185, 129, 0.2) !important;
+  border: 1.5px solid rgba(16, 185, 129, 0.4) !important;
+  color: #34d399 !important;
+}
+
+
+/* ===================================================================
+   MICRO-INTERACTIONS & ANIMASI MOBILE EDITORIAL (ANTI AI SLOP)
+   =================================================================== */
+
+/* 1. Tactile Press Feedback pada Semua Tombol Mobile */
+.mobile-btn-primary,
+.mobile-btn-secondary,
+.mobile-btn-danger,
+.mobile-btn-approve,
+.mobile-hero-btn,
+.mobile-hero-btn-white,
+.mobile-btn-detail,
+.mobile-sheet-close,
+.mobile-seg-btn,
+.mobile-top-btn,
+.mobile-notif-row,
+.mobile-quick-card {
+  transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.4, 1), background-color 0.15s ease, opacity 0.12s ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-btn-primary:active,
+.mobile-btn-secondary:active,
+.mobile-btn-danger:active,
+.mobile-btn-approve:active,
+.mobile-hero-btn:active {
+  transform: scale(0.96) !important;
+  opacity: 0.92;
+}
+
+.mobile-seg-btn:active {
+  transform: scale(0.94) !important;
+}
+
+.mobile-bottom-nav-item {
+  transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.4, 1), color 0.15s ease !important;
+}
+
+.mobile-bottom-nav-item:active {
+  transform: scale(0.88) !important;
+}
+
+/* 2. Loading Spinner Minimalis Pupuk Kujang */
+@keyframes mobileSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.mobile-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid rgba(5, 150, 105, 0.2);
+  border-top-color: #059669;
+  border-radius: 50%;
+  animation: mobileSpin 0.65s linear infinite;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.mobile-spinner-sm {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+/* 3. Skeleton Loading Shimmer Halus */
+@keyframes mobileShimmerSweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.mobile-skeleton {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: mobileShimmerSweep 1.6s infinite ease-in-out;
+  border-radius: 6px;
+}
+
+/* 4. Notifikasi Gaya Web di Mobile */
+.mobile-notif-container {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.mobile-notif-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  cursor: pointer;
+  position: relative;
+  transition: background-color 0.12s ease, transform 0.12s ease !important;
+}
+
+.mobile-notif-row:last-child {
+  border-bottom: none;
+}
+
+.mobile-notif-row:active {
+  background: #f8fafc !important;
+  transform: scale(0.99) !important;
+}
+
+.mobile-notif-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.mobile-notif-icon-box.unread {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.mobile-notif-icon-box.read {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.mobile-notif-icon-box.priority-high {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Dark mode overrides for mobile notif */
+body.theme-dark .mobile-notif-container,
+.theme-dark .mobile-notif-container {
+  background: #111622 !important;
+  border-color: #1e2c42 !important;
+}
+
+body.theme-dark .mobile-notif-row,
+.theme-dark .mobile-notif-row {
+  background: #111622 !important;
+  border-bottom-color: #1e2c42 !important;
+}
+
+body.theme-dark .mobile-notif-row:active,
+.theme-dark .mobile-notif-row:active {
+  background: #162032 !important;
+}
+
+body.theme-dark .mobile-notif-icon-box.unread,
+.theme-dark .mobile-notif-icon-box.unread {
+  background: rgba(16, 185, 129, 0.18) !important;
+  color: #34d399 !important;
+}
+
+body.theme-dark .mobile-notif-icon-box.read,
+.theme-dark .mobile-notif-icon-box.read {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #94a3b8 !important;
+}
+
+/* Web-style mobile notification sheet (Sesuai Gambar 1) */
+.mobile-sheet .dropdown-notif-item {
+  background: #ffffff;
+  transition: background 0.15s ease;
+}
+.mobile-sheet .dropdown-notif-item:active {
+  background: #f1f5f9 !important;
+}
+body.theme-dark .mobile-sheet .dropdown-notif-item,
+.theme-dark .mobile-sheet .dropdown-notif-item {
+  background: #111622 !important;
+  border-bottom-color: #1e2c42 !important;
+}
+body.theme-dark .mobile-sheet .dropdown-notif-item:active,
+.theme-dark .mobile-sheet .dropdown-notif-item:active {
+  background: #162032 !important;
+}
+body.theme-dark .mobile-sheet .dropdown-notif-title,
+.theme-dark .mobile-sheet .dropdown-notif-title {
+  color: #f8fafc !important;
+}
+body.theme-dark .mobile-sheet .dropdown-notif-msg,
+.theme-dark .mobile-sheet .dropdown-notif-msg {
+  color: #94a3b8 !important;
+}
+body.theme-dark .mobile-sheet .dropdown-notif-meta,
+.theme-dark .mobile-sheet .dropdown-notif-meta {
+  color: #64748b !important;
+}
+
+/* Delete button on mobile notification row */
+.mobile-notif-row-delete-btn {
+  transition: all 0.15s ease;
+}
+.mobile-notif-row-delete-btn:hover,
+.mobile-notif-row-delete-btn:active {
+  color: #ef4444 !important;
+  background: #fee2e2 !important;
+}
+body.theme-dark .mobile-notif-row-delete-btn:hover,
+.theme-dark .mobile-notif-row-delete-btn:hover,
+body.theme-dark .mobile-notif-row-delete-btn:active,
+.theme-dark .mobile-notif-row-delete-btn:active {
+  color: #f87171 !important;
+  background: rgba(239, 68, 68, 0.2) !important;
+}
+
+/* -------------------------------------------------------------------
+   20. MOBILE NOTIFICATION DROPDOWN (Identik dengan Gambar 1 Web)
+   ------------------------------------------------------------------- */
+.mobile-notif-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -44px;
+  width: min(340px, calc(100vw - 20px));
+  max-height: 75vh;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  z-index: 2500;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: dropdown-fade-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.theme-dark .mobile-notif-dropdown,
+.theme-dark .mobile-notif-dropdown {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+}
+
+body.theme-dark .mobile-notif-dropdown > div:first-child {
+  background: #1e293b !important;
+  border-bottom-color: #334155 !important;
+}
+
+body.theme-dark .mobile-notif-dropdown > div:first-child span {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-notif-dropdown > div:last-child {
+  background: #0f172a !important;
+  border-top-color: #334155 !important;
+}
+
+/* Export CSV Mobile Button */
+.mobile-btn-export-csv {
+  transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.mobile-btn-export-csv:active {
+  transform: scale(0.94);
+  background-color: #e0f2fe !important;
+}
+
+body.theme-dark .mobile-btn-export-csv,
+.theme-dark .mobile-btn-export-csv {
+  background: #0c4a6e !important;
+  border-color: #0284c7 !important;
+  color: #38bdf8 !important;
+}
+
+
+/* ==========================================================================
+   EXPLICIT COMPACT FONT SIZE RULES FOR ALL MOBILE INPUTS & PLACEHOLDERS
+   Prevents 16px blowout and guarantees clean 11.5px (0.725rem) editorial typography
+   ========================================================================== */
+#mobileAppContainer input,
+#mobileAppContainer select,
+#mobileAppContainer textarea,
+#mobileAppContainer .mobile-input,
+#mobileAppContainer .mobile-select,
+#mobileAppContainer .mobile-approver-search-input,
+#mobileAppContainer .mobile-search-input,
+#mobileAppContainer .mobile-filter-input,
+#mobileAppContainer .mobile-filter-select,
+#mobileAppContainer .mobile-filter-date,
+.mobile-approver-search-input,
+.mobile-approver-input-box input {
+  font-size: 0.725rem !important; /* 11.6px */
+  line-height: 1.35 !important;
+}
+
+#mobileAppContainer input::placeholder,
+#mobileAppContainer textarea::placeholder,
+#mobileAppContainer .mobile-approver-search-input::placeholder,
+#mobileAppContainer .mobile-search-input::placeholder,
+.mobile-approver-search-input::placeholder,
+.mobile-approver-input-box input::placeholder {
+  font-size: 0.725rem !important; /* 11.6px */
+  color: #94a3b8 !important;
+}
+
+.mobile-approver-input-box {
+  padding: 6px 10px !important;
+  height: 35px !important;
+}
+
+/* -------------------------------------------------------------------
+   16. MOBILE FORM & SUMMARY DARK MODE REFINEMENTS
+   ------------------------------------------------------------------- */
+body.theme-dark .mobile-form-label,
+body.theme-dark #mobileCreatePermitForm label,
+body.theme-dark .mobile-form-group > label,
+body.theme-dark .mobile-form-group > div > label,
+body.theme-dark .mobile-form-group label,
+body.theme-dark #mGroupDinasWrapper label,
+body.theme-dark .mobile-card label {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-page-title,
+body.theme-dark #mobileCreatePermitForm .mobile-card-title,
+body.theme-dark #mGroupDinasWrapper .mobile-form-label {
+  color: #f8fafc !important;
+}
+
+body.theme-dark #mGroupDinasWrapper {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+body.theme-dark #mGroupDinasWrapper p {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-file-upload-card {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+body.theme-dark .mobile-file-upload-card > div:first-child {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-file-upload-card p {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-sheet-footer {
+  background: #0f172a !important;
+  border-top-color: #334155 !important;
+}
+
+body.theme-dark .mobile-summary-card {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+body.theme-dark .mobile-summary-label {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-summary-value {
+  color: #f8fafc !important;
+}
+
+/* ===================================================================
+   DARK MODE VISIBILITY: KRONOLOGI TERCATAT, TIMELINE & TEXT CONTRAST (ALL ACTORS)
+   =================================================================== */
+body.theme-dark .mobile-timeline-title,
+.theme-dark .mobile-timeline-title {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-timeline-desc,
+.theme-dark .mobile-timeline-desc {
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark .mobile-timeline-time,
+.theme-dark .mobile-timeline-time {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-timeline-dot,
+.theme-dark .mobile-timeline-dot {
+  background: #475569 !important;
+  border-color: #1e293b !important;
+  box-shadow: 0 0 0 1px #475569 !important;
+}
+
+body.theme-dark .mobile-timeline-dot.active,
+.theme-dark .mobile-timeline-dot.active,
+body.theme-dark .mobile-timeline-dot.done,
+.theme-dark .mobile-timeline-dot.done {
+  background: #10b981 !important;
+  box-shadow: 0 0 0 2px #065f46 !important;
+  border-color: #0f172a !important;
+}
+
+body.theme-dark .mobile-timeline-line,
+.theme-dark .mobile-timeline-line {
+  background: #334155 !important;
+}
+
+body.theme-dark .mobile-timeline p,
+.theme-dark .mobile-timeline p,
+body.theme-dark .mobile-card p,
+.theme-dark .mobile-card p,
+body.theme-dark .mobile-bottom-sheet p,
+.theme-dark .mobile-bottom-sheet p {
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark .mobile-card-title,
+.theme-dark .mobile-card-title,
+body.theme-dark .mobile-card h2,
+.theme-dark .mobile-card h2,
+body.theme-dark .mobile-card h3,
+.theme-dark .mobile-card h3,
+body.theme-dark .mobile-card h4,
+.theme-dark .mobile-card h4 {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-meta-sub,
+.theme-dark .mobile-meta-sub {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark .mobile-meta-val,
+.theme-dark .mobile-meta-val {
+  color: #f8fafc !important;
+}
+
+/* Explicit high-contrast white overrides for dark mode across all inline text */
+body.theme-dark #mobileAppContainer [style*="color: #0f172a"],
+body.theme-dark #mobileAppContainer [style*="color:#0f172a"],
+.theme-dark #mobileAppContainer [style*="color: #0f172a"],
+.theme-dark #mobileAppContainer [style*="color:#0f172a"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #0f172a"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#0f172a"],
+.theme-dark .mobile-bottom-sheet [style*="color: #0f172a"],
+.theme-dark .mobile-bottom-sheet [style*="color:#0f172a"],
+body.theme-dark #mobileAppContainer [style*="color: #1e293b"],
+body.theme-dark #mobileAppContainer [style*="color:#1e293b"],
+.theme-dark #mobileAppContainer [style*="color: #1e293b"],
+.theme-dark #mobileAppContainer [style*="color:#1e293b"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #1e293b"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#1e293b"],
+.theme-dark .mobile-bottom-sheet [style*="color: #1e293b"],
+.theme-dark .mobile-bottom-sheet [style*="color:#1e293b"],
+body.theme-dark #mobileAppContainer [style*="color: #334155"],
+body.theme-dark #mobileAppContainer [style*="color:#334155"],
+.theme-dark #mobileAppContainer [style*="color: #334155"],
+.theme-dark #mobileAppContainer [style*="color:#334155"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #334155"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#334155"],
+.theme-dark .mobile-bottom-sheet [style*="color: #334155"],
+.theme-dark .mobile-bottom-sheet [style*="color:#334155"] {
+  color: #f8fafc !important;
+}
+
+body.theme-dark #mobileAppContainer [style*="color: #475569"],
+body.theme-dark #mobileAppContainer [style*="color:#475569"],
+.theme-dark #mobileAppContainer [style*="color: #475569"],
+.theme-dark #mobileAppContainer [style*="color:#475569"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #475569"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#475569"],
+.theme-dark .mobile-bottom-sheet [style*="color: #475569"],
+.theme-dark .mobile-bottom-sheet [style*="color:#475569"],
+body.theme-dark #mobileAppContainer [style*="color: #64748b"],
+body.theme-dark #mobileAppContainer [style*="color:#64748b"],
+.theme-dark #mobileAppContainer [style*="color: #64748b"],
+.theme-dark #mobileAppContainer [style*="color:#64748b"],
+body.theme-dark .mobile-bottom-sheet [style*="color: #64748b"],
+body.theme-dark .mobile-bottom-sheet [style*="color:#64748b"],
+.theme-dark .mobile-bottom-sheet [style*="color: #64748b"],
+.theme-dark .mobile-bottom-sheet [style*="color:#64748b"] {
+  color: #cbd5e1 !important;
+}
+
+
+
+/* Modal Konfirmasi Hapus Riwayat - Tampil di atas semua sheet & backdrop */
+#modalDeleteConfirm {
+  z-index: 10070 !important;
+}
