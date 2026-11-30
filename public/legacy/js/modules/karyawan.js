@@ -1465,7 +1465,7 @@ function renderKaryawanDashboard() {
               <strong>Atasan Menandai Belum Tiba:</strong> "${activeTicket.arrivalRejectReason || '-'}"
             </div>
             <button type="button" class="btn-danger-solid" style="width: 100%; justify-content: center; background: #dc2626; border-color: #dc2626; color: #ffffff; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;" onclick="window.openUploadArrivalProofModal('${activeTicket.id}')">
-              <span>Upload Foto</span>
+              <span>Ambil Foto Bukti</span>
             </button>
           </div>
         `;
@@ -1922,10 +1922,10 @@ function renderPengajuanSayaView() {
           <div class="proof-reason-alert-box" style="padding: 0.55rem 0.75rem; border-radius: 8px; font-size: 0.775rem; line-height: 1.45; background: #ffffff; border: 1px solid #e2e8f0; color: #0f172a;">
             <div><strong>Atasan (${activeTicket.arrivalRejectBy || 'Peninjau'}) menandai Belum Tiba (Putaran #${activeTicket.arrivalRejectionRound || 1}):</strong></div>
             <div style="margin-top: 2px;">"${activeTicket.arrivalRejectReason || '-'}"</div>
-            <div style="font-size: 0.72rem; margin-top: 4px; opacity: 0.9; color: #475569;">Tap In Gerbang (${activeTicket.tapInTime || activeTicket.arrivalReportedTime || 'Terkunci'}) tetap terkunci. Wajib unggah foto bukti dari galeri (dilengkapi stempel waktu real-time).</div>
+            <div style="font-size: 0.72rem; margin-top: 4px; opacity: 0.9; color: #475569;">Tap In Gerbang (${activeTicket.tapInTime || activeTicket.arrivalReportedTime || 'Terkunci'}) tetap terkunci. Wajib ambil foto bukti langsung dari kamera (dilengkapi stempel waktu real-time).</div>
           </div>
           <button type="button" class="btn-danger-solid" style="width: 100%; justify-content: center; background: #dc2626; border-color: #dc2626; color: #ffffff; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; padding: 0.6rem 1rem;" onclick="window.openUploadArrivalProofModal('${activeTicket.id}')">
-            <span>Upload Foto</span>
+            <span>Ambil Foto Bukti</span>
           </button>
         </div>
       `;
@@ -3010,7 +3010,7 @@ function renderKaryawanMobileDashboard() {
       if (activeTicket.status === 'Menunggu Bukti Kedatangan') {
         mobileBtnsHtml = `
           <button type="button" class="btn-mobile-primary" style="background: #dc2626; border-color: #dc2626; color: #ffffff; width: 100%;" onclick="window.openUploadArrivalProofModal('${activeTicket.id}')">
-            <span>Upload Foto</span>
+            <span>Ambil Foto Bukti</span>
           </button>
         `;
       } else if (activeTicket.status === 'Menunggu Verifikasi Atasan') {
@@ -3544,7 +3544,7 @@ window.openUploadArrivalProofModal = function(ticketId) {
   const t = latestTickets.find(x => x.id === ticketId);
   if (!t) return;
 
-  if (t.status !== 'Menunggu Bukti Kedatangan' || t.arrivalProofSubmitted) {
+  if (t.status !== 'Menunggu Bukti Kedatangan') {
     if (typeof window.showToast === 'function') {
       window.showToast(`Foto bukti untuk #${t.id} sudah dikirim oleh ${t.arrivalProofBy || 'anggota tim lain'}.`, 'warning');
     }
@@ -3582,7 +3582,12 @@ window.openUploadArrivalProofModal = function(ticketId) {
     }
   }
 
+  if (typeof window.stopArrivalProofCamera === 'function') window.stopArrivalProofCamera(false);
+  const camInput = document.getElementById('uploadProofCameraInput');
+  const camAlert = document.getElementById('uploadProofCameraAlert');
   if (fileInput) fileInput.value = '';
+  if (camInput) camInput.value = '';
+  if (camAlert) camAlert.style.display = 'none';
   if (dropzone) dropzone.style.display = 'block';
   if (previewWrap) previewWrap.style.display = 'none';
   if (previewImg) previewImg.src = '';
@@ -3605,6 +3610,7 @@ window.openUploadArrivalProofModal = function(ticketId) {
 };
 
 window.closeUploadArrivalProofModal = function() {
+  if (typeof window.stopArrivalProofCamera === 'function') window.stopArrivalProofCamera(false);
   const modal = document.getElementById('modalUploadArrivalProof');
   if (modal) modal.classList.remove('open');
   if (_arrivalProofClockTimer) {
@@ -3615,6 +3621,205 @@ window.closeUploadArrivalProofModal = function() {
   window._pendingArrivalProofPayload = null;
 };
 
+let _arrivalProofCameraStream = null;
+let _arrivalProofFacingMode = 'environment';
+
+function showArrivalProofCameraAlert(message) {
+  const alertBox = document.getElementById('uploadProofCameraAlert');
+  const alertText = document.getElementById('uploadProofCameraAlertText');
+  if (alertText) alertText.textContent = message;
+  if (alertBox) alertBox.style.display = 'block';
+}
+
+function stampAndPreviewArrivalProof(sourceEl, sourceWidth, sourceHeight) {
+  const ticketId = window._pendingUploadProofTicketId;
+  const t = (window.ticketsList || []).find(x => x.id === ticketId) || { id: ticketId };
+  const actor = (typeof getCurrentEmployeeActor === 'function' ? getCurrentEmployeeActor() : null) || { name: t.applicantName || 'Karyawan', nip: t.applicantNip || '-' };
+
+  const maxWidth = 960;
+  const rawW = sourceWidth || 640;
+  const rawH = sourceHeight || 480;
+  const targetW = rawW > maxWidth ? maxWidth : Math.max(rawW, 480);
+  const scale = targetW / rawW;
+  const targetH = Math.max(Math.round(rawH * scale), 300);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, targetW, targetH);
+  ctx.drawImage(sourceEl, 0, 0, targetW, targetH);
+
+  const captureDate = new Date();
+  const stampText = formatProofRealtimeClockWib(captureDate);
+  const lockedGate = t.tapInTime || t.arrivalReportedTime || t.arrivalReportedAt || t.reportedReturnTime || 'Terkunci';
+
+  const bandHeight = Math.max(92, Math.round(targetH * 0.19));
+  const bandY = targetH - bandHeight;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+  ctx.fillRect(0, bandY, targetW, bandHeight);
+  ctx.fillStyle = '#10b981';
+  ctx.fillRect(0, bandY, targetW, 4);
+
+  const fontSizeTitle = Math.max(15, Math.round(targetW * 0.021));
+  const fontSizeSub = Math.max(12, Math.round(targetW * 0.016));
+  const padX = Math.max(16, Math.round(targetW * 0.022));
+
+  ctx.fillStyle = '#34d399';
+  ctx.font = `800 ${fontSizeTitle}px "Inter", "Segoe UI", Arial, sans-serif`;
+  ctx.fillText(`REALTIME PROOF • ${stampText}`, padX, bandY + Math.round(bandHeight * 0.34));
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = `700 ${fontSizeSub}px "Inter", "Segoe UI", Arial, sans-serif`;
+  ctx.fillText(`Tiket: #${t.id}  |  Pengunggah: ${actor.name} (${actor.nip})`, padX, bandY + Math.round(bandHeight * 0.62));
+
+  ctx.fillStyle = '#93c5fd';
+  ctx.font = `600 ${fontSizeSub}px "Inter", "Segoe UI", Arial, sans-serif`;
+  ctx.fillText(`Tap In Gerbang Terkunci: ${lockedGate}  |  Anti-Manipulasi Canvas`, padX, bandY + Math.round(bandHeight * 0.87));
+
+  const stampedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+  window._pendingArrivalProofPayload = {
+    dataUrl: stampedDataUrl,
+    capturedAt: stampText,
+    capturedIso: captureDate.toISOString(),
+    byName: actor.name,
+    byNip: actor.nip
+  };
+
+  const dropzone = document.getElementById('uploadProofDropzone');
+  const previewWrap = document.getElementById('uploadProofPreviewWrap');
+  const previewImg = document.getElementById('uploadProofPreviewImg');
+  const stampMeta = document.getElementById('uploadProofStampMeta');
+  const submitBtn = document.getElementById('btnSubmitArrivalProof');
+
+  if (previewImg) previewImg.src = stampedDataUrl;
+  if (stampMeta) stampMeta.textContent = `✓ Stempel waktu terpasang: ${stampText}`;
+  if (dropzone) dropzone.style.display = 'none';
+  if (previewWrap) previewWrap.style.display = 'flex';
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.style.opacity = '1';
+    submitBtn.style.cursor = 'pointer';
+  }
+}
+
+window.stopArrivalProofCamera = function(showDropzone = false) {
+  if (_arrivalProofCameraStream) {
+    try {
+      _arrivalProofCameraStream.getTracks().forEach(track => track.stop());
+    } catch (e) {}
+    _arrivalProofCameraStream = null;
+  }
+  const video = document.getElementById('uploadProofCameraVideo');
+  if (video) video.srcObject = null;
+  const camWrap = document.getElementById('uploadProofCameraWrap');
+  if (camWrap) camWrap.style.display = 'none';
+  if (showDropzone) {
+    const dropzone = document.getElementById('uploadProofDropzone');
+    if (dropzone) dropzone.style.display = 'block';
+  }
+};
+
+window.startArrivalProofCamera = async function() {
+  const alertBox = document.getElementById('uploadProofCameraAlert');
+  if (alertBox) alertBox.style.display = 'none';
+  const camInput = document.getElementById('uploadProofCameraInput');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (camInput) {
+      camInput.click();
+      return;
+    }
+    if (typeof window.showToast === 'function') {
+      window.showToast('Kamera langsung tidak tersedia. Silakan gunakan Upload dari Galeri.', 'warning');
+    }
+    return;
+  }
+
+  window.stopArrivalProofCamera(false);
+
+  try {
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: _arrivalProofFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+    } catch {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+
+    _arrivalProofCameraStream = stream;
+    const video = document.getElementById('uploadProofCameraVideo');
+    const dropzone = document.getElementById('uploadProofDropzone');
+    const previewWrap = document.getElementById('uploadProofPreviewWrap');
+    const camWrap = document.getElementById('uploadProofCameraWrap');
+
+    if (video) {
+      video.srcObject = stream;
+      try { await video.play(); } catch (e) {}
+    }
+    if (dropzone) dropzone.style.display = 'none';
+    if (previewWrap) previewWrap.style.display = 'none';
+    if (camWrap) camWrap.style.display = 'flex';
+  } catch (err) {
+    if (camInput && window.innerWidth <= 900) {
+      camInput.click();
+      return;
+    }
+    const isDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+    if (typeof window.showToast === 'function') {
+      window.showToast(
+        isDenied
+          ? 'Izin kamera ditolak browser. Aktifkan izin kamera atau gunakan Upload dari Galeri.'
+          : 'Kamera tidak tersedia pada perangkat ini. Silakan gunakan Upload dari Galeri.',
+        'warning'
+      );
+    }
+  }
+};
+
+window.switchArrivalProofCamera = function() {
+  _arrivalProofFacingMode = _arrivalProofFacingMode === 'environment' ? 'user' : 'environment';
+  window.startArrivalProofCamera();
+};
+
+window.captureArrivalProofFromCamera = function() {
+  const video = document.getElementById('uploadProofCameraVideo');
+  if (!video || !video.videoWidth || !video.videoHeight) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Kamera masih memuat gambar. Tunggu sebentar lalu coba lagi.', 'warning');
+    }
+    return;
+  }
+  stampAndPreviewArrivalProof(video, video.videoWidth, video.videoHeight);
+  window.stopArrivalProofCamera(false);
+};
+
+window.retakeArrivalProofPhoto = function() {
+  window._pendingArrivalProofPayload = null;
+  const previewWrap = document.getElementById('uploadProofPreviewWrap');
+  const previewImg = document.getElementById('uploadProofPreviewImg');
+  const dropzone = document.getElementById('uploadProofDropzone');
+  const fileInput = document.getElementById('uploadProofFileInput');
+  const camInput = document.getElementById('uploadProofCameraInput');
+  const submitBtn = document.getElementById('btnSubmitArrivalProof');
+
+  if (previewWrap) previewWrap.style.display = 'none';
+  if (previewImg) previewImg.src = '';
+  if (dropzone) dropzone.style.display = 'block';
+  if (fileInput) fileInput.value = '';
+  if (camInput) camInput.value = '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = '0.55';
+    submitBtn.style.cursor = 'not-allowed';
+  }
+
+  window.startArrivalProofCamera();
+};
+
 window.handleArrivalProofFileSelect = function(event) {
   const inputEl = event && event.target;
   const file = inputEl && inputEl.files && inputEl.files[0];
@@ -3622,84 +3827,17 @@ window.handleArrivalProofFileSelect = function(event) {
 
   if (!file.type || !file.type.startsWith('image/')) {
     if (typeof window.showToast === 'function') {
-      window.showToast('Harap pilih berkas gambar foto (JPG/PNG/WebP) dari galeri.', 'error');
+      window.showToast('Harap pilih berkas gambar foto (JPG/PNG/WebP).', 'error');
     }
     inputEl.value = '';
     return;
   }
 
-  const ticketId = window._pendingUploadProofTicketId;
-  const t = (window.ticketsList || []).find(x => x.id === ticketId) || { id: ticketId };
-  const actor = (typeof getCurrentEmployeeActor === 'function' ? getCurrentEmployeeActor() : null) || { name: t.applicantName || 'Karyawan', nip: t.applicantNip || '-' };
-
   const reader = new FileReader();
   reader.onload = function(loadEv) {
     const img = new Image();
     img.onload = function() {
-      const maxWidth = 960;
-      const targetW = img.width > maxWidth ? maxWidth : Math.max(img.width, 480);
-      const scale = targetW / (img.width || targetW);
-      const targetH = Math.max(Math.round((img.height || 360) * scale), 300);
-
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, targetW, targetH);
-      ctx.drawImage(img, 0, 0, targetW, targetH);
-
-      const captureDate = new Date();
-      const stampText = formatProofRealtimeClockWib(captureDate);
-      const lockedGate = t.tapInTime || t.arrivalReportedTime || t.arrivalReportedAt || t.reportedReturnTime || 'Terkunci';
-
-      const bandHeight = Math.max(92, Math.round(targetH * 0.19));
-      const bandY = targetH - bandHeight;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.fillRect(0, bandY, targetW, bandHeight);
-      ctx.fillStyle = '#10b981';
-      ctx.fillRect(0, bandY, targetW, 4);
-
-      const fontSizeTitle = Math.max(15, Math.round(targetW * 0.021));
-      const fontSizeSub = Math.max(12, Math.round(targetW * 0.016));
-      const padX = Math.max(16, Math.round(targetW * 0.022));
-
-      ctx.fillStyle = '#34d399';
-      ctx.font = `800 ${fontSizeTitle}px "Inter", "Segoe UI", Arial, sans-serif`;
-      ctx.fillText(`REALTIME PROOF • ${stampText}`, padX, bandY + Math.round(bandHeight * 0.34));
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = `700 ${fontSizeSub}px "Inter", "Segoe UI", Arial, sans-serif`;
-      ctx.fillText(`Tiket: #${t.id}  |  Pengunggah: ${actor.name} (${actor.nip})`, padX, bandY + Math.round(bandHeight * 0.62));
-
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = `600 ${fontSizeSub}px "Inter", "Segoe UI", Arial, sans-serif`;
-      ctx.fillText(`Tap In Gerbang Terkunci: ${lockedGate}  |  Anti-Manipulasi Canvas`, padX, bandY + Math.round(bandHeight * 0.87));
-
-      const stampedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
-      window._pendingArrivalProofPayload = {
-        dataUrl: stampedDataUrl,
-        capturedAt: stampText,
-        capturedIso: captureDate.toISOString(),
-        byName: actor.name,
-        byNip: actor.nip
-      };
-
-      const dropzone = document.getElementById('uploadProofDropzone');
-      const previewWrap = document.getElementById('uploadProofPreviewWrap');
-      const previewImg = document.getElementById('uploadProofPreviewImg');
-      const stampMeta = document.getElementById('uploadProofStampMeta');
-      const submitBtn = document.getElementById('btnSubmitArrivalProof');
-
-      if (previewImg) previewImg.src = stampedDataUrl;
-      if (stampMeta) stampMeta.textContent = `✓ Stempel waktu terpasang: ${stampText}`;
-      if (dropzone) dropzone.style.display = 'none';
-      if (previewWrap) previewWrap.style.display = 'flex';
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.style.opacity = '1';
-        submitBtn.style.cursor = 'pointer';
-      }
+      stampAndPreviewArrivalProof(img, img.width, img.height);
     };
     img.src = loadEv.target.result;
   };
@@ -3721,7 +3859,7 @@ window.submitArrivalProofToApprover = function() {
   const freshTicket = freshList.find(x => x.id === ticketId);
   if (!freshTicket) return;
 
-  if (freshTicket.status !== 'Menunggu Bukti Kedatangan' || freshTicket.arrivalProofSubmitted === true) {
+  if (freshTicket.status !== 'Menunggu Bukti Kedatangan') {
     window.ticketsList = freshList;
     window.closeUploadArrivalProofModal();
     if (typeof window.showToast === 'function') {

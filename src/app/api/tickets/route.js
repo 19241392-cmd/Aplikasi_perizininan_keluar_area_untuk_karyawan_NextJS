@@ -82,7 +82,22 @@ export async function GET(request) {
     const proofsMap = {};
     for (const p of allProofs) {
       if (!proofsMap[p.ticket_id]) {
-        proofsMap[p.ticket_id] = p.photo_url;
+        let meta = {};
+        if (p.caption && typeof p.caption === 'string' && p.caption.trim().startsWith('{')) {
+          try {
+            meta = JSON.parse(p.caption);
+          } catch {
+            meta = { note: p.caption };
+          }
+        } else if (p.caption) {
+          meta = { note: p.caption };
+        }
+        proofsMap[p.ticket_id] = {
+          photoUrl: p.photo_url,
+          by: meta.by || null,
+          at: meta.at || null,
+          note: meta.note || null,
+        };
       }
     }
 
@@ -230,7 +245,11 @@ export async function GET(request) {
         extensionReason: hasPendingExt ? pendingExtMap[id].reason : null,
         extensionCount: exts.filter((x) => x.status === 'Disetujui').length,
         extensionApproved: exts.some((x) => x.status === 'Disetujui'),
-        arrivalProofPhoto: proofsMap[id] || null,
+        arrivalProofPhoto: proofsMap[id]?.photoUrl || null,
+        arrivalProofSubmitted: curStatus !== 'Menunggu Bukti Kedatangan' && Boolean(proofsMap[id]?.photoUrl),
+        arrivalProofBy: proofsMap[id]?.by || null,
+        arrivalProofAt: proofsMap[id]?.at || null,
+        arrivalProofNote: proofsMap[id]?.note || null,
         deletedByKaryawan: isDeletedByApplicant,
         deletedByKaryawanNips: soft.deletedByKaryawanNips,
         deletedByApprover1: soft.deletedByApprover1,
@@ -592,6 +611,25 @@ export async function POST(request) {
         await conn.execute(
           "UPDATE ticket_extensions SET status = ?, approver_nip = COALESCE(?, approver_nip), approver_name = COALESCE(?, approver_name), decided_at = NOW() WHERE ticket_id = ? AND status = 'Menunggu Persetujuan'",
           [resolvedSt, input.approverNip ?? null, input.approverName ?? null, ticketId]
+        );
+      }
+    }
+
+    if (input.arrivalProofPhoto) {
+      const proofPhotoUrl = String(input.arrivalProofPhoto);
+      const proofCaption = JSON.stringify({
+        by: input.arrivalProofBy || null,
+        at: input.arrivalProofAt || null,
+        note: input.arrivalProofNote || null,
+      });
+      const [latestProof] = await conn.execute(
+        'SELECT id, photo_url FROM ticket_arrival_proofs WHERE ticket_id = ? ORDER BY id DESC LIMIT 1',
+        [ticketId]
+      );
+      if (!latestProof[0] || latestProof[0].photo_url !== proofPhotoUrl) {
+        await conn.execute(
+          'INSERT INTO ticket_arrival_proofs (ticket_id, photo_url, caption, uploaded_at) VALUES (?, ?, ?, NOW())',
+          [ticketId, proofPhotoUrl, proofCaption]
         );
       }
     }

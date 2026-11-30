@@ -1539,12 +1539,12 @@
             "${escapeHtml(t.arrivalRejectReason || 'Personel belum terlihat di ruangan kerja.')}"
           </div>
           <div style="font-size: 0.68rem; margin-top: 5px; color: #475569; line-height: 1.35; opacity: 0.95;">
-            Tap In Gerbang (${lockedTime}) tetap terkunci. Wajib unggah foto bukti dari galeri (dilengkapi stempel waktu real-time).
+            Tap In Gerbang (${lockedTime}) tetap terkunci. Wajib ambil foto bukti langsung dari kamera (dilengkapi stempel waktu real-time).
           </div>
         </div>
         ${isOwnerOrTeamMember ? `
           <button type="button" class="mobile-btn-primary" style="margin-top: 10px; width: 100%; min-height: 44px; background: #dc2626; border: 1.5px solid #dc2626; color: #ffffff; font-weight: 800; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 1px 3px rgba(220,38,38,0.25); cursor: pointer;" onclick="if(typeof window.openUploadArrivalProofModal==='function') window.openUploadArrivalProofModal('${t.id}')">
-            <span>Upload Foto</span>
+            <span>Ambil Foto Bukti</span>
           </button>
         ` : ''}
         <div style="text-align: center; margin-top: 8px;">
@@ -4637,7 +4637,7 @@
               ` : ''}
               ${(t.status === 'Menunggu Bukti Kedatangan' && canUploadProof) ? `
                 <button type="button" class="mobile-btn-primary" style="background: #dc2626; border: 1.5px solid #dc2626; color: #ffffff; min-height: 44px; font-weight: 800; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; box-shadow: 0 1px 3px rgba(220,38,38,0.25); cursor: pointer;" onclick="window.mobileCloseSheet(); if(typeof window.openUploadArrivalProofModal==='function') window.openUploadArrivalProofModal('${t.id}')">
-                  <span>Upload Foto Bukti Sekarang</span>
+                  <span>Ambil Foto Bukti Sekarang</span>
                 </button>
               ` : ''}
             </div>

@@ -54,7 +54,9 @@
       mbrStr, t.hasExtensionPending ? 1 : 0, extStr, t.extensionApproved ? 1 : 0,
       t.deletedByKaryawan ? 1 : 0, delKary, t.deletedByApprover1 ? 1 : 0, t.deletedByApprover2 ? 1 : 0,
       t.deletedBySecurity ? 1 : 0, t.deletedFromAudit ? 1 : 0, delAppr,
-      t.initiatorCancelled ? 1 : 0
+      t.initiatorCancelled ? 1 : 0,
+      t.arrivalProofPhoto ? String(t.arrivalProofPhoto).length : 0,
+      t.arrivalProofAt || ''
     ].join(':');
   }
 
@@ -467,6 +469,10 @@
           timeline: t.timeline || [],
           documentName: t.documentName || (t.suratPerintah ? t.suratPerintah.name : null),
           documentUrl: t.documentUrl,
+          arrivalProofPhoto: t.arrivalProofPhoto || null,
+          arrivalProofAt: t.arrivalProofAt || null,
+          arrivalProofBy: t.arrivalProofBy || null,
+          arrivalProofNote: t.arrivalProofNote || null,
           deletedByKaryawan: t.deletedByKaryawan ? 1 : 0,
           deletedByKaryawanNips: Array.isArray(t.deletedByKaryawanNips) ? t.deletedByKaryawanNips : [],
           deletedByApprover1: t.deletedByApprover1 ? 1 : 0,
