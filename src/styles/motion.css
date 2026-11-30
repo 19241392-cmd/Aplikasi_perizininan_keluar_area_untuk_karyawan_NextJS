@@ -1,0 +1,456 @@
+/* ===================================================================
+   ENTERPRISE MOTION DESIGN SYSTEM
+   Sistem Perizinan Keluar Area - PT Pupuk Kujang Cikampek
+   References:
+   - Microinteractions.dev (MIT): cubic-bezier(0.23, 1, 0.32, 1), button press, tab/nav, reduced-motion
+   - Animshelf.dev: skeleton shimmer, subtle card/surface transitions
+   - Animista.net: fade-in-bottom, scale-in-center modal entrance
+   - Mosso / SVGMo (Free Commercial): dual-ring spinner, SVG checkmark draw-in
+   =================================================================== */
+
+:root {
+  /* Motion Durations */
+  --motion-duration-instant: 90ms;
+  --motion-duration-fast: 140ms;
+  --motion-duration-input: 170ms;
+  --motion-duration-base: 210ms;
+  --motion-duration-content: 240ms;
+  --motion-duration-slow: 320ms;
+
+  /* Motion Easings */
+  --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Motion Distances */
+  --motion-offset-sm: 4px;
+  --motion-offset-md: 8px;
+  --motion-scale-press: 0.975;
+  --motion-scale-modal: 0.965;
+}
+
+/* ===================================================================
+   1. GLOBAL PAGE, VIEW & TAB ENTRANCE
+   =================================================================== */
+@keyframes kujangFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kujang-view-enter {
+  animation: kujangFadeSlideIn var(--motion-duration-content) var(--motion-ease-out) both;
+}
+
+/* ===================================================================
+   2. SIDEBAR & NAVIGATION MICROINTERACTIONS
+   =================================================================== */
+.sidebar-navigation .nav-item {
+  position: relative;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.sidebar-navigation .nav-item svg {
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-out),
+    stroke var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.sidebar-navigation .nav-item:hover:not(.active) svg {
+  transform: translateX(2px);
+}
+
+.sidebar-navigation .nav-item:active {
+  transform: scale(0.985);
+}
+
+.sidebar-navigation .nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.85;
+  animation: kujangNavIndicatorIn var(--motion-duration-base) var(--motion-ease-out);
+}
+
+.sidebar.collapsed .sidebar-navigation .nav-item.active::before {
+  display: none;
+}
+
+@keyframes kujangNavIndicatorIn {
+  from {
+    transform: scaleY(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 0.85;
+  }
+}
+
+/* ===================================================================
+   3. BUTTON MICROINTERACTIONS (Hover, Press, Loading, Success, Disabled)
+   =================================================================== */
+.btn-primary-action,
+.btn-secondary,
+.btn-danger-solid,
+.btn-ajukan-perpanjangan,
+.btn-quick-scan-out,
+.btn-quick-scan-in,
+.btn-sidebar-logout,
+.btn-figma-primary,
+.btn-figma-blue,
+.btn-figma-danger,
+.btn-figma-secondary,
+.btn-figma-warning,
+.btn-mobile-primary,
+.btn-mobile-secondary,
+.btn-mobile-danger,
+.btn-mobile-danger-outline,
+.kujang-btn,
+.view-toggle-btn,
+button[class*="btn-"] {
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-instant) var(--motion-ease-out),
+    opacity var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.btn-primary-action:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled),
+.btn-danger-solid:hover:not(:disabled),
+.btn-ajukan-perpanjangan:hover:not(:disabled),
+.btn-quick-scan-out:hover:not(:disabled),
+.btn-quick-scan-in:hover:not(:disabled),
+.btn-figma-primary:hover:not(:disabled),
+.btn-figma-blue:hover:not(:disabled),
+.btn-figma-danger:hover:not(:disabled),
+.btn-figma-secondary:hover:not(:disabled),
+.btn-figma-warning:hover:not(:disabled),
+.kujang-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-primary-action:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-danger-solid:active:not(:disabled),
+.btn-ajukan-perpanjangan:active:not(:disabled),
+.btn-quick-scan-out:active:not(:disabled),
+.btn-quick-scan-in:active:not(:disabled),
+.btn-sidebar-logout:active:not(:disabled),
+.btn-figma-primary:active:not(:disabled),
+.btn-figma-blue:active:not(:disabled),
+.btn-figma-danger:active:not(:disabled),
+.btn-figma-secondary:active:not(:disabled),
+.btn-figma-warning:active:not(:disabled),
+.btn-mobile-primary:active:not(:disabled),
+.btn-mobile-secondary:active:not(:disabled),
+.btn-mobile-danger:active:not(:disabled),
+.btn-mobile-danger-outline:active:not(:disabled),
+.kujang-btn:active:not(:disabled),
+.view-toggle-btn:active:not(:disabled) {
+  transform: scale(var(--motion-scale-press));
+}
+
+button:disabled,
+button[aria-disabled="true"],
+.kujang-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Button Loading State (Mosso Dual-Ring / Chasing Arc adapted to pure CSS) */
+.is-loading {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.is-loading::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: kujangSpin 0.65s linear infinite;
+}
+
+@keyframes kujangSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Button Success Feedback */
+.is-success-flash {
+  animation: kujangSuccessPulse 420ms var(--motion-ease-out);
+}
+
+@keyframes kujangSuccessPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(5, 150, 105, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(5, 150, 105, 0);
+  }
+}
+
+/* ===================================================================
+   4. FORM INPUTS, VALIDATION & DROPDOWN TRANSITIONS
+   =================================================================== */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+  transition:
+    border-color var(--motion-duration-input) var(--motion-ease-out),
+    box-shadow var(--motion-duration-input) var(--motion-ease-out),
+    background-color var(--motion-duration-input) var(--motion-ease-out);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+.nav-item:focus-visible {
+  outline: 2px solid rgba(5, 150, 105, 0.45);
+  outline-offset: 2px;
+}
+
+@keyframes kujangInputShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+
+.is-invalid,
+.input-error {
+  border-color: var(--rose-danger, #e11d48) !important;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.14) !important;
+  animation: kujangInputShake 260ms var(--motion-ease-in-out);
+}
+
+.is-valid,
+.input-success {
+  border-color: var(--corp-teal, #059669) !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12) !important;
+}
+
+/* ===================================================================
+   5. MODAL & DIALOG ENTRANCE / EXIT (Animista scale-in-center + fade)
+   Note: Exclude #karyawanFullFormContainer inline full-page form
+   =================================================================== */
+.modal-overlay:not(#karyawanFullFormContainer .modal-overlay) {
+  transition:
+    opacity var(--motion-duration-base) var(--motion-ease-out),
+    visibility var(--motion-duration-base) var(--motion-ease-out);
+}
+
+.modal-overlay:not(#karyawanFullFormContainer .modal-overlay) .modal-card {
+  opacity: 0;
+  transform: scale(var(--motion-scale-modal)) translateY(8px);
+  transition:
+    opacity var(--motion-duration-base) var(--motion-ease-out),
+    transform var(--motion-duration-base) var(--motion-ease-out);
+}
+
+.modal-overlay.open:not(#karyawanFullFormContainer .modal-overlay) .modal-card {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+/* ===================================================================
+   6. DROPDOWNS & POPOVERS
+   =================================================================== */
+@keyframes kujangDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.notif-dropdown.open,
+.role-dropdown.open,
+.dropdown-menu.open {
+  animation: kujangDropdownIn 180ms var(--motion-ease-out) both;
+  transform-origin: top right;
+}
+
+/* ===================================================================
+   7. DASHBOARD CARDS, TABLES, SKELETONS & STATUS PILLS
+   =================================================================== */
+.kpi-card,
+.stat-card,
+.summary-card,
+.dashboard-card {
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.kpi-card:hover,
+.stat-card:hover,
+.summary-card:hover {
+  transform: translateY(-2px);
+}
+
+.kujang-stagger-in {
+  animation: kujangFadeSlideIn var(--motion-duration-content) var(--motion-ease-out) both;
+}
+
+/* Table Row Hover - Subtle, zero row-stagger overload */
+table tbody tr {
+  transition: background-color 130ms var(--motion-ease-out);
+}
+
+/* Enterprise Skeleton Shimmer (Animshelf / Mosso inspired) */
+@keyframes kujangSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.kujang-skeleton {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: kujangSkeletonShimmer 1.5s linear infinite;
+  border-radius: 6px;
+}
+
+body.theme-dark .kujang-skeleton {
+  background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+  background-size: 200% 100%;
+}
+
+/* ===================================================================
+   8. QR SCANNER FEEDBACK (POS JAGA - Non-blocking around camera)
+   =================================================================== */
+#cameraScannerBox {
+  transition:
+    border-color var(--motion-duration-base) var(--motion-ease-out),
+    box-shadow var(--motion-duration-base) var(--motion-ease-out);
+}
+
+#cameraScannerBox.scanner-scan-success {
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.45), 0 12px 24px -8px rgba(5, 150, 105, 0.25) !important;
+  border-color: #10b981 !important;
+}
+
+#cameraScannerBox.scanner-scan-error {
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.45), 0 12px 24px -8px rgba(225, 29, 72, 0.25) !important;
+  border-color: #f43f5e !important;
+  animation: kujangInputShake 260ms var(--motion-ease-in-out);
+}
+
+/* ===================================================================
+   9. TOAST NOTIFICATIONS (Both Legacy .toast & React .toast-item)
+   =================================================================== */
+@keyframes kujangToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast,
+.toast-item {
+  animation: kujangToastIn 210ms var(--motion-ease-out) both;
+  transition:
+    opacity 200ms var(--motion-ease-in),
+    transform 200ms var(--motion-ease-in);
+}
+
+.toast-item {
+  background: var(--corp-blue, #0f2b48);
+  color: #ffffff;
+  padding: 0.75rem 1.1rem;
+  border-radius: var(--radius-md, 10px);
+  font-size: 0.825rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(15, 23, 42, 0.15));
+  pointer-events: auto;
+}
+
+.toast-item.toast-success { border-left: 4px solid var(--corp-teal, #059669); }
+.toast-item.toast-danger,
+.toast-item.toast-error   { border-left: 4px solid var(--rose-danger, #e11d48); }
+.toast-item.toast-warning { border-left: 4px solid var(--amber-warning, #d97706); }
+.toast-item.toast-info    { border-left: 4px solid var(--primary-accent, #059669); }
+
+/* ===================================================================
+   10. SVG CHECKMARK DRAW-IN (SVGMo / Mosso style)
+   =================================================================== */
+@keyframes kujangCheckDraw {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.kujang-check-path {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 0;
+  animation: kujangCheckDraw 320ms var(--motion-ease-out) both;
+}
+
+/* ===================================================================
+   11. REDUCED MOTION ACCESSIBILITY
+   =================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .laser-beam,
+  .kujang-skeleton,
+  .is-loading::before {
+    animation: none !important;
+  }
+}

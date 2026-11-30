@@ -824,3 +824,36 @@ body.theme-dark .portal-user-option:hover,
   border-color: #059669 !important;
 }
 
+/* Enterprise Auth Motion Polish */
+.kujang-auth-card {
+  animation: kujangFadeSlideIn var(--motion-duration-content, 240ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+
+.kujang-method-btn,
+.kujang-account-item,
+.kujang-quick-btn {
+  transition:
+    transform var(--motion-duration-fast, 140ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--motion-duration-fast, 140ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--motion-duration-fast, 140ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--motion-duration-fast, 140ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.kujang-method-btn:active,
+.kujang-account-item:active,
+.kujang-quick-btn:active {
+  transform: scale(0.985);
+}
+
+.kujang-otp-box {
+  transition:
+    transform var(--motion-duration-fast, 140ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--motion-duration-input, 170ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--motion-duration-input, 170ms) var(--motion-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.kujang-otp-box:focus {
+  transform: scale(1.04);
+}
+
+

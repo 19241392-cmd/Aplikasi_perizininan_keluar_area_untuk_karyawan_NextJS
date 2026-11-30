@@ -1,6 +1,7 @@
 import "../styles/style.css";
 import "../styles/auth.css";
 import "../styles/mobile.css";
+import "../styles/motion.css";
 
 export const viewport = {
   width: "device-width",

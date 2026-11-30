@@ -29,6 +29,7 @@ const LEGACY_SCRIPTS = [
   '/legacy/js/modules/mobile_app.js',
   '/legacy/js/modules/export_pdf.js',
   '/legacy/js/app.js',
+  '/legacy/js/modules/motion.js',
 ];
 
 function loadScriptSequential(src) {

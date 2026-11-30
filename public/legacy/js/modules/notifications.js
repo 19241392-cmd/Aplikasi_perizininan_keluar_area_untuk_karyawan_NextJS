@@ -1041,7 +1041,7 @@
                   <div class="dropdown-notif-meta" style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.685rem; color: #64748b; font-weight: 600;">
                     ${n.ticketId ? `<span class="notif-ticket-pill" style="font-family: monospace; font-size: 0.685rem; font-weight: 700; color: #1e293b; background: #e2e8f0; padding: 1.5px 6px; border-radius: 4px;">${n.ticketId}</span><span>•</span>` : ''}
                     <span>${formatRelativeTime(n.createdAt)}</span>
-                    ${n.ticketId ? '<span style="color: #059669; font-weight: 700; margin-left: 2px;">Lihat detail →</span>' : ''}
+                    ${n.ticketId ? '<span style="color: #059669; font-weight: 700; margin-left: 2px;">Lihat detail</span>' : ''}
                   </div>
                 </div>
               </div>
@@ -1321,7 +1321,7 @@
                   </div>
                   <div style="display: flex; align-items: center; gap: 12px; font-size: 0.725rem;">
                     ${n.ticketId ? `<span class="notif-ticket-pill">${n.ticketId}</span>` : ''}
-                    <span class="notif-link-hint">Klik untuk membuka detail izin →</span>
+                    <span class="notif-link-hint">Klik untuk membuka detail izin</span>
                   </div>
                 </div>
                 <button type="button" class="btn-delete-notif-item" aria-label="Hapus Notifikasi" style="position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; cursor: pointer; padding: 0;" onclick="event.stopPropagation(); window.deleteDesktopNotification('${n.id}', '${filterTab}')" title="Hapus notifikasi ini">

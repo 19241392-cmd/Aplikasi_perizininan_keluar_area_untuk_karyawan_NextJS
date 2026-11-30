@@ -5538,6 +5538,15 @@ window.updateTicketDetailNavButtons = function (ticketId) {
   const counterEl = document.getElementById('detailNavCounter');
   if (!prevBtn || !nextBtn) return;
 
+  const viewNotif = document.getElementById('viewNotifikasi');
+  const isFromNotification = Boolean(window._openedFromNotification) || (viewNotif && viewNotif.style.display === 'block');
+  if (isFromNotification) {
+    prevBtn.style.display = 'none';
+    nextBtn.style.display = 'none';
+    if (counterEl) counterEl.style.display = 'none';
+    return;
+  }
+
   const ids = window.getTicketDetailNavigationIds(ticketId);
   const idx = ids.indexOf(ticketId);
 
@@ -5560,6 +5569,8 @@ window.updateTicketDetailNavButtons = function (ticketId) {
 };
 
 window.navigateTicketDetail = function (direction) {
+  const viewNotif = document.getElementById('viewNotifikasi');
+  if (window._openedFromNotification || (viewNotif && viewNotif.style.display === 'block')) return;
   const currentId = window.currentDetailTicketId;
   if (!currentId) return;
   const ids = window.getTicketDetailNavigationIds(currentId);

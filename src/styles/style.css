@@ -14177,13 +14177,22 @@ body.theme-dark #detailGroupMembersList span[style*="#e0e7ff"] {
 
 body.theme-dark #containerGroupMembersDetailList span[style*="#ecfdf5"],
 body.theme-dark #containerGroupMembersDetailList span[style*="#d1fae5"],
+body.theme-dark #containerGroupMembersDetailList span[style*="#dcfce7"],
 body.theme-dark #containerGroupMembersDetailList span[style*="#059669"],
 body.theme-dark #containerGroupMembersDetailList span[style*="#047857"],
 body.theme-dark #detailGroupMembersList span[style*="#ecfdf5"],
-body.theme-dark #detailGroupMembersDetail span[style*="#d1fae5"] {
-  background: rgba(16, 185, 129, 0.2) !important;
+body.theme-dark #detailGroupMembersList span[style*="#d1fae5"],
+body.theme-dark #detailGroupMembersList span[style*="#dcfce7"],
+body.theme-dark .modal-card span.badge[style*="#dcfce7"],
+body.theme-dark .mobile-bottom-sheet span[style*="#dcfce7"] {
+  background: rgba(16, 185, 129, 0.22) !important;
   color: #6ee7b7 !important;
   border-color: rgba(52, 211, 153, 0.45) !important;
+}
+
+body.theme-dark #containerGroupMembersDetailList span[style*="#d97706"],
+body.theme-dark #detailGroupMembersList span[style*="#d97706"] {
+  color: #fbbf24 !important;
 }
 
 body.theme-dark #containerGroupMembersDetailList span[style*="#fee2e2"],
