@@ -1064,6 +1064,7 @@
     const btnAll = document.getElementById('mBtnNotifAll');
     const btnUnread = document.getElementById('mBtnNotifUnread');
     const itemsWrap = document.getElementById('mNotifFullItemsWrap');
+    const actionsWrap = document.getElementById('mNotifToolbarActions');
 
     if (toggle && btnAll && btnUnread && itemsWrap) {
       toggle.setAttribute('data-active', cleanTab === 'all' ? '1' : '2');
@@ -1071,14 +1072,29 @@
       btnUnread.classList.toggle('active', cleanTab === 'unread');
       btnAll.innerText = `Semua (${allNotifsCount})`;
       btnUnread.innerText = `Belum (${unreadTotal})`;
+      if (actionsWrap) {
+        actionsWrap.innerHTML = `
+          ${unreadTotal > 0 ? `
+            <button type="button" style="height: 34px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; font-size: 0.725rem; font-weight: 700; cursor: pointer; padding: 0 10px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box;" onclick="window.markAllNotificationsAsRead(); window.renderMobileFullNotifikasiPage('${cleanTab}')">
+              ✓ Tandai dibaca
+            </button>
+          ` : ''}
+          ${allNotifsCount > 0 ? `
+            <button type="button" aria-label="Hapus Semua" style="height: 34px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 0.725rem; font-weight: 700; cursor: pointer; padding: 0 10px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; box-sizing: border-box;" onclick="window.confirmClearAllMobileNotifications('${cleanTab}', true)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              <span>Hapus Semua</span>
+            </button>
+          ` : ''}
+        `;
+      }
       itemsWrap.innerHTML = fullItemsHtml;
       return;
     }
 
     container.innerHTML = `
       <div class="mobile-full-notif-page" style="padding: 2px 0 20px 0;">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
-          <button type="button" aria-label="Kembali" onclick="if(typeof window.closeMobileFullNotifikasiPage==='function'){window.closeMobileFullNotifikasiPage();}else if(typeof window.mobileSwitchTab==='function'){window.mobileSwitchTab('dashboard');}" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 0.8rem; font-weight: 700; cursor: pointer;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+          <button type="button" class="mobile-notif-back-btn" aria-label="Kembali" onclick="if(typeof window.closeMobileFullNotifikasiPage==='function'){window.closeMobileFullNotifikasiPage();}else if(typeof window.mobileSwitchTab==='function'){window.mobileSwitchTab('dashboard');}" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; border: none; background: transparent; color: #059669; font-size: 0.75rem; font-weight: 700; cursor: pointer;">
             <span>← Kembali</span>
           </button>
           <span style="font-size: 0.725rem; font-weight: 700; color: #64748b;">Pusat Pemberitahuan</span>
@@ -1089,24 +1105,24 @@
           <p style="font-size: 0.75rem; color: #64748b; margin: 0;">Riwayat pembaruan pengajuan, persetujuan, dan status gerbang.</p>
         </div>
 
-        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-          <div class="mobile-segment-toggle" id="mNotifSegToggle" data-active="${cleanTab === 'all' ? '1' : '2'}" style="margin-bottom: 0; width: 176px; height: 34px; padding: 2px;">
-            <div class="mobile-segment-glider"></div>
-            <button type="button" id="mBtnNotifAll" class="mobile-seg-btn ${cleanTab === 'all' ? 'active' : ''}" style="font-size: 0.725rem;" onclick="window.renderMobileFullNotifikasiPage('all')">
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap;">
+          <div class="mobile-segment-toggle" id="mNotifSegToggle" data-active="${cleanTab === 'all' ? '1' : '2'}" style="margin: 0; flex: 1; max-width: 184px; min-width: 140px; height: 34px; padding: 2px; border-radius: 9px; box-sizing: border-box;">
+            <div class="mobile-segment-glider" style="top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 7px;"></div>
+            <button type="button" id="mBtnNotifAll" class="mobile-seg-btn ${cleanTab === 'all' ? 'active' : ''}" style="font-size: 0.725rem; padding: 0 6px;" onclick="window.renderMobileFullNotifikasiPage('all')">
               Semua (${allNotifsCount})
             </button>
-            <button type="button" id="mBtnNotifUnread" class="mobile-seg-btn ${cleanTab === 'unread' ? 'active' : ''}" style="font-size: 0.725rem;" onclick="window.renderMobileFullNotifikasiPage('unread')">
+            <button type="button" id="mBtnNotifUnread" class="mobile-seg-btn ${cleanTab === 'unread' ? 'active' : ''}" style="font-size: 0.725rem; padding: 0 6px;" onclick="window.renderMobileFullNotifikasiPage('unread')">
               Belum (${unreadTotal})
             </button>
           </div>
-          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <div id="mNotifToolbarActions" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
             ${unreadTotal > 0 ? `
-              <button type="button" style="border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; font-size: 0.725rem; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px;" onclick="window.markAllNotificationsAsRead(); window.renderMobileFullNotifikasiPage('${cleanTab}')">
+              <button type="button" style="height: 34px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; font-size: 0.725rem; font-weight: 700; cursor: pointer; padding: 0 10px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box;" onclick="window.markAllNotificationsAsRead(); window.renderMobileFullNotifikasiPage('${cleanTab}')">
                 ✓ Tandai dibaca
               </button>
             ` : ''}
             ${allNotifsCount > 0 ? `
-              <button type="button" aria-label="Hapus Semua" style="border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 0.725rem; font-weight: 700; cursor: pointer; padding: 6px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px;" onclick="window.confirmClearAllMobileNotifications('${cleanTab}', true)">
+              <button type="button" aria-label="Hapus Semua" style="height: 34px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 0.725rem; font-weight: 700; cursor: pointer; padding: 0 10px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; box-sizing: border-box;" onclick="window.confirmClearAllMobileNotifications('${cleanTab}', true)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                 <span>Hapus Semua</span>
               </button>

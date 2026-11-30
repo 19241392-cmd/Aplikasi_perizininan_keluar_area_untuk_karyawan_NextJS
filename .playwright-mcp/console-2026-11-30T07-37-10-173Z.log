@@ -1,0 +1,8 @@
+[    1429ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://192.168.57.231:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    1502ms] [LOG] [HMR] connected @ http://192.168.57.231:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    2122ms] [LOG] [SyncEngine] Menghubungkan ke API Laragon MySQL di: /perizinan/api @ http://192.168.57.231:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    2123ms] [LOG] [SyncEngine] Hook window.saveTickets berhasil diaktifkan. @ http://192.168.57.231:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    2212ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://192.168.57.231:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   83289ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://192.168.57.231:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   87465ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://192.168.57.231:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   87468ms] [LOG] [SyncEngine] Pengguna sedang berinteraksi dengan form/kamera/touch, menunda re-render. @ http://192.168.57.231:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761

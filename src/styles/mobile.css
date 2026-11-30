@@ -1706,6 +1706,14 @@ body.theme-dark .mobile-search-bar {
   color: #f8fafc !important;
 }
 
+body.theme-dark .mobile-search-bar input {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .mobile-notif-back-btn {
+  color: #34d399 !important;
+}
+
 body.theme-dark .mobile-btn-secondary {
   background: #1e293b !important;
   border-color: #334155 !important;

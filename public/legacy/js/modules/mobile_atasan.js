@@ -2148,25 +2148,34 @@
   // -------------------------------------------------------------------
   // 6. RIWAYAT PERSETUJUAN (Figma PDF Page 5)
   // -------------------------------------------------------------------
-  function renderAtasanRiwayat(container) {
-    const approver = getActiveApprover();
+  let atasanRiwayatSearchDebounceTimer = null;
+
+  function matchesAtasanRiwayatSearch(t, query) {
+    if (!query) return true;
+    const q = query.toLowerCase();
+    return (
+      getTName(t).toLowerCase().includes(q) ||
+      getTNip(t).toLowerCase().includes(q) ||
+      getTDept(t).toLowerCase().includes(q) ||
+      (t.id && t.id.toLowerCase().includes(q)) ||
+      (t.destination && t.destination.toLowerCase().includes(q)) ||
+      (t.reason && t.reason.toLowerCase().includes(q)) ||
+      (t.category && t.category.toLowerCase().includes(q)) ||
+      (t.type && t.type.toLowerCase().includes(q)) ||
+      (t.status && t.status.toLowerCase().includes(q))
+    );
+  }
+
+  function getFilteredAtasanRiwayatData() {
     const tickets = getTeamTickets().filter(t => {
       // Riwayat Atasan strictly berstatus final (Selesai, Ditolak, Dibatalkan, Kedaluwarsa)
       return t.status === 'Selesai' || t.status === 'Selesai (Terlambat)' || (typeof t.status === 'string' && t.status.startsWith('Selesai')) || t.status === 'Ditolak' || t.status === 'Dibatalkan' || t.status === 'Kedaluwarsa';
     });
     const hasDeletableTickets = tickets.length > 0;
 
-    const emergencyCount = tickets.filter(t => Boolean(t.isEmergency || (t.id && t.id.includes('-EMG-')))).length;
-    const approverDecidedCount = Math.max(0, tickets.length - emergencyCount);
-
     let filtered = tickets;
     if (atasanRiwayatSearch) {
-      const q = atasanRiwayatSearch.toLowerCase();
-      filtered = filtered.filter(t =>
-        (getTName(t).toLowerCase().includes(q)) ||
-        (getTNip(t).toLowerCase().includes(q)) ||
-        (t.id && t.id.toLowerCase().includes(q))
-      );
+      filtered = filtered.filter(t => matchesAtasanRiwayatSearch(t, atasanRiwayatSearch));
     }
     if (atasanRiwayatFilterDecision !== 'all') {
       if (atasanRiwayatFilterDecision === 'approved') filtered = filtered.filter(t => t.status === 'Disetujui' || t.status === 'Selesai' || t.status === 'Selesai (Terlambat)' || (typeof t.status === 'string' && t.status.startsWith('Selesai')));
@@ -2200,7 +2209,14 @@
       return atasanRiwayatSortOrder === 'asc' ? tA - tB : tB - tA;
     });
 
-    const cardsHtml = filtered.map(t => {
+    return { tickets, filtered, hasDeletableTickets };
+  }
+
+  function buildAtasanRiwayatCardsHtml(filtered) {
+    if (!filtered || filtered.length === 0) {
+      return '<div class="mobile-card" style="text-align: center; color: #64748b; font-size: 0.8rem; padding: 24px;">Tidak ada riwayat yang cocok dengan pencarian atau filter.</div>';
+    }
+    return filtered.map(t => {
       const isLate = (t.status === 'Terlambat' || (t.isLate && t.status !== 'Selesai'));
       const isOutside = (t.status === 'Sedang di Luar');
       const isApproved = (t.status === 'Disetujui');
@@ -2285,16 +2301,91 @@
         </div>
       `;
     }).join('');
+  }
+
+  function renderAtasanRiwayatListOnly() {
+    const { filtered } = getFilteredAtasanRiwayatData();
+    const countEl = document.getElementById('mAtasanRiwayatCountText');
+    const listWrap = document.getElementById('mAtasanRiwayatCardsWrap');
+    const pagWrap = document.getElementById('mAtasanRiwayatPagWrap');
+    const filterDot = document.getElementById('mAtasanRiwayatFilterDot');
+
+    if (countEl) countEl.textContent = `${filtered.length} riwayat tim`;
+    if (listWrap) listWrap.innerHTML = buildAtasanRiwayatCardsHtml(filtered);
+    if (pagWrap) {
+      pagWrap.innerHTML = filtered.length > 0 ? `
+        <div style="display: flex; justify-content: flex-end; margin: 16px 0 8px 0;">
+          <span style="display: inline-flex; width: 32px; height: 32px; border-radius: 8px; background: #16a34a; color: #ffffff; font-size: 0.75rem; font-weight: 800; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(22, 163, 74, 0.25);">1</span>
+        </div>
+      ` : '';
+    }
+    if (filterDot) {
+      filterDot.style.display = (atasanRiwayatSearch || atasanRiwayatFilterDecision !== 'all' || atasanRiwayatDateStart || atasanRiwayatDateEnd) ? 'inline-block' : 'none';
+    }
+  }
+
+  window.mobileDebounceAtasanRiwayatSearch = function (val) {
+    clearTimeout(atasanRiwayatSearchDebounceTimer);
+    const clearBtn = document.getElementById('mBtnClearAtasanRiwayatSearch');
+    const filterSearchInput = document.getElementById('mRiwayatSearch');
+    const rawVal = val ? val.trim() : '';
+    if (clearBtn) clearBtn.style.display = rawVal ? 'inline-flex' : 'none';
+    if (filterSearchInput) filterSearchInput.value = val || '';
+
+    if (rawVal.length === 0) {
+      atasanRiwayatSearch = '';
+      renderAtasanRiwayatListOnly();
+      return;
+    }
+
+    atasanRiwayatSearchDebounceTimer = setTimeout(() => {
+      atasanRiwayatSearch = rawVal;
+      renderAtasanRiwayatListOnly();
+    }, 200);
+  };
+
+  window.mobileExecuteAtasanRiwayatSearch = function (val) {
+    clearTimeout(atasanRiwayatSearchDebounceTimer);
+    atasanRiwayatSearch = val ? val.trim() : '';
+    const filterSearchInput = document.getElementById('mRiwayatSearch');
+    if (filterSearchInput) filterSearchInput.value = atasanRiwayatSearch;
+    renderAtasanRiwayatListOnly();
+  };
+
+  window.mobileClearAtasanRiwayatSearch = function () {
+    clearTimeout(atasanRiwayatSearchDebounceTimer);
+    atasanRiwayatSearch = '';
+    const input = document.getElementById('mAtasanRiwayatLiveSearch');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+    const filterSearchInput = document.getElementById('mRiwayatSearch');
+    if (filterSearchInput) filterSearchInput.value = '';
+    const clearBtn = document.getElementById('mBtnClearAtasanRiwayatSearch');
+    if (clearBtn) clearBtn.style.display = 'none';
+    renderAtasanRiwayatListOnly();
+  };
+
+  function renderAtasanRiwayat(container) {
+    const { filtered, hasDeletableTickets } = getFilteredAtasanRiwayatData();
+    const cardsHtml = buildAtasanRiwayatCardsHtml(filtered);
 
     container.innerHTML = `
       <div class="mobile-page-header">
-      
         <h1 class="mobile-page-title">Riwayat Persetujuan</h1>
+      </div>
+
+      <!-- Search Bar Riwayat Atasan -->
+      <div class="mobile-search-bar" style="display: flex; align-items: center; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 0 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" style="flex-shrink: 0; margin-right: 8px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="mAtasanRiwayatLiveSearch" placeholder="Cari nama, NIP, nomor tiket, tujuan..." value="${atasanRiwayatSearch}" style="flex: 1; border: none; background: transparent; font-size: 0.825rem; color: #0f172a; padding: 11px 0; outline: none; min-width: 0;" oninput="window.mobileDebounceAtasanRiwayatSearch(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.mobileExecuteAtasanRiwayatSearch(this.value); }">
+        <button type="button" id="mBtnClearAtasanRiwayatSearch" aria-label="Hapus teks pencarian" style="display: ${atasanRiwayatSearch ? 'inline-flex' : 'none'}; border: none; background: #e2e8f0; color: #475569; width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; flex-shrink: 0; margin-left: 6px;" onclick="window.mobileClearAtasanRiwayatSearch()">✕</button>
       </div>
 
       <!-- Result Bar & Filter Button -->
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <div style="font-size: 0.75rem; font-weight: 700; color: #475569;">
+        <div id="mAtasanRiwayatCountText" style="font-size: 0.75rem; font-weight: 700; color: #475569;">
           ${filtered.length} riwayat tim
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -2321,7 +2412,7 @@
           <button type="button" class="mobile-filter-toggle-btn ${isAtasanRiwayatFilterOpen ? 'active' : ''}" onclick="window.mobileToggleAtasanRiwayatFilter()">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
             <span>${isAtasanRiwayatFilterOpen ? 'Tutup Filter' : 'Filter'}</span>
-            ${(atasanRiwayatSearch || atasanRiwayatFilterDecision !== 'all' || atasanRiwayatDateStart || atasanRiwayatDateEnd) ? '<span style="width: 6px; height: 6px; border-radius: 50%; background: #059669; display: inline-block;"></span>' : ''}
+            <span id="mAtasanRiwayatFilterDot" style="width: 6px; height: 6px; border-radius: 50%; background: #059669; display: ${(atasanRiwayatSearch || atasanRiwayatFilterDecision !== 'all' || atasanRiwayatDateStart || atasanRiwayatDateEnd) ? 'inline-block' : 'none'};"></span>
           </button>
         </div>
       </div>
@@ -2331,17 +2422,13 @@
         <div class="mobile-filter-panel-title">
           <div style="display: flex; align-items: center; gap: 6px;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
-            <span>Cari & Filter Riwayat Tim</span>
+            <span>Filter Riwayat Tim</span>
           </div>
           <button type="button" class="mobile-filter-close-btn" onclick="window.mobileToggleAtasanRiwayatFilter()" aria-label="Tutup Filter">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
         </div>
         <div style="display: flex; flex-direction: column; gap: 10px;">
-          <div>
-            <label class="mobile-filter-label">Cari Nama / NIP / Nomor Tiket</label>
-            <input type="text" class="mobile-filter-input" id="mRiwayatSearch" placeholder="Ketik kata kunci pencarian..." value="${atasanRiwayatSearch}">
-          </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div>
               <label class="mobile-filter-label">Keputusan</label>
@@ -2383,14 +2470,18 @@
       </div>
 
       <!-- History Cards List -->
-      ${cardsHtml || '<div class="mobile-card" style="text-align: center; color: #64748b; font-size: 0.8rem; padding: 24px;">Tidak ada riwayat yang cocok dengan filter.</div>'}
+      <div id="mAtasanRiwayatCardsWrap">
+        ${cardsHtml}
+      </div>
 
       <!-- Pagination (Hanya tampil jika ada data riwayat, diposisikan di pojok kanan bawah dengan warna hijau) -->
-      ${filtered.length > 0 ? `
-        <div style="display: flex; justify-content: flex-end; margin: 16px 0 8px 0;">
-          <span style="display: inline-flex; width: 32px; height: 32px; border-radius: 8px; background: #16a34a; color: #ffffff; font-size: 0.75rem; font-weight: 800; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(22, 163, 74, 0.25);">1</span>
-        </div>
-      ` : ''}
+      <div id="mAtasanRiwayatPagWrap">
+        ${filtered.length > 0 ? `
+          <div style="display: flex; justify-content: flex-end; margin: 16px 0 8px 0;">
+            <span style="display: inline-flex; width: 32px; height: 32px; border-radius: 8px; background: #16a34a; color: #ffffff; font-size: 0.75rem; font-weight: 800; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(22, 163, 74, 0.25);">1</span>
+          </div>
+        ` : ''}
+      </div>
     `;
   }
 
@@ -2986,8 +3077,8 @@
   };
 
   window.mobileApplyRiwayatFilter = function () {
-    const input = document.getElementById('mRiwayatSearch');
-    atasanRiwayatSearch = input ? input.value.trim() : '';
+    const input = document.getElementById('mAtasanRiwayatLiveSearch') || document.getElementById('mRiwayatSearch');
+    atasanRiwayatSearch = input ? input.value.trim() : atasanRiwayatSearch;
     const sortEl = document.getElementById('mRiwayatSortAtasan');
     if (sortEl) atasanRiwayatSortOrder = sortEl.value;
     renderMobileAtasan(null, 'riwayat');
@@ -3019,12 +3110,7 @@
     });
 
     if (atasanRiwayatSearch) {
-      const q = atasanRiwayatSearch.toLowerCase();
-      tickets = tickets.filter(t =>
-        (getTName(t).toLowerCase().includes(q)) ||
-        (getTNip(t).toLowerCase().includes(q)) ||
-        (t.id && t.id.toLowerCase().includes(q))
-      );
+      tickets = tickets.filter(t => matchesAtasanRiwayatSearch(t, atasanRiwayatSearch));
     }
     if (atasanRiwayatFilterDecision !== 'all') {
       if (atasanRiwayatFilterDecision === 'approved') tickets = tickets.filter(t => t.status === 'Disetujui' || (t.status === 'Selesai' && !t.rejectionReason));
