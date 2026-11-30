@@ -3649,7 +3649,15 @@ function stampAndPreviewArrivalProof(sourceEl, sourceWidth, sourceHeight) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, targetW, targetH);
-  ctx.drawImage(sourceEl, 0, 0, targetW, targetH);
+  if (sourceEl && sourceEl.tagName === 'VIDEO') {
+    ctx.save();
+    ctx.translate(targetW, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(sourceEl, 0, 0, targetW, targetH);
+    ctx.restore();
+  } else {
+    ctx.drawImage(sourceEl, 0, 0, targetW, targetH);
+  }
 
   const captureDate = new Date();
   const stampText = formatProofRealtimeClockWib(captureDate);
@@ -3724,16 +3732,11 @@ window.stopArrivalProofCamera = function(showDropzone = false) {
 window.startArrivalProofCamera = async function() {
   const alertBox = document.getElementById('uploadProofCameraAlert');
   if (alertBox) alertBox.style.display = 'none';
-  const camInput = document.getElementById('uploadProofCameraInput');
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    if (camInput) {
-      camInput.click();
-      return;
-    }
-    if (typeof window.showToast === 'function') {
-      window.showToast('Kamera langsung tidak tersedia. Silakan gunakan Upload dari Galeri.', 'warning');
-    }
+    showArrivalProofCameraAlert(
+      'Akses kamera langsung browser memerlukan koneksi HTTPS / localhost. Gunakan tombol "Buka Kamera Perangkat (Native)" atau "Upload dari Galeri" di bawah.'
+    );
     return;
   }
 
@@ -3764,19 +3767,12 @@ window.startArrivalProofCamera = async function() {
     if (previewWrap) previewWrap.style.display = 'none';
     if (camWrap) camWrap.style.display = 'flex';
   } catch (err) {
-    if (camInput && window.innerWidth <= 900) {
-      camInput.click();
-      return;
-    }
     const isDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
-    if (typeof window.showToast === 'function') {
-      window.showToast(
-        isDenied
-          ? 'Izin kamera ditolak browser. Aktifkan izin kamera atau gunakan Upload dari Galeri.'
-          : 'Kamera tidak tersedia pada perangkat ini. Silakan gunakan Upload dari Galeri.',
-        'warning'
-      );
-    }
+    showArrivalProofCameraAlert(
+      isDenied
+        ? 'Izin kamera ditolak oleh browser. Aktifkan izin kamera pada pengaturan situs, atau gunakan "Buka Kamera Perangkat (Native)" di bawah.'
+        : 'Kamera langsung tidak tersedia pada perangkat/koneksi ini. Gunakan "Buka Kamera Perangkat (Native)" atau "Upload dari Galeri" di bawah.'
+    );
   }
 };
 

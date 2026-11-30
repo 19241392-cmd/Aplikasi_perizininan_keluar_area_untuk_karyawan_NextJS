@@ -128,6 +128,20 @@ export async function POST(request) {
       return sendResponse(true, userSession, 'Login berhasil');
     }
 
+    if (action === 'update_avatar') {
+      const kujangId = String(input.kujangId || '').trim();
+      const nip = String(input.nip || '').trim();
+      const avatar = String(input.avatar || '').trim();
+      if (!avatar || (!kujangId && !nip)) {
+        return sendResponse(false, null, 'kujangId/nip dan avatar wajib disertakan', 400);
+      }
+      await query(
+        'UPDATE users SET avatar = ? WHERE kujang_id = ? OR nip = ?',
+        [avatar, kujangId, nip]
+      );
+      return sendResponse(true, { kujangId, nip, avatar }, 'Foto profil berhasil diperbarui');
+    }
+
     return sendResponse(false, null, `Aksi '${action}' tidak dikenal`, 400);
   } catch (error) {
     return sendResponse(false, null, 'Gagal memproses autentikasi: ' + error.message, 500);

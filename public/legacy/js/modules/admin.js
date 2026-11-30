@@ -2011,6 +2011,88 @@ function showAndFocusExistingAdminUser(existingUser) {
 }
 window.showAndFocusExistingAdminUser = showAndFocusExistingAdminUser;
 
+function resolveUserAvatar(name, nip, existingAvatar) {
+  if (existingAvatar && String(existingAvatar).trim() && existingAvatar !== '/img/avatars/default.svg') {
+    return existingAvatar;
+  }
+  const n = String(name || '').toLowerCase();
+  const p = String(nip || '').toLowerCase();
+  if (n.includes('budi') || p.includes('8841')) return '/img/avatars/budi.svg';
+  if (n.includes('arthur') || p.includes('4421')) return '/img/avatars/arthur.svg';
+  if (n.includes('hendra') || p.includes('1002')) return '/img/avatars/hendra.svg';
+  if (n.includes('dewi') || p.includes('0845')) return '/img/avatars/dewi.svg';
+  if (n.includes('agus') || p.includes('3310')) return '/img/avatars/agus.svg';
+  if (n.includes('bambang') || p.includes('0019')) return '/img/avatars/bambang.svg';
+  return existingAvatar || '/img/avatars/default.svg';
+}
+
+function setAdminUserAvatarPreview(avatarSrc, faceDescriptor = null) {
+  const src = avatarSrc || '/img/avatars/default.svg';
+  const img = document.getElementById('adminUserAvatarPreview');
+  const hidden = document.getElementById('adminInputAvatar');
+  if (img) img.src = src;
+  if (hidden) {
+    hidden.value = src;
+    if (Array.isArray(faceDescriptor) && faceDescriptor.length === 128) {
+      hidden.dataset.faceDescriptor = JSON.stringify(faceDescriptor);
+    } else {
+      delete hidden.dataset.faceDescriptor;
+    }
+  }
+}
+
+window.handleAdminUserAvatarSelect = function (event) {
+  const input = event && event.target;
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  if (!file.type || !file.type.startsWith('image/')) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Harap pilih file gambar (JPG/PNG/WebP).', 'error');
+    }
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function (loadEv) {
+    const img = new Image();
+    img.onload = async function () {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = Math.round((img.width - minSide) / 2);
+      const sy = Math.round((img.height - minSide) / 2);
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      setAdminUserAvatarPreview(dataUrl, null);
+      if (typeof window.extractFaceDescriptorFromImageSrc === 'function') {
+        try {
+          const descriptor = await window.extractFaceDescriptorFromImageSrc(dataUrl);
+          if (descriptor && descriptor.length === 128) {
+            const hidden = document.getElementById('adminInputAvatar');
+            if (hidden) hidden.dataset.faceDescriptor = JSON.stringify(descriptor);
+            if (typeof window.showToast === 'function') {
+              window.showToast('Foto profil & biometrik wajah (128-dim) berhasil diekstrak.', 'success');
+            }
+            return;
+          }
+          if (typeof window.showToast === 'function') {
+            window.showToast('Foto profil dipilih, namun wajah belum terdeteksi jelas untuk Face Recognition.', 'warning');
+          }
+          return;
+        } catch (e) {}
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast('Foto profil berhasil dipilih.', 'success');
+      }
+    };
+    img.src = loadEv.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
 function selectAdminEmployee(emp) {
   if (!emp) return;
   const mode = document.getElementById('adminUserEditMode')?.value || 'add';
@@ -2061,6 +2143,7 @@ function selectAdminEmployee(emp) {
   if (inputNip) inputNip.value = emp.nip || '';
   if (inputName) inputName.value = emp.name || '';
   if (inputEmail) inputEmail.value = emp.email || generateCorporateEmail(emp.name);
+  setAdminUserAvatarPreview(resolveUserAvatar(emp.name, emp.nip, emp.avatar));
 
   if (btnClearNip) btnClearNip.style.display = emp.nip ? 'flex' : 'none';
   if (btnClearName) btnClearName.style.display = emp.name ? 'flex' : 'none';
@@ -2281,7 +2364,7 @@ function openAdminUserModal(mode, kujangId) {
       inputKujang.value = `KJG-${randNum}`;
       inputKujang.readOnly = false;
     }
-    const inputNip = document.getElementById('adminInputNip');
+  const inputNip = document.getElementById('adminInputNip');
     if (inputNip) inputNip.value = '';
     const inputName = document.getElementById('adminInputName');
     if (inputName) inputName.value = '';
@@ -2301,6 +2384,9 @@ function openAdminUserModal(mode, kujangId) {
     }
     const inputStatus = document.getElementById('adminInputStatus');
     if (inputStatus) inputStatus.value = 'Aktif';
+    setAdminUserAvatarPreview('/img/avatars/default.svg');
+    const avatarFileEl = document.getElementById('adminUserAvatarInput');
+    if (avatarFileEl) avatarFileEl.value = '';
   } else {
     if (title) title.textContent = 'Ubah Hak Akses Pengguna';
     const users = window.MOCK_USERS || [];
@@ -2311,12 +2397,15 @@ function openAdminUserModal(mode, kujangId) {
         inputKujang.value = user.kujangId;
         inputKujang.readOnly = true;
       }
-      const inputNip = document.getElementById('adminInputNip');
+  const inputNip = document.getElementById('adminInputNip');
       if (inputNip) inputNip.value = user.nip;
       const inputName = document.getElementById('adminInputName');
       if (inputName) inputName.value = user.name;
       const inputEmail = document.getElementById('adminInputEmail');
       if (inputEmail) inputEmail.value = user.email || '';
+      setAdminUserAvatarPreview(resolveUserAvatar(user.name, user.nip, user.avatar), user.faceDescriptor || null);
+      const avatarFileEl = document.getElementById('adminUserAvatarInput');
+      if (avatarFileEl) avatarFileEl.value = '';
 
       // Set user department via searchable dropdown
       if (typeof setAdminSelectedDept === 'function') {
@@ -2394,6 +2483,15 @@ function saveAdminUserAccess(event) {
   if ((kujangId === 'KJG-991025' || (name && name.toLowerCase().includes('arthur morgan'))) && roleKey === 'karyawan') { roleKey = 'karyawan2'; }
   const roleTitleInput = document.getElementById('adminInputRoleTitle')?.value || '';
   const status = document.getElementById('adminInputStatus').value;
+  const avatarInputEl = document.getElementById('adminInputAvatar');
+  const avatar = resolveUserAvatar(name, nip, avatarInputEl?.value);
+  let faceDescriptor = null;
+  if (avatarInputEl && avatarInputEl.dataset && avatarInputEl.dataset.faceDescriptor) {
+    try {
+      const parsedDesc = JSON.parse(avatarInputEl.dataset.faceDescriptor);
+      if (Array.isArray(parsedDesc) && parsedDesc.length === 128) faceDescriptor = parsedDesc;
+    } catch (e) {}
+  }
 
   const supSearchInput = document.getElementById('adminInputSupervisorSearch');
   const supHiddenInput = document.getElementById('adminInputSupervisor');
@@ -2513,6 +2611,8 @@ function saveAdminUserAccess(event) {
       role: roleLabel,
       roleKey,
       status,
+      avatar,
+      ...(faceDescriptor ? { faceDescriptor } : {}),
       directSupervisor: directSupervisor,
       supervisor: directSupervisor,
       registeredAt: nowIso,
@@ -2554,6 +2654,8 @@ function saveAdminUserAccess(event) {
         role: roleLabel,
         roleKey,
         status,
+        avatar,
+        ...(faceDescriptor ? { faceDescriptor } : {}),
         directSupervisor: directSupervisor,
         supervisor: directSupervisor,
         updatedAt: new Date().toISOString()
@@ -2633,6 +2735,14 @@ function saveAdminUserAccess(event) {
   } else {
     window.MOCK_USERS = users;
   }
+
+  try {
+    fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update_avatar', kujangId, nip, avatar }),
+    }).catch(() => {});
+  } catch (e) {}
 
   closeAdminUserModal();
   renderAdminUsers();
@@ -3255,8 +3365,13 @@ function renderAdminUsers() {
           </span>
         </td>
         <td>
-          <div class="report-emp-name" style="max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${(u.name || '').replace(/"/g, '&quot;')}">${u.name}</div>
-          <div class="report-emp-nip">NIP: ${u.nip}</div>
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <img src="${resolveUserAvatar(u.name, u.nip, u.avatar)}" alt="${(u.name || '').replace(/"/g, '&quot;')}" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color, #e2e8f0); flex-shrink: 0; background: #f1f5f9;">
+            <div style="min-width: 0;">
+              <div class="report-emp-name" style="max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${(u.name || '').replace(/"/g, '&quot;')}">${u.name}</div>
+              <div class="report-emp-nip">NIP: ${u.nip}</div>
+            </div>
+          </div>
         </td>
         <td style="font-size: 0.8rem; color: var(--text-secondary); max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${(u.email || '').replace(/"/g, '&quot;')}">${u.email || '-'}</td>
         <td style="font-size: 0.825rem; color: var(--text-primary); max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${(u.department || '').replace(/"/g, '&quot;')}">${u.department}</td>

@@ -15550,3 +15550,15 @@ body.theme-dark #btnDetailExtend:hover {
   color: #0f172a !important;
   border-color: #f59e0b !important;
 }
+
+@media (min-width: 901px) {
+  .btn-switch-arrival-camera {
+    display: none !important;
+  }
+}
+
+/* Mirror camera preview for Face Scan & Arrival Proof (Pos Jaga QR scanner stays unmirrored) */
+#emgFaceVideo,
+#uploadProofCameraVideo {
+  transform: scaleX(-1);
+}
