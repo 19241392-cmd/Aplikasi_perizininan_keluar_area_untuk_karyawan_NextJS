@@ -3649,15 +3649,7 @@ function stampAndPreviewArrivalProof(sourceEl, sourceWidth, sourceHeight) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, targetW, targetH);
-  if (sourceEl && sourceEl.tagName === 'VIDEO') {
-    ctx.save();
-    ctx.translate(targetW, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(sourceEl, 0, 0, targetW, targetH);
-    ctx.restore();
-  } else {
-    ctx.drawImage(sourceEl, 0, 0, targetW, targetH);
-  }
+  ctx.drawImage(sourceEl, 0, 0, targetW, targetH);
 
   const captureDate = new Date();
   const stampText = formatProofRealtimeClockWib(captureDate);
