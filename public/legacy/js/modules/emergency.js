@@ -463,152 +463,6 @@ async function resolveTicketApproverDescriptor(ticket) {
   return null;
 }
 
-function calcPointDist(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-function calcEyeAspectRatio(pts) {
-  if (!pts || pts.length < 6) return 0.3;
-  const v1 = calcPointDist(pts[1], pts[5]);
-  const v2 = calcPointDist(pts[2], pts[4]);
-  const h = calcPointDist(pts[0], pts[3]);
-  return h > 0 ? (v1 + v2) / (2 * h) : 0.3;
-}
-
-function extractLivenessMetrics(landmarks) {
-  const pos = landmarks && landmarks.positions;
-  if (!pos || pos.length < 68) return null;
-  const leftEar = calcEyeAspectRatio(pos.slice(36, 42));
-  const rightEar = calcEyeAspectRatio(pos.slice(42, 48));
-  const avgEar = (leftEar + rightEar) / 2;
-  const jawLeft = pos[0];
-  const jawRight = pos[16];
-  const nose = pos[30];
-  const faceW = Math.max(1, jawRight.x - jawLeft.x);
-  const yawRatio = (nose.x - jawLeft.x) / faceW;
-  return { ear: avgEar, yaw: yawRatio, noseX: nose.x, noseY: nose.y };
-}
-
-function runActiveLivenessChallenge(approverName, matchPct, distance, initialLandmarks) {
-  if (faceScanAutoInterval) {
-    clearInterval(faceScanAutoInterval);
-    faceScanAutoInterval = null;
-  }
-
-  const video = document.getElementById('emgFaceVideo');
-  const statusText = document.getElementById('emgFaceStatusText');
-  const progressBar = document.getElementById('emgFaceProgressBar');
-  const scanRing = document.getElementById('emgFaceScanRing');
-
-  const initMetrics = extractLivenessMetrics(initialLandmarks) || { ear: 0.3, yaw: 0.5, noseX: 160, noseY: 120 };
-  const challengeType = Math.random() < 0.5 ? 'blink' : 'turn';
-  const challengeText = challengeType === 'blink'
-    ? `Wajah cocok (${matchPct}%)! Liveness: Kedipkan mata 1x sekarang...`
-    : `Wajah cocok (${matchPct}%)! Liveness: Tengok sedikit ke kiri atau kanan...`;
-
-  if (scanRing) scanRing.classList.add('scanning');
-  if (progressBar) progressBar.style.width = '75%';
-  if (statusText) {
-    statusText.style.color = '#0284c7';
-    statusText.textContent = challengeText;
-  }
-
-  const startedAt = Date.now();
-  const MAX_LIVENESS_MS = 9000;
-  let baselineEar = initMetrics.ear;
-  let baselineYaw = initMetrics.yaw;
-  let minEar = initMetrics.ear;
-  let maxEar = initMetrics.ear;
-  let minYaw = initMetrics.yaw;
-  let maxYaw = initMetrics.yaw;
-  let sawEyeClosed = false;
-  let frameCount = 0;
-  let isChecking = false;
-
-  const analysisCanvas = document.createElement('canvas');
-  analysisCanvas.width = 320;
-  analysisCanvas.height = 240;
-  const analysisCtx = analysisCanvas.getContext('2d', { willReadFrequently: true });
-
-  faceScanAutoInterval = setInterval(async () => {
-    if (!isFaceScanningActive || isFaceScanCompleting || isChecking) return;
-    if (!video || video.readyState < 2) return;
-
-    if (Date.now() - startedAt > MAX_LIVENESS_MS) {
-      clearInterval(faceScanAutoInterval);
-      faceScanAutoInterval = null;
-      if (scanRing) scanRing.classList.remove('scanning');
-      if (progressBar) progressBar.style.width = '0%';
-      const failMsg = 'Liveness gagal: Tidak terdeteksi kedipan atau gerakan alami (anti-foto/layar HP).';
-      if (statusText) {
-        statusText.style.color = '#dc2626';
-        statusText.textContent = failMsg;
-      }
-      if (typeof window.showToast === 'function') window.showToast(failMsg, 'danger');
-      return;
-    }
-
-    isChecking = true;
-    try {
-      analysisCtx.drawImage(video, 0, 0, 320, 240);
-      const det = await window.faceapi
-        .detectSingleFace(analysisCanvas, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.48 }))
-        .withFaceLandmarks(true);
-
-      if (!isFaceScanningActive || isFaceScanCompleting || !det || !det.landmarks) return;
-      const m = extractLivenessMetrics(det.landmarks);
-      if (!m) return;
-
-      frameCount++;
-      if (frameCount <= 2) {
-        baselineEar = Math.max(baselineEar, m.ear);
-        baselineYaw = (baselineYaw + m.yaw) / 2;
-      }
-
-      minEar = Math.min(minEar, m.ear);
-      maxEar = Math.max(maxEar, m.ear);
-      minYaw = Math.min(minYaw, m.yaw);
-      maxYaw = Math.max(maxYaw, m.yaw);
-
-      const hasMicroMotion = (maxEar - minEar >= 0.03) || (maxYaw - minYaw >= 0.04);
-
-      if (m.ear < baselineEar * 0.78 || m.ear < 0.225) {
-        sawEyeClosed = true;
-      }
-      const blinkPassed = sawEyeClosed && m.ear >= baselineEar * 0.85 && (maxEar - minEar >= 0.04);
-      const turnPassed = Math.abs(m.yaw - baselineYaw) >= 0.095 && Math.abs(m.noseX - initMetrics.noseX) >= 6;
-
-      const challengePassed = (challengeType === 'blink' ? blinkPassed : turnPassed) && hasMicroMotion;
-      if (!challengePassed) return;
-
-      isFaceScanCompleting = true;
-      clearInterval(faceScanAutoInterval);
-      faceScanAutoInterval = null;
-
-      if (progressBar) progressBar.style.width = '92%';
-      if (statusText) {
-        statusText.style.color = '#059669';
-        statusText.textContent = `Liveness terverifikasi! Mengambil snapshot audit...`;
-      }
-
-      const ticketId = window.currentEmergencyTicketId;
-      const ticket = (window.ticketsList || []).find(t => t.id === ticketId);
-      const snapshotDataUrl = captureEmergencyFaceSnapshot(video, ticket, approverName);
-
-      faceScanTimeout = setTimeout(() => {
-        if (!isFaceScanningActive) return;
-        if (progressBar) progressBar.style.width = '100%';
-        if (statusText) statusText.innerHTML = `<span style="color:#059669; font-weight:800;">✓ Liveness & Biometrik ${approverName} Terverifikasi (${matchPct}%)</span>`;
-        faceScanTimeout = setTimeout(() => {
-          completeEmergencyFaceScan(snapshotDataUrl, matchPct, distance, challengeType);
-        }, 420);
-      }, 300);
-    } finally {
-      isChecking = false;
-    }
-  }, 160);
-}
-
 function startAutoFaceScanLoop(refDescriptor, approverName) {
   if (faceScanAutoInterval) clearInterval(faceScanAutoInterval);
   let consecutiveHits = 0;
@@ -685,9 +539,29 @@ function startAutoFaceScanLoop(refDescriptor, approverName) {
         return;
       }
 
+      const ticketId = window.currentEmergencyTicketId;
+      const ticket = (window.ticketsList || []).find(t => t.id === ticketId);
       const matchPct = Math.min(99.9, Math.max(82, (1 - distance / 0.92) * 100)).toFixed(1);
-      runActiveLivenessChallenge(approverName, matchPct, distance, liveDet.landmarks);
-      return;
+      isFaceScanCompleting = true;
+      clearInterval(faceScanAutoInterval);
+      faceScanAutoInterval = null;
+
+      if (progressBar) progressBar.style.width = '88%';
+      if (statusText) {
+        statusText.style.color = '#059669';
+        statusText.textContent = `Wajah sesuai (${matchPct}%). Mengambil bukti snapshot...`;
+      }
+
+      const snapshotDataUrl = captureEmergencyFaceSnapshot(video, ticket, approverName);
+
+      faceScanTimeout = setTimeout(() => {
+        if (!isFaceScanningActive) return;
+        if (progressBar) progressBar.style.width = '100%';
+        if (statusText) statusText.innerHTML = `<span style="color:#059669; font-weight:800;">✓ Biometrik ${approverName} Terverifikasi (${matchPct}%)</span>`;
+        faceScanTimeout = setTimeout(() => {
+          completeEmergencyFaceScan(snapshotDataUrl, matchPct, distance);
+        }, 450);
+      }, 350);
     } finally {
       isChecking = false;
     }
@@ -887,7 +761,7 @@ function triggerEmergencyFaceScan() {
   }, 650);
 }
 
-function completeEmergencyFaceScan(snapshotDataUrl = null, matchPct = null, distance = null, livenessType = null) {
+function completeEmergencyFaceScan(snapshotDataUrl = null, matchPct = null, distance = null) {
   const ticketId = window.currentEmergencyTicketId;
   const ticketsList = window.ticketsList || [];
   const ticket = ticketsList.find(t => t.id === ticketId);
@@ -896,13 +770,12 @@ function completeEmergencyFaceScan(snapshotDataUrl = null, matchPct = null, dist
   const ACTORS = window.ACTORS || {};
   const approverName = ticket.approverName || (ACTORS.approver ? ACTORS.approver.name : 'Ir. Hendra Gunawan, M.T.');
   const matchInfo = matchPct ? ` Kecocokan biometrik 1:1: ${matchPct}% (Euclidean: ${Number(distance || 0).toFixed(2)}).` : '';
-  const livenessInfo = livenessType ? ` Liveness (${livenessType === 'blink' ? 'Kedip Mata EAR' : 'Head Pose'}) lulus.` : '';
 
   unlockEmergencyTicket(
     ticketId,
     'Scan Wajah Atasan (Face Scan Biometrik)',
     approverName,
-    `Verifikasi wajah Atasan berhasil dilakukan langsung di tempat kejadian.${matchInfo}${livenessInfo}`,
+    `Verifikasi wajah Atasan berhasil dilakukan langsung di tempat kejadian.${matchInfo}`,
     snapshotDataUrl
   );
 }
