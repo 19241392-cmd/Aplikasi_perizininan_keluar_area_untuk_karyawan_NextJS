@@ -3819,8 +3819,14 @@ body.theme-dark .role-dropdown-item.active {
 /* CARDS VIEW */
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1rem;
+}
+
+@media (min-width: 1200px) {
+  .cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .card-item {
@@ -8210,9 +8216,15 @@ body.theme-dark .figma-contact-sub {
 /* Figma Card Grid */
 .figma-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1rem;
   margin-top: 0.85rem;
+}
+
+@media (min-width: 1200px) {
+  .figma-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .figma-grid-item {
