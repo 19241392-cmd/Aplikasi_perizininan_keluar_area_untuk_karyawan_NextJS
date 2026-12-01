@@ -2763,10 +2763,6 @@
     if (dd) dd.style.display = 'none';
     if (inputBox) inputBox.style.display = 'none';
     if (card) card.style.display = 'flex';
-
-    if (typeof window.showToast === 'function') {
-      window.showToast(`Atasan terpilih: ${name}`, 'info');
-    }
   };
 
   window.mobileChangeApprover = function () {

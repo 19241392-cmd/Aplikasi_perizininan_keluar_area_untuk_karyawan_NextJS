@@ -161,41 +161,222 @@ function playScannerBeep() {
   }
 }
 
-function showToast(message, type = 'success', duration = 2000) {
+const toastCooldownMap = new Map();
+
+function escapeToastHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getToastMetaByType(type) {
+  if (type === 'danger' || type === 'error') {
+    return {
+      cls: 'danger',
+      label: 'Pemberitahuan Penting',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+    };
+  }
+  if (type === 'warning') {
+    return {
+      cls: 'warning',
+      label: 'Perhatian',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+    };
+  }
+  if (type === 'info') {
+    return {
+      cls: 'info',
+      label: 'Informasi',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
+    };
+  }
+  return {
+    cls: 'success',
+    label: 'Berhasil',
+    icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="8.5 12.5 11 15 15.5 9.5"></polyline></svg>'
+  };
+}
+
+function showToast(message, type = 'success', duration = 5000) {
   const container = document.getElementById('toastContainer');
   if (!container) return;
 
-  // Anti-Spam & Deduplication: Jangan tumpuk toast dengan pesan yang sama persis
-  const existingToasts = container.querySelectorAll('.toast');
+  const rawMsg = String(message || '').trim();
+  if (!rawMsg) return;
+
+  const normKey = `${type}:${rawMsg.toLowerCase()}`;
+  const nowTs = Date.now();
+  const isRoleSwitch = rawMsg.includes('Beralih ke mode');
+
+  // Anti-Spam: cegah duplikasi pesan yang sedang tampil atau baru saja muncul (< 1800ms)
+  const existingToasts = Array.from(container.querySelectorAll('.toast'));
   for (const existing of existingToasts) {
-    if (existing.textContent.trim() === String(message).trim()) {
+    if (existing.dataset.toastKey === normKey) {
       return;
+    }
+    if (isRoleSwitch && existing.dataset.isRoleSwitch === '1') {
+      if (typeof existing._cleanupToast === 'function') existing._cleanupToast();
+      existing.remove();
     }
   }
 
-  // Batasi maksimal 3 toast bersamaan agar layar (terutama mobile) tidak tertutup
-  if (existingToasts.length >= 3) {
-    existingToasts[0].remove();
+  const lastShown = toastCooldownMap.get(normKey) || 0;
+  if (!isRoleSwitch && (nowTs - lastShown) < 1800) {
+    return;
   }
+  toastCooldownMap.set(normKey, nowTs);
+  if (toastCooldownMap.size > 40) {
+    const firstKey = toastCooldownMap.keys().next().value;
+    if (firstKey) toastCooldownMap.delete(firstKey);
+  }
+
+  // Batasi jumlah toast aktif agar tidak spam menumpuk di layar
+  const maxToasts = (window.innerWidth <= 768) ? 2 : 3;
+  const activeToasts = Array.from(container.querySelectorAll('.toast'));
+  while (activeToasts.length >= maxToasts) {
+    const oldest = activeToasts.shift();
+    if (oldest) {
+      if (typeof oldest._cleanupToast === 'function') oldest._cleanupToast();
+      oldest.remove();
+    }
+  }
+
+  const meta = getToastMetaByType(type);
+  const isLong = rawMsg.length > 52;
+  const titleText = isLong ? `${rawMsg.slice(0, 48).trim()}...` : rawMsg;
+  const detailText = isLong ? rawMsg : `${rawMsg} — Aksi telah diproses oleh sistem perizinan.`;
+
+  // Durasi countdown (Role switch 2 detik, notifikasi aksi minimal 5 detik agar mudah dibaca & dihentikan)
+  const effectiveMs = isRoleSwitch ? 2000 : Math.max(duration || 5000, 4000);
+  let remainingSec = Math.max(1, Math.ceil(effectiveMs / 1000));
 
   const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
+  toast.className = `toast ${meta.cls}`;
+  toast.dataset.toastKey = normKey;
+  if (isRoleSwitch) toast.dataset.isRoleSwitch = '1';
+  toast.setAttribute('role', 'status');
 
-  toast.innerHTML = `<span>${message}</span>`;
+  toast.innerHTML = `
+    <div class="toast-main">
+      <div class="toast-header">
+        <span class="toast-status-icon">${meta.icon}</span>
+        <span class="toast-title">${escapeToastHtml(titleText)}</span>
+        <div class="toast-controls">
+          <button type="button" class="toast-icon-btn toast-chevron-btn" title="Lihat rincian" aria-label="Lihat rincian" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <button type="button" class="toast-icon-btn toast-close-btn" title="Tutup" aria-label="Tutup notifikasi">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+      <div class="toast-expandable">
+        <p class="toast-detail-text">${escapeToastHtml(detailText)}</p>
+        <div class="toast-detail-actions">
+          <button type="button" class="toast-okay-btn">Oke</button>
+        </div>
+      </div>
+    </div>
+    <div class="toast-footer">
+      <span>Pesan ini akan ditutup dalam <strong class="toast-countdown-num">${remainingSec}</strong> detik. <button type="button" class="toast-stop-btn">Klik untuk hentikan.</button></span>
+    </div>
+    <div class="toast-progress-track">
+      <div class="toast-progress-fill" style="width: 100%; transition: width ${effectiveMs}ms linear;"></div>
+    </div>
+  `;
+
   container.appendChild(toast);
 
-  const isRoleSwitch = Boolean(message && message.includes('Beralih ke mode'));
-  const finalDuration = isRoleSwitch ? 1000 : (duration || 2000);
-  if (isRoleSwitch) {
-    toast.style.pointerEvents = 'none';
-    toast.style.opacity = '0.92';
+  const chevronBtn = toast.querySelector('.toast-chevron-btn');
+  const closeBtn = toast.querySelector('.toast-close-btn');
+  const okayBtn = toast.querySelector('.toast-okay-btn');
+  const stopBtn = toast.querySelector('.toast-stop-btn');
+  const countdownEl = toast.querySelector('.toast-countdown-num');
+  const footerEl = toast.querySelector('.toast-footer');
+  const progressTrackEl = toast.querySelector('.toast-progress-track');
+  const progressFillEl = toast.querySelector('.toast-progress-fill');
+
+  let countdownInterval = null;
+  let autoCloseTimer = null;
+  let isClosing = false;
+
+  const cleanupTimers = () => {
+    if (countdownInterval) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+    if (autoCloseTimer) {
+      clearTimeout(autoCloseTimer);
+      autoCloseTimer = null;
+    }
+  };
+  toast._cleanupToast = cleanupTimers;
+
+  const dismissToast = () => {
+    if (isClosing) return;
+    isClosing = true;
+    cleanupTimers();
+    toast.classList.add('toast-closing');
+    setTimeout(() => {
+      if (toast.parentNode) toast.remove();
+    }, 220);
+  };
+
+  if (chevronBtn) {
+    chevronBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const expanded = toast.classList.toggle('expanded');
+      chevronBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    });
   }
 
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateY(10px)';
-    setTimeout(() => toast.remove(), 250);
-  }, finalDuration);
+  if (closeBtn) {
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dismissToast();
+    });
+  }
+
+  if (okayBtn) {
+    okayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dismissToast();
+    });
+  }
+
+  if (stopBtn) {
+    stopBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cleanupTimers();
+      if (footerEl) footerEl.style.display = 'none';
+      if (progressTrackEl) progressTrackEl.style.display = 'none';
+      toast.classList.add('toast-stopped');
+    });
+  }
+
+  // Jalankan animasi progress bar setelah frame pertama
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (progressFillEl) progressFillEl.style.width = '0%';
+    });
+  });
+
+  countdownInterval = setInterval(() => {
+    remainingSec -= 1;
+    if (remainingSec <= 0) {
+      dismissToast();
+      return;
+    }
+    if (countdownEl) countdownEl.textContent = String(remainingSec);
+  }, 1000);
+
+  autoCloseTimer = setTimeout(() => {
+    dismissToast();
+  }, effectiveMs + 50);
 }
 
 // Expose globally

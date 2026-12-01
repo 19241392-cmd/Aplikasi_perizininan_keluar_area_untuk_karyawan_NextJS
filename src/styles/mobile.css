@@ -1727,21 +1727,32 @@ body.theme-dark .mobile-btn-secondary {
   .toast-container {
     top: 58px !important;
     bottom: auto !important;
-    left: 16px !important;
-    right: 16px !important;
+    left: 14px !important;
+    right: 14px !important;
+    width: auto !important;
     max-width: 448px !important;
     margin: 0 auto !important;
-    z-index: 99999 !important;
+    z-index: 100000 !important;
     pointer-events: none !important;
   }
 
   .toast {
-    font-size: 0.775rem !important;
-    padding: 8px 14px !important;
-    border-radius: 12px !important;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25) !important;
-    backdrop-filter: blur(8px) !important;
+    width: 100% !important;
+    border-radius: 14px !important;
     animation: toast-slide-down 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+
+  .toast-main {
+    padding: 10px 12px !important;
+  }
+
+  .toast-title {
+    font-size: 0.8rem !important;
+  }
+
+  .toast-footer {
+    padding: 6px 12px !important;
+    font-size: 0.7rem !important;
   }
 }
 
