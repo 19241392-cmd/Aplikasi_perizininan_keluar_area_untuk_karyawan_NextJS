@@ -378,7 +378,7 @@ function renderSecurityDashboard() {
             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
               <span class="status-pill-green" style="font-size: 0.7rem;">Disetujui</span>
               <button type="button" class="btn-card-detail-pill" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; background: #ffffff; border: 1.2px solid #cbd5e1; border-radius: 8px; font-size: 0.75rem; font-weight: 700; color: #1e293b; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.03);" onclick="window.openTicketDetail('${t.id}', 'detail')" title="Detail Pengajuan" aria-label="Detail Pengajuan">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px; flex-shrink: 0; color: #64748b;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px; flex-shrink: 0; color: #64748b;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                 <span>Detail Pengajuan</span>
               </button>
             </div>
@@ -590,11 +590,11 @@ function renderSecurityCards(list, containerElement, isHistoryMode = false) {
               <!-- Action Buttons (Single Symmetrical Row) -->
               <div class="card-actions-bar" style="display: flex; gap: 0.5rem; align-items: center; justify-content: flex-end; margin-top: auto; padding-top: 0.6rem; border-top: 1px solid var(--border-color); flex-wrap: nowrap;">
                 <button type="button" class="btn-pill-action btn-pill-detail" onclick="window.openTicketDetail('${t.id}', 'detail')" title="Lihat Rincian Pengajuan">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                   <span>Detail Pengajuan</span>
                 </button>
                 <button type="button" class="btn-pill-action btn-pill-delete" onclick="event.preventDefault(); event.stopPropagation(); window.deleteSecurityTicket('${t.id}')" title="Hapus Riwayat #${t.id}">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.5 2C7.4 2 6.5 2.9 6.5 4V4.5H3.5C2.67 4.5 2 5.17 2 6C2 6.83 2.67 7.5 3.5 7.5H4.5V17.5C4.5 20 6.5 22 9 22H15C17.5 22 19.5 20 19.5 17.5V7.5H20.5C21.33 7.5 22 6.83 22 6C22 5.17 21.33 4.5 20.5 4.5H17.5V4C17.5 2.9 16.6 2 15.5 2H8.5ZM7 7.5V17.5C7 18.6 7.9 19.5 9 19.5H15C16.1 19.5 17 18.6 17 17.5V7.5H7ZM9.75 10C10.44 10 11 10.56 11 11.25V15.75C11 16.44 10.44 17 9.75 17C9.06 17 8.5 16.44 8.5 15.75V11.25C8.5 10.56 9.06 10 9.75 10ZM14.25 10C14.94 10 15.5 10.56 15.5 11.25V15.75C15.5 16.44 14.94 17 14.25 17C13.56 17 13 16.44 13 15.75V11.25C13 10.56 13.56 10 14.25 10Z"/></svg>
                   <span>Hapus</span>
                 </button>
               </div>
@@ -691,12 +691,12 @@ function renderSecurityCards(list, containerElement, isHistoryMode = false) {
             <!-- Quick Action Buttons for Satpam (Single Symmetrical Row matching Approver) -->
             <div class="card-actions-bar" style="display: flex; gap: 0.5rem; align-items: center; justify-content: flex-end; margin-top: auto; padding-top: 0.6rem; border-top: 1px solid var(--border-color); flex-wrap: nowrap; width: 100%;">
               <button type="button" class="btn-pill-action btn-pill-detail" onclick="window.openTicketDetail('${t.id}', 'detail')" title="Lihat Detail Pengajuan #${t.id}" aria-label="Detail Pengajuan">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                 <span>Detail Pengajuan</span>
               </button>
               ${isHistoryMode ? `
               <button type="button" class="btn-pill-action btn-pill-delete" onclick="event.stopPropagation(); window.deleteSecurityTicket('${t.id}', 'riwayat')" title="Hapus Data #${t.id}">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.5 2C7.4 2 6.5 2.9 6.5 4V4.5H3.5C2.67 4.5 2 5.17 2 6C2 6.83 2.67 7.5 3.5 7.5H4.5V17.5C4.5 20 6.5 22 9 22H15C17.5 22 19.5 20 19.5 17.5V7.5H20.5C21.33 7.5 22 6.83 22 6C22 5.17 21.33 4.5 20.5 4.5H17.5V4C17.5 2.9 16.6 2 15.5 2H8.5ZM7 7.5V17.5C7 18.6 7.9 19.5 9 19.5H15C16.1 19.5 17 18.6 17 17.5V7.5H7ZM9.75 10C10.44 10 11 10.56 11 11.25V15.75C11 16.44 10.44 17 9.75 17C9.06 17 8.5 16.44 8.5 15.75V11.25C8.5 10.56 9.06 10 9.75 10ZM14.25 10C14.94 10 15.5 10.56 15.5 11.25V15.75C15.5 16.44 14.94 17 14.25 17C13.56 17 13 16.44 13 15.75V11.25C13 10.56 13.56 10 14.25 10Z"/></svg>
                 <span>Hapus</span>
               </button>
               ` : ''}

@@ -22,7 +22,7 @@
     } else {
       try {
         localStorage.setItem(window.STORAGE_KEY || 'KUJANG_GATEPASS_TICKETS_V9', JSON.stringify(data));
-      } catch (e) {}
+      } catch (e) { }
     }
   };
 
@@ -41,7 +41,7 @@
     try {
       savedRole = sessionStorage.getItem('KUJANG_MOBILE_ACTIVE_ROLE') || localStorage.getItem('KUJANG_MOBILE_ACTIVE_ROLE') || localStorage.getItem('KUJANG_ACTIVE_ROLE');
       savedTab = sessionStorage.getItem('KUJANG_MOBILE_ACTIVE_TAB') || localStorage.getItem('KUJANG_MOBILE_ACTIVE_TAB');
-    } catch (e) {}
+    } catch (e) { }
 
     const currUser = (typeof window.getKujangCurrentUser === 'function') ? window.getKujangCurrentUser() : null;
     const userRoleKey = currUser ? (currUser.roleKey || (currUser.role ? currUser.role.toLowerCase() : null)) : null;
@@ -72,7 +72,7 @@
     try {
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_ROLE', currentMobileRole);
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', currentMobileTab);
-    } catch (e) {}
+    } catch (e) { }
 
     renderMobileShell();
     renderActiveView();
@@ -235,7 +235,7 @@
             <span id="mBottomNavBadgePending" class="mobile-nav-badge" style="${pendingCount > 0 ? '' : 'display:none;'}">${pendingCount}</span>
           </div>
           <div class="mobile-bottom-nav-item ${(currentMobileTab === 'pelacakan' || currentMobileTab === 'tim') ? 'active' : ''}" id="mBNavTabTim" onclick="window.mobileSwitchTab('tim')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
             <span>Pelacakan</span>
           </div>
           <div class="mobile-bottom-nav-item ${currentMobileTab === 'riwayat' ? 'active' : ''}" id="mBNavTabRiwayat" onclick="window.mobileSwitchTab('riwayat')">
@@ -272,7 +272,7 @@
             <span>Pindai</span>
           </div>
           <div class="mobile-bottom-nav-item ${currentMobileTab === 'pelacakan' ? 'active' : ''}" id="mBNavTabPelacakan" onclick="window.mobileSwitchTab('pelacakan')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
             <span>Pelacakan</span>
           </div>
           <div class="mobile-bottom-nav-item ${currentMobileTab === 'riwayat' ? 'active' : ''}" id="mBNavTabRiwayat" onclick="window.mobileSwitchTab('riwayat')">
@@ -577,7 +577,7 @@
     try {
       localStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', tab);
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', tab);
-    } catch (e) {}
+    } catch (e) { }
 
     // Segera perbarui glider Downbar secara in-place agar animasi slide berjalan halus
     const navEl = document.getElementById('mobileBottomNav');
@@ -638,35 +638,35 @@
     let targetUser = null;
     if (role === 'karyawan') {
       targetUser = allUsers.find(u => u.nip === 'PK-2024-8841' && !delNips.has('pk-2024-8841')) ||
-                   allUsers.find(u => (u.roleKey === 'karyawan' || u.role === 'Karyawan') && u.nip !== 'PK-2024-8842' && !delNips.has((u.nip || '').toLowerCase()));
+        allUsers.find(u => (u.roleKey === 'karyawan' || u.role === 'Karyawan') && u.nip !== 'PK-2024-8842' && !delNips.has((u.nip || '').toLowerCase()));
       if (targetUser) {
         window.activeEmployeeUser = null;
-        try { localStorage.removeItem('KUJANG_ACTIVE_EMP_NIP'); } catch (e) {}
+        try { localStorage.removeItem('KUJANG_ACTIVE_EMP_NIP'); } catch (e) { }
       }
     } else if (role === 'karyawan2') {
       targetUser = allUsers.find(u => u.nip === 'PK-2024-8842' && !delNips.has('pk-2024-8842')) ||
-                   allUsers.find(u => u.roleKey === 'karyawan2' && !delNips.has((u.nip || '').toLowerCase()));
+        allUsers.find(u => u.roleKey === 'karyawan2' && !delNips.has((u.nip || '').toLowerCase()));
       if (targetUser) {
         window.activeEmployeeUser = targetUser;
-        try { localStorage.setItem('KUJANG_ACTIVE_EMP_NIP', targetUser.nip); } catch (e) {}
+        try { localStorage.setItem('KUJANG_ACTIVE_EMP_NIP', targetUser.nip); } catch (e) { }
       }
     } else if (role === 'approver') {
       targetUser = allUsers.find(u => u.roleKey === 'approver' && u.status === 'Aktif' && !delNips.has((u.nip || '').toLowerCase())) ||
-                   allUsers.find(u => u.roleKey === 'approver' && !delNips.has((u.nip || '').toLowerCase()));
+        allUsers.find(u => u.roleKey === 'approver' && !delNips.has((u.nip || '').toLowerCase()));
       if (targetUser) {
         window.activeApproverUser = targetUser;
-        try { localStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetUser.nip); } catch (e) {}
+        try { localStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetUser.nip); } catch (e) { }
       }
     } else if (role === 'approver2') {
       targetUser = allUsers.find(u => u.roleKey === 'approver2' && u.status === 'Aktif' && !delNips.has((u.nip || '').toLowerCase())) ||
-                   allUsers.find(u => u.roleKey === 'approver2' && !delNips.has((u.nip || '').toLowerCase()));
+        allUsers.find(u => u.roleKey === 'approver2' && !delNips.has((u.nip || '').toLowerCase()));
       if (targetUser) {
         window.activeApproverUser = targetUser;
-        try { localStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetUser.nip); } catch (e) {}
+        try { localStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetUser.nip); } catch (e) { }
       }
     } else if (role === 'security') {
       targetUser = allUsers.find(u => u.nip === 'SEC-2018-042' && !delNips.has('sec-2018-042')) ||
-                   allUsers.find(u => (u.roleKey === 'security' || (u.role && u.role.includes('Pengamanan'))) && !delNips.has((u.nip || '').toLowerCase()));
+        allUsers.find(u => (u.roleKey === 'security' || (u.role && u.role.includes('Pengamanan'))) && !delNips.has((u.nip || '').toLowerCase()));
     }
 
     if (!targetUser) {
@@ -707,7 +707,7 @@
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_ROLE', role);
       localStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', 'dashboard');
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', 'dashboard');
-    } catch (e) {}
+    } catch (e) { }
 
     window.currentActor = role;
 
@@ -744,7 +744,7 @@
     try {
       localStorage.setItem('KUJANG_MOBILE_ACTIVE_ROLE', currentMobileRole);
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_ROLE', currentMobileRole);
-    } catch (e) {}
+    } catch (e) { }
 
     const savedTab = sessionStorage.getItem('KUJANG_MOBILE_ACTIVE_TAB') || localStorage.getItem('KUJANG_MOBILE_ACTIVE_TAB');
     if (savedTab) {
@@ -834,7 +834,7 @@
       if (history.state && history.state.mobileDetailOpen) {
         history.back();
       }
-    } catch (e) {}
+    } catch (e) { }
 
     // Jika sedang melihat detail tiket yang dibuka dari halaman notifikasi mobile lengkap, tetap di halaman penuh & perbarui read state
     if (wasFromNotif && (notifSource === 'mobile' || (!notifSource && isMobileEnv))) {
@@ -1094,19 +1094,19 @@
       if (typeof window.stopCameraScanner === 'function') {
         window.stopCameraScanner();
       }
-    } catch (e) {}
+    } catch (e) { }
 
     // 2. Hentikan polling notifikasi
     try {
       if (typeof window.stopNotifPolling === 'function') {
         window.stopNotifPolling();
       }
-    } catch (e) {}
+    } catch (e) { }
 
     // 3. Broadcast logout event ke tab lain melalui storage
     try {
       localStorage.setItem('kujang_logout_event', String(Date.now()));
-    } catch (e) {}
+    } catch (e) { }
 
     // 4. Tutup dialog dan sheet
     window.closeMobileLogoutConfirm();
@@ -1137,7 +1137,7 @@
     });
   }
 
-    // Support mobile hardware & browser back button to close sheet safely
+  // Support mobile hardware & browser back button to close sheet safely
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('popstate', function () {
       const sheet = document.getElementById('mobileActionSheet');
@@ -1228,7 +1228,7 @@
       <div class="mobile-sheet-header" style="border-bottom: 1px solid #f1f5f9; padding: 14px 18px 10px 18px; display: flex; justify-content: space-between; align-items: center;">
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 32px; height: 32px; border-radius: 8px; background: #fee2e2; display: flex; align-items: center; justify-content: center; color: #dc2626;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.5 2C7.4 2 6.5 2.9 6.5 4V4.5H3.5C2.67 4.5 2 5.17 2 6C2 6.83 2.67 7.5 3.5 7.5H4.5V17.5C4.5 20 6.5 22 9 22H15C17.5 22 19.5 20 19.5 17.5V7.5H20.5C21.33 7.5 22 6.83 22 6C22 5.17 21.33 4.5 20.5 4.5H17.5V4C17.5 2.9 16.6 2 15.5 2H8.5ZM7 7.5V17.5C7 18.6 7.9 19.5 9 19.5H15C16.1 19.5 17 18.6 17 17.5V7.5H7ZM9.75 10C10.44 10 11 10.56 11 11.25V15.75C11 16.44 10.44 17 9.75 17C9.06 17 8.5 16.44 8.5 15.75V11.25C8.5 10.56 9.06 10 9.75 10ZM14.25 10C14.94 10 15.5 10.56 15.5 11.25V15.75C15.5 16.44 14.94 17 14.25 17C13.56 17 13 16.44 13 15.75V11.25C13 10.56 13.56 10 14.25 10Z"/></svg>
           </div>
           <h3 style="font-size: 1rem; font-weight: 800; color: #0f172a; margin: 0;">Konfirmasi Hapus Riwayat</h3>
         </div>
@@ -1359,7 +1359,7 @@
       <div class="mobile-sheet-header" style="border-bottom: 1px solid #f1f5f9; padding: 14px 18px 10px 18px; display: flex; justify-content: space-between; align-items: center;">
         <div style="display: flex; align-items: center; gap: 8px;">
           <div style="width: 32px; height: 32px; border-radius: 8px; background: #fee2e2; display: flex; align-items: center; justify-content: center; color: #dc2626;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.5 2C7.4 2 6.5 2.9 6.5 4V4.5H3.5C2.67 4.5 2 5.17 2 6C2 6.83 2.67 7.5 3.5 7.5H4.5V17.5C4.5 20 6.5 22 9 22H15C17.5 22 19.5 20 19.5 17.5V7.5H20.5C21.33 7.5 22 6.83 22 6C22 5.17 21.33 4.5 20.5 4.5H17.5V4C17.5 2.9 16.6 2 15.5 2H8.5ZM7 7.5V17.5C7 18.6 7.9 19.5 9 19.5H15C16.1 19.5 17 18.6 17 17.5V7.5H7ZM9.75 10C10.44 10 11 10.56 11 11.25V15.75C11 16.44 10.44 17 9.75 17C9.06 17 8.5 16.44 8.5 15.75V11.25C8.5 10.56 9.06 10 9.75 10ZM14.25 10C14.94 10 15.5 10.56 15.5 11.25V15.75C15.5 16.44 14.94 17 14.25 17C13.56 17 13 16.44 13 15.75V11.25C13 10.56 13.56 10 14.25 10Z"/></svg>
           </div>
           <h3 style="font-size: 1rem; font-weight: 800; color: #0f172a; margin: 0;">Konfirmasi Hapus Riwayat</h3>
         </div>
