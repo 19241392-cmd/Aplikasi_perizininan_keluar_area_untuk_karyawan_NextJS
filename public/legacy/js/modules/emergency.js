@@ -463,12 +463,57 @@ async function resolveTicketApproverDescriptor(ticket) {
   return null;
 }
 
+function computeEyeAspectRatio(eyePts) {
+  if (!Array.isArray(eyePts) || eyePts.length < 6) return 0.3;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const v1 = dist(eyePts[1], eyePts[5]);
+  const v2 = dist(eyePts[2], eyePts[4]);
+  const h = dist(eyePts[0], eyePts[3]) || 1;
+  return (v1 + v2) / (2 * h);
+}
+
+function extractLivenessMetrics(landmarks) {
+  const leftEye = landmarks.getLeftEye();
+  const rightEye = landmarks.getRightEye();
+  const nose = landmarks.getNose();
+  const jaw = landmarks.getJawOutline();
+
+  const ear = (computeEyeAspectRatio(leftEye) + computeEyeAspectRatio(rightEye)) / 2;
+  const noseTip = nose[3] || nose[0];
+  const leftJaw = jaw[0];
+  const rightJaw = jaw[16] || jaw[jaw.length - 1];
+  const jawWidth = Math.max(1, rightJaw.x - leftJaw.x);
+  const noseRatio = (noseTip.x - leftJaw.x) / jawWidth;
+
+  return {
+    ear,
+    noseRatio,
+    pts: [noseTip, leftEye[0], rightEye[3]],
+  };
+}
+
+function measureLandmarkMicroMotion(prevPts, curPts) {
+  if (!prevPts || !curPts || prevPts.length !== curPts.length) return 0;
+  let total = 0;
+  for (let i = 0; i < prevPts.length; i++) {
+    total += Math.hypot(curPts[i].x - prevPts[i].x, curPts[i].y - prevPts[i].y);
+  }
+  return total / curPts.length;
+}
+
+const LIVENESS_CHALLENGES = [
+  { key: 'blink', prompt: 'Liveness: Kedipkan mata 1x sekarang...' },
+  { key: 'turn_left', prompt: 'Liveness: Tengok sedikit ke KIRI...' },
+  { key: 'turn_right', prompt: 'Liveness: Tengok sedikit ke KANAN...' },
+];
+
 function startAutoFaceScanLoop(refDescriptor, approverName) {
   if (faceScanAutoInterval) clearInterval(faceScanAutoInterval);
   let consecutiveHits = 0;
   let isChecking = false;
   let lastMismatchAt = 0;
   let mismatchToastShown = false;
+  let livenessState = null; // null | { challenge, baselineEar, baselineNoseRatio, prevPts, microMotion, startedAt, matchPct, distance }
 
   faceScanAutoInterval = setInterval(async () => {
     if (!isFaceScanningActive || isFaceScanCompleting || isChecking) return;
@@ -492,6 +537,7 @@ function startAutoFaceScanLoop(refDescriptor, approverName) {
         consecutiveHits = 0;
         lastMismatchAt = 0;
         mismatchToastShown = false;
+        livenessState = null;
         if (scanRing) scanRing.classList.add('scanning');
         if (progressBar) progressBar.style.width = '12%';
         if (statusText) {
@@ -501,9 +547,77 @@ function startAutoFaceScanLoop(refDescriptor, approverName) {
         return;
       }
 
+      // PHASE 2 (Level 3): Active Liveness Challenge + Multi-Frame Micro-Movement
+      if (livenessState) {
+        const liveDet = await window.faceapi
+          .detectSingleFace(check.canvas, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
+          .withFaceLandmarks(true);
+
+        if (!liveDet || !liveDet.landmarks) return;
+        const metrics = extractLivenessMetrics(liveDet.landmarks);
+        livenessState.microMotion += measureLandmarkMicroMotion(livenessState.prevPts, metrics.pts);
+        livenessState.prevPts = metrics.pts;
+
+        // Timeout 7 detik jika tantangan belum dilakukan -> ganti tantangan baru
+        if (Date.now() - livenessState.startedAt > 7000) {
+          const nextIdx = (LIVENESS_CHALLENGES.findIndex(c => c.key === livenessState.challenge.key) + 1) % LIVENESS_CHALLENGES.length;
+          livenessState.challenge = LIVENESS_CHALLENGES[nextIdx];
+          livenessState.startedAt = Date.now();
+          livenessState.baselineEar = metrics.ear;
+          livenessState.baselineNoseRatio = metrics.noseRatio;
+          if (statusText) {
+            statusText.style.color = '#0284c7';
+            statusText.textContent = `Wajah cocok (${livenessState.matchPct}%). ${livenessState.challenge.prompt}`;
+          }
+          return;
+        }
+
+        let actionPassed = false;
+        const ch = livenessState.challenge.key;
+        if (ch === 'blink') {
+          actionPassed = metrics.ear < Math.min(0.22, livenessState.baselineEar * 0.78);
+        } else if (ch === 'turn_left') {
+          // Video di-mirror (scaleX(-1)): tengok kiri di layar => noseRatio raw meningkat
+          actionPassed = (metrics.noseRatio - livenessState.baselineNoseRatio >= 0.06) || metrics.noseRatio >= 0.58;
+        } else if (ch === 'turn_right') {
+          actionPassed = (livenessState.baselineNoseRatio - metrics.noseRatio >= 0.06) || metrics.noseRatio <= 0.42;
+        }
+
+        const hasMicroMotion = livenessState.microMotion >= 1.2;
+        if (!actionPassed || !hasMicroMotion) {
+          return;
+        }
+
+        // Liveness + Multi-Frame Check PASSED!
+        const { matchPct, distance } = livenessState;
+        const ticketId = window.currentEmergencyTicketId;
+        const ticket = (window.ticketsList || []).find(t => t.id === ticketId);
+        isFaceScanCompleting = true;
+        clearInterval(faceScanAutoInterval);
+        faceScanAutoInterval = null;
+
+        if (progressBar) progressBar.style.width = '92%';
+        if (statusText) {
+          statusText.style.color = '#059669';
+          statusText.textContent = `Liveness terverifikasi! Mengambil bukti snapshot...`;
+        }
+
+        const snapshotDataUrl = captureEmergencyFaceSnapshot(video, ticket, approverName);
+
+        faceScanTimeout = setTimeout(() => {
+          if (!isFaceScanningActive) return;
+          if (progressBar) progressBar.style.width = '100%';
+          if (statusText) statusText.innerHTML = `<span style="color:#059669; font-weight:800;">✓ Biometrik & Liveness ${approverName} Terverifikasi (${matchPct}%)</span>`;
+          faceScanTimeout = setTimeout(() => {
+            completeEmergencyFaceScan(snapshotDataUrl, matchPct, distance);
+          }, 450);
+        }, 350);
+        return;
+      }
+
       consecutiveHits++;
       if (consecutiveHits === 1) {
-        if (progressBar) progressBar.style.width = '45%';
+        if (progressBar) progressBar.style.width = '35%';
         if (statusText) {
           statusText.style.color = '#0284c7';
           statusText.textContent = 'Wajah terdeteksi! Mencocokkan dengan profil Atasan...';
@@ -516,7 +630,7 @@ function startAutoFaceScanLoop(refDescriptor, approverName) {
         .withFaceLandmarks(true)
         .withFaceDescriptor();
 
-      if (!liveDet || !liveDet.descriptor) {
+      if (!liveDet || !liveDet.descriptor || !liveDet.landmarks) {
         consecutiveHits = 0;
         return;
       }
@@ -539,33 +653,29 @@ function startAutoFaceScanLoop(refDescriptor, approverName) {
         return;
       }
 
-      const ticketId = window.currentEmergencyTicketId;
-      const ticket = (window.ticketsList || []).find(t => t.id === ticketId);
+      // Level 2 matched! Transition to Level 3 Active Liveness Challenge
       const matchPct = Math.min(99.9, Math.max(82, (1 - distance / 0.92) * 100)).toFixed(1);
-      isFaceScanCompleting = true;
-      clearInterval(faceScanAutoInterval);
-      faceScanAutoInterval = null;
-
-      if (progressBar) progressBar.style.width = '88%';
+      const baseMetrics = extractLivenessMetrics(liveDet.landmarks);
+      const randomChallenge = LIVENESS_CHALLENGES[Math.floor(Math.random() * LIVENESS_CHALLENGES.length)];
+      livenessState = {
+        challenge: randomChallenge,
+        baselineEar: baseMetrics.ear,
+        baselineNoseRatio: baseMetrics.noseRatio,
+        prevPts: baseMetrics.pts,
+        microMotion: 0,
+        startedAt: Date.now(),
+        matchPct,
+        distance,
+      };
+      if (progressBar) progressBar.style.width = '68%';
       if (statusText) {
-        statusText.style.color = '#059669';
-        statusText.textContent = `Wajah sesuai (${matchPct}%). Mengambil bukti snapshot...`;
+        statusText.style.color = '#0284c7';
+        statusText.textContent = `Wajah cocok (${matchPct}%). ${randomChallenge.prompt}`;
       }
-
-      const snapshotDataUrl = captureEmergencyFaceSnapshot(video, ticket, approverName);
-
-      faceScanTimeout = setTimeout(() => {
-        if (!isFaceScanningActive) return;
-        if (progressBar) progressBar.style.width = '100%';
-        if (statusText) statusText.innerHTML = `<span style="color:#059669; font-weight:800;">✓ Biometrik ${approverName} Terverifikasi (${matchPct}%)</span>`;
-        faceScanTimeout = setTimeout(() => {
-          completeEmergencyFaceScan(snapshotDataUrl, matchPct, distance);
-        }, 450);
-      }, 350);
     } finally {
       isChecking = false;
     }
-  }, 450);
+  }, 280);
 }
 
 function switchEmergencyFaceCamera() {

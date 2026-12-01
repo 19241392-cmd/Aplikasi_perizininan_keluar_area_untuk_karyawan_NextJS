@@ -845,11 +845,13 @@ body.theme-dark .figma-grid-item [style*="background:#fef2f2"] {
 /* Status text coloring */
 body.theme-dark .figma-clean-status.status-selesai,
 body.theme-dark [style*="color: #059669"],
-body.theme-dark [style*="color: #047857"] {
-  color: #34d399 !important;
+body.theme-dark [style*="color: #047857"],
+body.theme-dark [style*="color: #0f766e"] {
+  color: #6ee7b7 !important;
 }
 body.theme-dark .figma-clean-status.status-approved {
-  color: #2dd4bf !important;
+  color: #a7f3d0 !important;
+  font-weight: 800;
 }
 body.theme-dark .figma-clean-status.status-selesai-late {
   color: #eab308 !important;
@@ -1946,10 +1948,11 @@ body.theme-dark .scan-input-box input {
 body.theme-dark .scan-input-box input::placeholder {
   color: #64748b !important;
 }
-body.theme-dark .status-pill-green {
-  background: rgba(16, 185, 129, 0.15) !important;
-  border: 1px solid rgba(16, 185, 129, 0.35) !important;
-  color: #34d399 !important;
+body.theme-dark .status-pill-green,
+body.theme-dark #modalTicketDetail #detailStatusPillTop .status-pill-green {
+  background: rgba(16, 185, 129, 0.24) !important;
+  border: 1px solid rgba(110, 231, 183, 0.55) !important;
+  color: #a7f3d0 !important;
 }
 
 /* ===================================================================
