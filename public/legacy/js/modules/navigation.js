@@ -57,6 +57,7 @@ function closeMobileSidebar() {
 
 // Centralized helper to ensure strictly ONE actor view is visible at a time
 function showOnlyActorView(targetViewId) {
+  window.currentDetailTicketIds = null;
   const views = ['viewKaryawan', 'viewApprover', 'viewSecurity', 'viewAdmin', 'viewNotifikasi'];
   views.forEach(id => {
     const el = document.getElementById(id);

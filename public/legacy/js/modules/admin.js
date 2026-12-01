@@ -533,6 +533,10 @@ function renderAdminAudit() {
   });
 
   window._latestFilteredAuditLogs = filtered;
+  window.adminAuditCurrentTicketIds = Array.from(new Set(filtered.map(l => l.ticketId).filter(Boolean)));
+  if (window.currentAdminNav === 'audit') {
+    window.currentDetailTicketIds = window.adminAuditCurrentTicketIds;
+  }
 
   if (countBadge) {
     countBadge.textContent = `${filtered.length} riwayat karyawan`;
@@ -922,6 +926,10 @@ function renderAdminReports(isPrinting = false) {
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, totalCount);
   const paginatedReports = (isPrinting || window._isPrintingAdminReport) ? filtered : filtered.slice(startIndex, endIndex);
+  window.adminReportCurrentTicketIds = Array.from(new Set(filtered.map(t => t.id).filter(Boolean)));
+  if (window.currentAdminNav === 'report') {
+    window.currentDetailTicketIds = window.adminReportCurrentTicketIds;
+  }
 
   const figmaAdminReportMeta = document.getElementById('figmaAdminReportMeta');
   const figmaAdminReportBtns = document.getElementById('figmaAdminReportBtns');
@@ -3634,6 +3642,17 @@ function renderAdminStatusTracking() {
 }
 
 function viewAdminTicketDetail(ticketId) {
+  if (window.currentAdminNav === 'audit') {
+    window.currentDetailTicketIds = Array.isArray(window.adminAuditCurrentTicketIds) && window.adminAuditCurrentTicketIds.includes(ticketId)
+      ? window.adminAuditCurrentTicketIds
+      : [ticketId];
+  } else if (window.currentAdminNav === 'report') {
+    window.currentDetailTicketIds = Array.isArray(window.adminReportCurrentTicketIds) && window.adminReportCurrentTicketIds.includes(ticketId)
+      ? window.adminReportCurrentTicketIds
+      : [ticketId];
+  } else {
+    window.currentDetailTicketIds = [ticketId];
+  }
   if (typeof window.openTicketDetail === 'function') {
     window.openTicketDetail(ticketId, 'info');
   } else if (typeof window.showTicketDetailModal === 'function') {
