@@ -12101,6 +12101,13 @@ body.theme-dark .approver-selected-preview {
   border: 1px solid #1e2c42 !important;
 }
 
+.theme-dark .approver-selected-badge-status,
+body.theme-dark .approver-selected-badge-status {
+  background: rgba(16, 185, 129, 0.2) !important;
+  border: 1px solid rgba(52, 211, 153, 0.45) !important;
+  color: #6ee7b7 !important;
+}
+
 .theme-dark .approver-selected-card-inner,
 body.theme-dark .approver-selected-card-inner {
   background: #141c2c !important;
@@ -12135,14 +12142,22 @@ body.theme-dark .approver-empty-state {
 }
 
 .theme-dark .btn-clear-approver-search,
-body.theme-dark .btn-clear-approver-search,
+body.theme-dark .btn-clear-approver-search {
+  background: #1e293b !important;
+  color: #94a3b8 !important;
+}
+
 .theme-dark .btn-toggle-approver-list,
 body.theme-dark .btn-toggle-approver-list {
   color: #94a3b8 !important;
 }
 
 .theme-dark .btn-clear-approver-search:hover,
-body.theme-dark .btn-clear-approver-search:hover,
+body.theme-dark .btn-clear-approver-search:hover {
+  color: #f8fafc !important;
+  background: #334155 !important;
+}
+
 .theme-dark .btn-toggle-approver-list:hover,
 body.theme-dark .btn-toggle-approver-list:hover {
   color: #f8fafc !important;

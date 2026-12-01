@@ -1026,8 +1026,13 @@ function setupSingleApproverCombobox(cfg) {
     if (selectedName) selectedName.textContent = approver.name;
     if (selectedTitle) selectedTitle.textContent = `${approver.title} — ${approver.department}`;
     if (selectedAvatar) {
-      selectedAvatar.textContent = getApproverInitials(approver.name);
+      const photoSrc = typeof window.getEmployeePhotoUrl === 'function'
+        ? window.getEmployeePhotoUrl(approver.nip || approver.name)
+        : '/img/avatars/default.svg';
       selectedAvatar.style.background = approver.avatarBg || 'linear-gradient(135deg, #059669 0%, #0d9488 100%)';
+      selectedAvatar.style.overflow = 'hidden';
+      selectedAvatar.style.padding = '0';
+      selectedAvatar.innerHTML = `<img src="${photoSrc}" alt="${(approver.name || '').replace(/"/g, '&quot;')}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">`;
     }
     if (selectedPreview) selectedPreview.style.display = 'flex';
     if (btnClear) btnClear.style.display = 'flex';
