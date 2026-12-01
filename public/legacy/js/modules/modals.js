@@ -957,8 +957,8 @@ function setupSingleApproverCombobox(cfg) {
       }
 
       itemEl.innerHTML = `
-        <div class="approver-item-avatar" style="background: ${avatarBg};">
-          ${initials}
+        <div class="approver-item-avatar" style="background: ${avatarBg}; overflow: hidden; padding: 0;">
+          <img src="${typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl(approver.nip || approver.name) : '/img/avatars/default.svg'}" alt="${(approver.name || '').replace(/"/g, '&quot;')}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
         </div>
         <div class="approver-item-info">
           <div class="approver-item-name-row">

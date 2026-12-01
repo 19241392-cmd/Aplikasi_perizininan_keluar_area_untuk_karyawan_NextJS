@@ -1497,8 +1497,8 @@ function renderAdminSupervisorDropdownItems(filterText = '') {
 
     return `
       <div class="approver-item ${isSelected ? 'is-selected' : ''}" onclick="window.setAdminSelectedSupervisor('${s.name.replace(/'/g, "\\'")}')">
-        <div class="approver-item-avatar" style="background: ${avatarBg};">
-          ${initials}
+        <div class="approver-item-avatar" style="background: ${avatarBg}; overflow: hidden; padding: 0;">
+          <img src="${typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl(s.nip || s.name) : '/img/avatars/default.svg'}" alt="${(s.name || '').replace(/"/g, '&quot;')}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
         </div>
         <div class="approver-item-info">
           <div class="approver-item-name-row">
@@ -1947,8 +1947,8 @@ function renderAdminEmpDropdownItems(filterText = '', targetField = 'name') {
 
     return `
       <div class="approver-item" data-nip="${emp.nip}" onclick="window.selectAdminEmployeeByNip('${emp.nip}')">
-        <div class="approver-item-avatar" style="background: ${grad};">
-          ${initials}
+        <div class="approver-item-avatar" style="background: ${grad}; overflow: hidden; padding: 0;">
+          <img src="${typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl(emp.nip || emp.name) : '/img/avatars/default.svg'}" alt="${(emp.name || '').replace(/"/g, '&quot;')}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
         </div>
         <div class="approver-item-info">
           <div class="approver-item-name-row">
@@ -2754,6 +2754,14 @@ function saveAdminUserAccess(event) {
   }
   if (typeof window.renderKaryawanView === 'function') {
     window.renderKaryawanView();
+  }
+  if (typeof window.renderApproverView === 'function') {
+    window.renderApproverView();
+  }
+  const sbAvatar = document.getElementById('sidebarAvatarCircle');
+  const sbUserName = document.getElementById('sidebarUserName');
+  if (sbAvatar && sbUserName && typeof window.renderUserPhoto === 'function') {
+    sbAvatar.innerHTML = window.renderUserPhoto(sbUserName.textContent.trim(), 36);
   }
 
   if (typeof window.showToast === 'function') {

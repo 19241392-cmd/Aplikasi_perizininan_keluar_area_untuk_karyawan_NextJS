@@ -2039,8 +2039,8 @@
               <div class="mobile-approver-combobox-wrapper" id="mApproverComboboxWrapper">
                 <div class="mobile-approver-selected-card" id="mApproverSelectedCard" style="display: ${selectedApproverData ? 'flex' : 'none'};">
                   <div class="mobile-approver-selected-left">
-                    <div class="mobile-approver-item-avatar" id="mSelectedAvatar">
-                      ${selectedApproverData ? (selectedApproverData.initials || 'HG') : 'HG'}
+                    <div class="mobile-approver-item-avatar" id="mSelectedAvatar" style="overflow: hidden; padding: 0;">
+                      <img src="${typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl(selectedApproverData ? (selectedApproverData.nip || selectedApproverData.name) : 'PK-2015-1002') : '/img/avatars/hendra.svg'}" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
                     </div>
                     <div class="mobile-approver-selected-meta">
                       <div class="mobile-approver-selected-name" id="mSelectedName">
@@ -2705,8 +2705,8 @@
 
     dd.innerHTML = filtered.map(a => `
       <div class="mobile-approver-item" style="${a.isUnavailable ? 'opacity: 0.6; cursor: not-allowed;' : ''}" onclick="${a.isUnavailable ? `window.showToast('Atasan ${a.name.replace(/'/g, "\\\'")} saat ini Tidak Tersedia karena hak aksesnya dicabut.', 'warning');` : `window.mobileSelectApprover('${a.name.replace(/'/g, "\\'")}', '${(a.title || '').replace(/'/g, "\\'")}', '${(a.initials || 'HG')}', '${(a.nip || '')}')`}">
-        <div class="mobile-approver-item-avatar" style="background: ${a.avatarBg || 'linear-gradient(135deg, #059669 0%, #0d9488 100%)'};">
-          ${a.initials || 'HG'}
+        <div class="mobile-approver-item-avatar" style="background: ${a.avatarBg || 'linear-gradient(135deg, #059669 0%, #0d9488 100%)'}; overflow: hidden; padding: 0;">
+          <img src="${typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl(a.nip || a.name) : '/img/avatars/default.svg'}" alt="${(a.name || '').replace(/"/g, '&quot;')}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
         </div>
         <div class="mobile-approver-item-info">
           <div class="mobile-approver-item-name" style="display: flex; align-items: center; gap: 6px;">
@@ -2753,7 +2753,12 @@
     if (hiddenNipInput) hiddenNipInput.value = nip || '';
     if (nameEl) nameEl.textContent = name;
     if (titleEl) titleEl.textContent = title;
-    if (avatarEl) avatarEl.textContent = initials;
+    if (avatarEl) {
+      const photoSrc = typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl(nip || name) : '/img/avatars/default.svg';
+      avatarEl.style.overflow = 'hidden';
+      avatarEl.style.padding = '0';
+      avatarEl.innerHTML = `<img src="${photoSrc}" alt="${(name || '').replace(/"/g, '&quot;')}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">`;
+    }
 
     if (dd) dd.style.display = 'none';
     if (inputBox) inputBox.style.display = 'none';

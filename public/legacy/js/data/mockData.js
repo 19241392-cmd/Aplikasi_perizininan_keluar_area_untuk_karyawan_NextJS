@@ -1371,15 +1371,29 @@ try {
 // CENTRAL PROFILE PHOTO HELPERS (PT PUPUK KUJANG)
 // ==========================================
 window.getEmployeePhotoUrl = function (nameOrNip) {
-  if (!nameOrNip) return 'img/avatars/default.svg';
-  const str = String(nameOrNip).toLowerCase();
-  if (str.includes('budi') || str.includes('8841')) return 'img/avatars/budi.svg';
-  if (str.includes('arthur') || str.includes('morgan') || str.includes('8842')) return 'img/avatars/arthur.svg';
-  if (str.includes('hendra') || str.includes('gunawan') || str.includes('1002')) return 'img/avatars/hendra.svg';
-  if (str.includes('dewi') || str.includes('sartika') || str.includes('0845')) return 'img/avatars/dewi.svg';
-  if (str.includes('agus') || str.includes('sertu') || str.includes('042') || str.includes('sec')) return 'img/avatars/agus.svg';
-  if (str.includes('bambang') || str.includes('sutrisno') || str.includes('019') || str.includes('adm')) return 'img/avatars/bambang.svg';
-  return 'img/avatars/default.svg';
+  if (!nameOrNip) return '/img/avatars/default.svg';
+  const raw = String(nameOrNip).trim();
+  const str = raw.toLowerCase();
+
+  // Prioritaskan foto profil custom yang tersimpan di data pengguna (MOCK_USERS)
+  const users = Array.isArray(window.MOCK_USERS) ? window.MOCK_USERS : [];
+  const matchedUser = users.find(u =>
+    (u.nip && String(u.nip).trim().toLowerCase() === str) ||
+    (u.kujangId && String(u.kujangId).trim().toLowerCase() === str) ||
+    (u.name && String(u.name).trim().toLowerCase() === str) ||
+    (u.name && str.length >= 4 && String(u.name).toLowerCase().includes(str))
+  );
+  if (matchedUser && matchedUser.avatar && String(matchedUser.avatar).trim() && !String(matchedUser.avatar).endsWith('/default.svg')) {
+    return matchedUser.avatar;
+  }
+
+  if (str.includes('budi') || str.includes('8841')) return '/img/avatars/budi.svg';
+  if (str.includes('arthur') || str.includes('morgan') || str.includes('8842')) return '/img/avatars/arthur.svg';
+  if (str.includes('hendra') || str.includes('gunawan') || str.includes('1002')) return '/img/avatars/hendra.svg';
+  if (str.includes('dewi') || str.includes('sartika') || str.includes('0845')) return '/img/avatars/dewi.svg';
+  if (str.includes('agus') || str.includes('sertu') || str.includes('042') || str.includes('sec')) return '/img/avatars/agus.svg';
+  if (str.includes('bambang') || str.includes('sutrisno') || str.includes('019') || str.includes('adm')) return '/img/avatars/bambang.svg';
+  return '/img/avatars/default.svg';
 };
 
 window.renderUserPhoto = function (nameOrNip, size = 24, extraStyle = '') {

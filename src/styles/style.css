@@ -2296,8 +2296,22 @@ body {
   }
 
   .sidebar.collapsed .sidebar-footer-card > div:nth-child(3) {
+    flex-direction: column !important;
+    align-items: center !important;
     justify-content: center !important;
-    margin-bottom: 0.5rem !important;
+    gap: 0.5rem !important;
+    margin-bottom: 0 !important;
+  }
+
+  .sidebar.collapsed .sidebar-footer-card > div:nth-child(3) > div:first-child {
+    flex: none !important;
+    gap: 0 !important;
+    justify-content: center !important;
+    width: auto !important;
+  }
+
+  .sidebar.collapsed .sidebar-footer-card > div:nth-child(3) > div:first-child > div:nth-child(2) {
+    display: none !important;
   }
 
   .sidebar.collapsed .btn-sidebar-logout {

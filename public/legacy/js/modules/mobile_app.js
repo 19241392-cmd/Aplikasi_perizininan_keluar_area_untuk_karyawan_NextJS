@@ -134,35 +134,35 @@
 
     if (currentMobileRole === 'karyawan') {
       subEl.textContent = 'Perizinan Keluar Area';
-      photoUrl = 'img/avatars/budi.svg';
+      photoUrl = typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl('PK-2024-8841') : '/img/avatars/budi.svg';
       initials = 'BP';
       avatarEl.style.background = '#ecfdf5';
       avatarEl.style.borderColor = '#a7f3d0';
       avatarEl.title = 'Budi Pratama (Karyawan) — Klik untuk ganti peran';
     } else if (currentMobileRole === 'karyawan2') {
       subEl.textContent = 'Perizinan Keluar Area • Karyawan 2';
-      photoUrl = 'img/avatars/arthur.svg';
+      photoUrl = typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl('PK-2024-8842') : '/img/avatars/arthur.svg';
       initials = 'AM';
       avatarEl.style.background = '#ccfbf1';
       avatarEl.style.borderColor = '#99f6e4';
       avatarEl.title = 'Arthur Morgan (Karyawan 2) — Klik untuk ganti peran';
     } else if (currentMobileRole === 'approver') {
       subEl.textContent = 'Perizinan Keluar Area • Atasan 1';
-      photoUrl = 'img/avatars/hendra.svg';
+      photoUrl = typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl('PK-2015-1002') : '/img/avatars/hendra.svg';
       initials = 'HG';
       avatarEl.style.background = '#fef3c7';
       avatarEl.style.borderColor = '#fde68a';
       avatarEl.title = 'Ir. Hendra Gunawan (Atasan 1) — Klik untuk ganti peran';
     } else if (currentMobileRole === 'approver2') {
       subEl.textContent = 'Perizinan Keluar Area • Atasan 2';
-      photoUrl = 'img/avatars/dewi.svg';
+      photoUrl = typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl('PK-2012-0845') : '/img/avatars/dewi.svg';
       initials = 'DS';
       avatarEl.style.background = '#e0e7ff';
       avatarEl.style.borderColor = '#c7d2fe';
       avatarEl.title = 'Dewi Sartika (Atasan 2) — Klik untuk ganti peran';
     } else if (currentMobileRole === 'security') {
       subEl.textContent = 'Perizinan Keluar Area • Pos Jaga';
-      photoUrl = 'img/avatars/agus.svg';
+      photoUrl = typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl('SEC-2020-042') : '/img/avatars/agus.svg';
       initials = 'SA';
       avatarEl.style.background = '#e0f2fe';
       avatarEl.style.borderColor = '#bae6fd';
