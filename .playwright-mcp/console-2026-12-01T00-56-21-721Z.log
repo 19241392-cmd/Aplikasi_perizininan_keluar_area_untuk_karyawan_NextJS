@@ -1,0 +1,18 @@
+[     801ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[     843ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    1295ms] [LOG] [SyncEngine] Menghubungkan ke API Laragon MySQL di: /perizinan/api @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    1295ms] [LOG] [SyncEngine] Hook window.saveTickets berhasil diaktifkan. @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[    1375ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   29898ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   34091ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   38270ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   42445ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   46602ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   50937ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   55146ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   59278ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   63449ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   67593ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   71755ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   75906ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761
+[   80085ms] [LOG] [SyncEngine] Data tiket MySQL terdeteksi berubah, memperbarui tampilan... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js:761

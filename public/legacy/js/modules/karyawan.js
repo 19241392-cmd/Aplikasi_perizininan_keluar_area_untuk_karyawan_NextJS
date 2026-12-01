@@ -875,7 +875,7 @@ window.resetAllDinasUploadState = function() {
   const mFileInput = document.getElementById('mFileSuratPerintah');
   if (mFileInput) mFileInput.value = '';
   const mDropzone = document.getElementById('mDropzoneSuratPerintah');
-  if (mDropzone) mDropzone.style.display = 'block';
+  if (mDropzone) mDropzone.style.display = 'flex';
   const mPreview = document.getElementById('mPreviewSuratPerintahCard');
   if (mPreview) mPreview.style.display = 'none';
   const mListMembers = document.getElementById('mListSelectedGroupMembers');
@@ -1541,14 +1541,13 @@ function renderKaryawanDashboard() {
           `}
         `;
       } else if (isEmergLocked) {
-        const isFaceScan = (activeTicket.selectedMethod === 'facescan');
+        const methodToOpen = (activeTicket.selectedMethod === 'app') ? 'app' : 'facescan';
+        const btnLabel = (activeTicket.selectedMethod === 'app') ? '🔐 Buka Otorisasi Darurat' : '🤳 Scan Wajah Atasan';
         actionButtonsHtml = `
-          ${isFaceScan ? `
-            <button class="btn-figma-primary" style="background:#059669; border-color:#059669; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', 'facescan')">
-              <span>🤳 Scan Wajah Atasan</span>
-            </button>
-          ` : ''}
           ${!isMemberOnly ? `
+            <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">
+              <span>${btnLabel}</span>
+            </button>
             <button class="btn-figma-blue" onclick="window.openEditTicketModal('${activeTicket.id}')">
               <span>Edit Pengajuan</span>
             </button>
@@ -2001,14 +2000,13 @@ function renderPengajuanSayaView() {
         `}
       `;
     } else if (isEmergLocked) {
-      const isFaceScan = (activeTicket.selectedMethod === 'facescan');
+      const methodToOpen = (activeTicket.selectedMethod === 'app') ? 'app' : 'facescan';
+      const btnLabel = (activeTicket.selectedMethod === 'app') ? '🔐 Buka Otorisasi Darurat' : '🤳 Scan Wajah Atasan';
       actionButtonsHtml = `
-        ${isFaceScan ? `
-          <button class="btn-figma-primary" style="background:#059669; border-color:#059669; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', 'facescan')">
-            <span>🤳 Scan Wajah Atasan</span>
-          </button>
-        ` : ''}
         ${!isMemberOnly ? `
+          <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">
+            <span>${btnLabel}</span>
+          </button>
           <button class="btn-figma-blue" onclick="window.openEditTicketModal('${activeTicket.id}')">
             <span>Edit Pengajuan</span>
           </button>

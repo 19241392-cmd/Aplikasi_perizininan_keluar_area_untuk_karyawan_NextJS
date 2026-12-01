@@ -920,16 +920,6 @@
           ${totalItems} tiket riwayat
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
-          <!-- Tombol Export Excel Karyawan (.xlsx) -->
-          <button type="button" class="mobile-btn-export-csv mobile-touch-hit-44" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border-radius: 10px; border: 1.5px solid #16a34a; background: #f0fdf4; color: #16a34a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-sizing: border-box;" onclick="window.mobileExportKaryawanRiwayatCsv()" title="Unduh Riwayat (Excel .xlsx)" aria-label="Unduh Riwayat (Excel .xlsx)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="8" y1="13" x2="16" y2="13"></line>
-              <line x1="8" y1="17" x2="16" y2="17"></line>
-              <polyline points="10 9 9 9 8 9"></polyline>
-            </svg>
-          </button>
           <!-- Tombol Filter (36x36px visual, Hit Area >= 44x44px) -->
           <button type="button" class="mobile-filter-toggle-btn mobile-touch-hit-44 ${isRiwayatFilterOpen ? 'active' : ''}" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1.5px solid ${isRiwayatFilterOpen ? '#059669' : '#cbd5e1'}; background: ${isRiwayatFilterOpen ? '#ecfdf5' : '#ffffff'}; color: ${isRiwayatFilterOpen ? '#047857' : '#334155'}; cursor: pointer; box-sizing: border-box; position: relative;" onclick="window.mobileToggleRiwayatFilter()" title="Filter Status Riwayat" aria-label="Filter Status Riwayat">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
@@ -2117,29 +2107,38 @@
               <div id="mListSelectedGroupMembers" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;"></div>
             </div>
 
-            <!-- 2C. Unggah Surat Perintah / Surat Tugas (Khusus Dinas Kantor) -->
-            <div class="mobile-form-group" id="mSuratPerintahWrapper" style="display: ${initialCat === 'Dinas Kantor' ? 'block' : 'none'}; margin-bottom: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px;">
-              <label class="mobile-form-label" style="margin: 0 0 4px 0; color: #0f172a; font-weight: 700;">
-                Unggah Surat Perintah / Surat Tugas Dinas
-              </label>
-              <p style="font-size: 0.7rem; color: #64748b; margin: 0 0 8px 0; line-height: 1.35;">
-                Lampirkan surat tugas resmi (PDF, JPG, PNG, maks 5 MB).
-              </p>
-              <div id="mDropzoneSuratPerintah" onclick="document.getElementById('mFileSuratPerintah').click()" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; border: 1.5px dashed #94a3b8; border-radius: 8px; background: #ffffff; cursor: pointer; text-align: center;">
-                <span style="font-size: 1.3rem; margin-bottom: 4px;">📎</span>
-                <span style="font-size: 0.75rem; font-weight: 700; color: #0f172a;">Klik untuk Pilih Dokumen / Foto</span>
-                <span style="font-size: 0.675rem; color: #64748b;">PDF, JPG, PNG hingga 5 MB</span>
-                <input type="file" id="mFileSuratPerintah" accept=".pdf,image/png,image/jpeg" style="display: none;" onchange="window.mobileHandleSuratPerintahUpload(event)">
+            <!-- 2C. Upload Surat Perintah / Surat Tugas Dinas (Disamakan dengan Tampilan WEB) -->
+            <div class="mobile-form-group" id="mSuratPerintahWrapper" style="display: ${initialCat === 'Dinas Kantor' ? 'block' : 'none'}; margin-bottom: 12px; border-top: 1px dashed #cbd5e1; padding-top: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
+                <label class="mobile-form-label" style="margin: 0; color: #0f172a; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; gap: 6px;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" style="flex-shrink: 0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                  <span>Upload Surat Perintah / Surat Tugas Dinas</span>
+                  <span style="color: #dc2626;">*</span>
+                </label>
+                <span style="font-size: 0.7rem; color: #64748b;">PDF, PNG, JPG (Maks. 5 MB)</span>
               </div>
-              <div id="mPreviewSuratPerintahCard" style="display: none; align-items: center; justify-content: space-between; padding: 10px 12px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; margin-top: 6px;">
-                <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                  <span style="font-size: 1.1rem;">📄</span>
+
+              <input type="file" id="mFileSuratPerintah" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" onchange="window.mobileHandleSuratPerintahUpload(event)">
+
+              <!-- Compact Single-Row File Picker (Identik Web) -->
+              <div id="mDropzoneSuratPerintah" onclick="document.getElementById('mFileSuratPerintah').click()" style="display: flex; align-items: center; gap: 10px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px 6px 6px; background: #ffffff; cursor: pointer; transition: border-color 0.2s ease;">
+                <span style="display: inline-flex; align-items: center; justify-content: center; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 12px; font-size: 0.78rem; font-weight: 600; color: #1e293b; white-space: nowrap; flex-shrink: 0;">Pilih File</span>
+                <span style="font-size: 0.78rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Belum ada file dipilih</span>
+              </div>
+
+              <!-- Uploaded File Preview Card (Identik Web) -->
+              <div id="mPreviewSuratPerintahCard" style="display: none; background: #ffffff; border: 1.5px solid #bbf7d0; border-radius: 8px; padding: 10px 12px; align-items: center; justify-content: space-between; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                  <div style="font-size: 1.4rem; flex-shrink: 0;" id="mPreviewSuratPerintahIcon">📄</div>
                   <div style="min-width: 0;">
-                    <div id="mPreviewSuratPerintahName" style="font-size: 0.775rem; font-weight: 700; color: #065f46; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;">Surat_Tugas.pdf</div>
-                    <div id="mPreviewSuratPerintahMeta" style="font-size: 0.675rem; color: #047857;">142 KB • Siap dikirim</div>
+                    <div id="mPreviewSuratPerintahName" style="font-size: 0.8rem; font-weight: 700; color: #0f172a; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">surat_tugas.pdf</div>
+                    <div id="mPreviewSuratPerintahMeta" style="font-size: 0.7rem; color: #16a34a; font-weight: 600;">142 KB • Berkas Terlampir</div>
                   </div>
                 </div>
-                <button type="button" onclick="window.mobileRemoveSuratPerintahFile()" style="background: none; border: none; color: #dc2626; font-size: 0.75rem; font-weight: 700; cursor: pointer; padding: 4px 6px;">Hapus</button>
+                <button type="button" onclick="window.mobileRemoveSuratPerintahFile()" style="background: none; border: none; color: #dc2626; font-size: 0.75rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; flex-shrink: 0;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                  <span>Hapus</span>
+                </button>
               </div>
             </div>
 
@@ -3044,13 +3043,15 @@
     const preview = document.getElementById('mPreviewSuratPerintahCard');
     const nameEl = document.getElementById('mPreviewSuratPerintahName');
     const metaEl = document.getElementById('mPreviewSuratPerintahMeta');
+    const iconEl = document.getElementById('mPreviewSuratPerintahIcon');
     const data = window._currentSuratPerintahMobile;
     if (!dropzone || !preview) return;
     if (data) {
       dropzone.style.display = 'none';
       preview.style.display = 'flex';
       if (nameEl) nameEl.textContent = data.name;
-      if (metaEl) metaEl.textContent = `${Math.round(data.size / 1024)} KB • Siap dikirim`;
+      if (metaEl) metaEl.textContent = `${Math.round((data.size || 0) / 1024)} KB • Berkas Terlampir`;
+      if (iconEl) iconEl.textContent = (data.type && data.type.includes('image')) ? '🖼️' : '📄';
     } else {
       dropzone.style.display = 'flex';
       preview.style.display = 'none';

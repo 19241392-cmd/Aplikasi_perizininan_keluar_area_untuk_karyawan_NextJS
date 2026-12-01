@@ -166,6 +166,15 @@
         // Pertahankan tiket yang BARU dibuat secara lokal dan masih dalam antrean upload ke MySQL
         const serverIdSet = new Set(serverTickets.map(t => t.id));
         const localTicketsBefore = window.ticketsList || [];
+        const localMethodMap = new Map();
+        localTicketsBefore.forEach(lt => {
+          if (lt && lt.id && lt.selectedMethod) localMethodMap.set(lt.id, lt.selectedMethod);
+        });
+        serverTickets.forEach(st => {
+          if (st && st.id && !st.selectedMethod && localMethodMap.has(st.id)) {
+            st.selectedMethod = localMethodMap.get(st.id);
+          }
+        });
         const pendingCreates = localTicketsBefore.filter(t => t && t.id && pendingCreateIds.has(t.id) && !serverIdSet.has(t.id));
         const mergedTickets = [...pendingCreates, ...serverTickets];
 

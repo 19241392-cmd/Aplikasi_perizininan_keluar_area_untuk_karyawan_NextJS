@@ -2389,16 +2389,6 @@
           ${filtered.length} riwayat tim
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
-          <!-- Tombol Export Excel Atasan (.xlsx) -->
-          <button type="button" class="mobile-btn-export-csv mobile-touch-hit-44" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border-radius: 10px; border: 1.5px solid #16a34a; background: #f0fdf4; color: #16a34a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-sizing: border-box;" onclick="window.mobileAtasanExportCsv()" title="Unduh Rekap Persetujuan (Excel .xlsx)" aria-label="Unduh Rekap Persetujuan (Excel .xlsx)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="8" y1="13" x2="16" y2="13"></line>
-              <line x1="8" y1="17" x2="16" y2="17"></line>
-              <polyline points="10 9 9 9 8 9"></polyline>
-            </svg>
-          </button>
           <!-- Tombol Hapus Semua Riwayat Selesai Atasan (Tong Sampah Merah) -->
           <button type="button" class="mobile-btn-clear-history mobile-touch-hit-44" ${hasDeletableTickets ? '' : 'disabled'} title="Hapus Semua Riwayat Selesai" aria-label="Hapus Semua Riwayat Selesai" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; border-radius: 10px; background: ${hasDeletableTickets ? '#dc2626' : '#e2e8f0'}; border: 1.5px solid ${hasDeletableTickets ? '#dc2626' : '#cbd5e1'}; color: #ffffff; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; cursor: ${hasDeletableTickets ? 'pointer' : 'not-allowed'}; box-shadow: ${hasDeletableTickets ? '0 1px 3px rgba(220, 38, 38, 0.25)' : 'none'};" onclick="window.mobileClearRiwayat('approver')">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${hasDeletableTickets ? '#ffffff' : '#94a3b8'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
