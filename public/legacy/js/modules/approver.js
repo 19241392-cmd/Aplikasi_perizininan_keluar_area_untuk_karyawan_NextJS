@@ -395,8 +395,15 @@ function renderApproverDashboard() {
   const approverDashboardPendingList = document.getElementById('approverDashboardPendingList');
   const approverDashboardOutsideList = document.getElementById('approverDashboardOutsideList');
 
-  // Pengajuan yang dialihkan dari atasan ini ke atasan lain (tetap dipantau selama belum selesai)
-  const reassignedAwayTickets = ticketsList.filter(t => isTicketReassignedFromCurrentApprover(t) && t.status !== 'Selesai' && t.status !== 'Ditolak' && t.status !== 'Dibatalkan');
+  // Pengajuan yang dialihkan dari atasan ini ke atasan lain (hanya yang masih aktif / belum final)
+  const reassignedAwayTickets = ticketsList.filter(t =>
+    isTicketReassignedFromCurrentApprover(t) &&
+    t.status !== 'Selesai' &&
+    t.status !== 'Ditolak' &&
+    t.status !== 'Dibatalkan' &&
+    t.status !== 'Kedaluwarsa' &&
+    t.status !== 'Kadaluwarsa'
+  );
 
   // Urgent Attention Banner (dihapus sesuai permintaan agar dashboard bersih)
   if (approverUrgentBanner) {
