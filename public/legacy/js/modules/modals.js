@@ -1596,6 +1596,19 @@ function openDigitalPassModal(ticketId) {
   const ticket = ticketsList.find(t => t.id === ticketId) || (typeof window.getActiveTicket === 'function' ? window.getActiveTicket() : null);
   if (!ticket) return;
 
+  if (ticket.status === 'Kedaluwarsa') {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Tiket #${ticket.id} telah KEDALUWARSA dan tidak dapat digunakan untuk Scan Out.`, 'danger');
+    }
+    return;
+  }
+  if (ticket.status !== 'Disetujui') {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`QR Tiket #${ticket.id} tidak dapat digunakan (Status: ${ticket.status}).`, 'warning');
+    }
+    return;
+  }
+
   const modal = document.getElementById('modalDigitalPassQR');
   if (!modal) return;
 

@@ -1315,6 +1315,10 @@ function executeScanOut(ticketId) {
   window._isProcessingScanOut = true;
   setTimeout(() => { window._isProcessingScanOut = false; }, 800);
 
+  if (typeof window.checkOverdueAndExpiredTickets === 'function') {
+    window.checkOverdueAndExpiredTickets(true);
+  }
+
   const ticketsList = window.ticketsList || [];
   const ticket = ticketsList.find(t => t.id === ticketId);
   if (!ticket) return;
@@ -1517,6 +1521,10 @@ function executeScanIn(ticketId) {
   if (window._isProcessingScanIn) return;
   window._isProcessingScanIn = true;
   setTimeout(() => { window._isProcessingScanIn = false; }, 800);
+
+  if (typeof window.checkOverdueAndExpiredTickets === 'function') {
+    window.checkOverdueAndExpiredTickets(true);
+  }
 
   const ticketsList = window.ticketsList || [];
   const ticket = ticketsList.find(t => t.id === ticketId);

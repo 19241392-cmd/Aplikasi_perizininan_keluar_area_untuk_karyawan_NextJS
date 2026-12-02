@@ -1521,9 +1521,21 @@
   window.mobileSecurityDirectScanOut = function (ticketId) {
     localStorage.setItem('KUJANG_ACTIVE_GATE', activeGate);
 
+    if (typeof window.checkOverdueAndExpiredTickets === 'function') {
+      window.checkOverdueAndExpiredTickets(true);
+    }
+
     const tickets = getTickets();
     const t = tickets.find(x => x.id === ticketId);
     if (!t) return;
+
+    if (t.status === 'Kedaluwarsa') {
+      if (typeof window.showToast === 'function') {
+        window.showToast(`Akses Ditolak: Tiket #${t.id} telah KEDALUWARSA. Karyawan wajib mengajukan izin baru.`, 'danger');
+      }
+      renderMobileSecurity();
+      return;
+    }
 
     // TINGGI-01 FIX: Hanya tiket Disetujui yang sah untuk Scan Out (Kedaluwarsa dilarang keras)
     if (t.status !== 'Disetujui') {

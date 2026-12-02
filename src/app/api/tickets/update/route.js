@@ -106,6 +106,25 @@ export async function POST(request) {
       }
 
       case 'scan_out': {
+        if (ticket.status === 'Kedaluwarsa') {
+          await conn.rollback();
+          return sendResponse(
+            false,
+            null,
+            'Akses Ditolak: Tiket telah KEDALUWARSA dan tidak dapat diproses Scan Out.',
+            400
+          );
+        }
+        if (ticket.status !== 'Disetujui') {
+          await conn.rollback();
+          return sendResponse(
+            false,
+            null,
+            `Akses Ditolak: Hanya tiket berstatus 'Disetujui' yang dapat diproses Scan Out (status saat ini: ${ticket.status}).`,
+            400
+          );
+        }
+
         const gate = input.gate || 'Pos 1 Gerbang Utama';
         const officer = input.officer || 'Petugas Keamanan';
         const scanOutTime = `${nowDisplay} (${gate})`;
