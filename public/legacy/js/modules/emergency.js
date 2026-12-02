@@ -185,8 +185,13 @@ function unlockEmergencyTicket(ticketId, method, authorizerName, extraNote, snap
 
   window.saveTickets(ticketsList);
 
+  const isMobileSheetOpen = Boolean(document.getElementById('mobileActionSheet')?.classList.contains('open'));
+
   // Tutup modal unlock jika terbuka
   closeEmergencyUnlockModal();
+  if (isMobileSheetOpen && typeof window.mobileCloseSheet === 'function') {
+    window.mobileCloseSheet();
+  }
 
   // Toast Notifikasi Sukses
   if (typeof window.showToast === 'function') {
@@ -197,9 +202,12 @@ function unlockEmergencyTicket(ticketId, method, authorizerName, extraNote, snap
   if (typeof window.renderKaryawanView === 'function') window.renderKaryawanView();
   if (typeof window.renderApproverView === 'function') window.renderApproverView();
   if (typeof window.renderSecurityView === 'function') window.renderSecurityView();
+  if (typeof window.renderKaryawanMobileDashboard === 'function') window.renderKaryawanMobileDashboard();
 
   // Buka rincian tiket / QR yang sudah aktif (hanya karyawan yang langsung membuka QR)
-  if (typeof window.openTicketDetail === 'function') {
+  if (isMobileSheetOpen && typeof window.mobileOpenQrModal === 'function') {
+    setTimeout(() => window.mobileOpenQrModal(ticket.id), 350);
+  } else if (typeof window.openTicketDetail === 'function') {
     window.openTicketDetail(ticket.id, window.currentActor === 'karyawan' ? 'qr' : 'detail');
   }
 
@@ -313,7 +321,23 @@ function ensureEmergencyFaceModelLoaded() {
   return _faceApiLoadPromise;
 }
 
+function getEmgFaceEl(baseId) {
+  const mobileSheet = document.getElementById('mobileActionSheet');
+  if (mobileSheet && mobileSheet.classList.contains('open')) {
+    const mobileId = 'm' + baseId.charAt(0).toUpperCase() + baseId.slice(1);
+    const mEl = document.getElementById(mobileId);
+    if (mEl) return mEl;
+  }
+  return document.getElementById(baseId);
+}
+
 function startEmergencyFaceScanner() {
+  if (typeof window.mobileStopCameraScanner === 'function') {
+    try { window.mobileStopCameraScanner(); } catch (e) {}
+  }
+  if (typeof window.stopSecurityScanner === 'function') {
+    try { window.stopSecurityScanner(); } catch (e) {}
+  }
   isFaceScanningActive = true;
   isFaceScanCompleting = false;
   if (faceScanAutoInterval) {
@@ -324,10 +348,10 @@ function startEmergencyFaceScanner() {
     faceScanStream.getTracks().forEach(track => { try { track.stop(); } catch (e) {} });
     faceScanStream = null;
   }
-  const video = document.getElementById('emgFaceVideo');
-  const statusText = document.getElementById('emgFaceStatusText');
-  const progressBar = document.getElementById('emgFaceProgressBar');
-  const scanRing = document.getElementById('emgFaceScanRing');
+  const video = getEmgFaceEl('emgFaceVideo');
+  const statusText = getEmgFaceEl('emgFaceStatusText');
+  const progressBar = getEmgFaceEl('emgFaceProgressBar');
+  const scanRing = getEmgFaceEl('emgFaceScanRing');
 
   if (scanRing) scanRing.classList.remove('scanning');
   if (statusText) {
@@ -349,22 +373,54 @@ function startEmergencyFaceScanner() {
   const ACTORS = window.ACTORS || {};
   const approverName = (ticket && ticket.approverName) || (ACTORS.approver ? ACTORS.approver.name : 'Ir. Hendra Gunawan, M.T.');
 
-  Promise.all([
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: emgFaceFacingMode }, width: { ideal: 640 }, height: { ideal: 480 } },
-      audio: false
-    }),
-    ensureEmergencyFaceModelLoaded(),
-    resolveTicketApproverDescriptor(ticket)
-  ])
-    .then(([stream, _loaded, refDescriptor]) => {
+  (async () => {
+    let stream = null;
+    try {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: emgFaceFacingMode }, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+      } catch (camConstraintErr) {
+        if (camConstraintErr && (camConstraintErr.name === 'OverconstrainedError' || camConstraintErr.name === 'ConstraintNotSatisfiedError')) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } else {
+          throw camConstraintErr;
+        }
+      }
+
       if (!isFaceScanningActive) {
         stream.getTracks().forEach(track => track.stop());
         return;
       }
+
       faceScanStream = stream;
       video.srcObject = stream;
       video.play().catch(e => console.warn('Video play error:', e));
+    } catch (camErr) {
+      console.warn('Face scanner camera error:', camErr);
+      if (statusText) {
+        statusText.style.color = '#dc2626';
+        const errName = camErr && camErr.name ? camErr.name : '';
+        if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+          statusText.textContent = 'Izin kamera ditolak oleh browser. Klik ikon gembok/kamera di address bar lalu izinkan akses kamera.';
+        } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+          statusText.textContent = 'Kamera sedang digunakan oleh aplikasi atau tab lain. Tutup aplikasi kamera lain lalu coba lagi.';
+        } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+          statusText.textContent = 'Kamera tidak ditemukan pada perangkat ini.';
+        } else {
+          statusText.textContent = `Gagal membuka kamera (${errName || 'Error'}). Pastikan izin kamera aktif dan coba lagi.`;
+        }
+      }
+      return;
+    }
+
+    try {
+      const [, refDescriptor] = await Promise.all([
+        ensureEmergencyFaceModelLoaded(),
+        resolveTicketApproverDescriptor(ticket).catch(() => null)
+      ]);
+      if (!isFaceScanningActive) return;
 
       if (!refDescriptor) {
         if (scanRing) scanRing.classList.remove('scanning');
@@ -382,14 +438,14 @@ function startEmergencyFaceScanner() {
         statusText.textContent = 'Posisikan wajah Atasan di dalam oval untuk memindai otomatis...';
       }
       startAutoFaceScanLoop(refDescriptor, approverName);
-    })
-    .catch(err => {
-      console.warn('Face scanner init error:', err);
+    } catch (modelErr) {
+      console.warn('Face detector load error:', modelErr);
       if (statusText) {
         statusText.style.color = '#dc2626';
-        statusText.textContent = 'Izin kamera ditolak atau detektor wajah gagal dimuat. Pastikan kamera aktif dan coba lagi.';
+        statusText.textContent = 'Detektor wajah gagal dimuat. Periksa koneksi/halaman lalu coba lagi.';
       }
-    });
+    }
+  })();
 }
 
 const FACE_MATCH_THRESHOLD = 0.48;
@@ -399,13 +455,14 @@ async function extractFaceDescriptorFromImageSrc(imgSrc) {
     return null;
   }
   await ensureEmergencyFaceModelLoaded();
-  const img = await new Promise((resolve, reject) => {
+  const img = await new Promise((resolve) => {
     const el = new Image();
     el.crossOrigin = 'anonymous';
     el.onload = () => resolve(el);
-    el.onerror = reject;
+    el.onerror = () => resolve(null);
     el.src = imgSrc;
   });
+  if (!img) return null;
   const det = await window.faceapi
     .detectSingleFace(img, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 }))
     .withFaceLandmarks(true)
@@ -517,10 +574,10 @@ function startAutoFaceScanLoop(refDescriptor, approverName) {
 
   faceScanAutoInterval = setInterval(async () => {
     if (!isFaceScanningActive || isFaceScanCompleting || isChecking) return;
-    const video = document.getElementById('emgFaceVideo');
-    const statusText = document.getElementById('emgFaceStatusText');
-    const progressBar = document.getElementById('emgFaceProgressBar');
-    const scanRing = document.getElementById('emgFaceScanRing');
+    const video = getEmgFaceEl('emgFaceVideo');
+    const statusText = getEmgFaceEl('emgFaceStatusText');
+    const progressBar = getEmgFaceEl('emgFaceProgressBar');
+    const scanRing = getEmgFaceEl('emgFaceScanRing');
     if (!video || video.readyState < 2) return;
 
     // Cooldown after a mismatch so UI stays steady and doesn't spam loading/toasts
@@ -807,11 +864,11 @@ function captureEmergencyFaceSnapshot(video, ticket, approverName) {
 }
 
 function triggerEmergencyFaceScan() {
-  const video = document.getElementById('emgFaceVideo');
-  const statusText = document.getElementById('emgFaceStatusText');
-  const progressBar = document.getElementById('emgFaceProgressBar');
-  const scanRing = document.getElementById('emgFaceScanRing');
-  const btnTrigger = document.getElementById('btnTriggerFaceScan');
+  const video = getEmgFaceEl('emgFaceVideo');
+  const statusText = getEmgFaceEl('emgFaceStatusText');
+  const progressBar = getEmgFaceEl('emgFaceProgressBar');
+  const scanRing = getEmgFaceEl('emgFaceScanRing');
+  const btnTrigger = getEmgFaceEl('btnTriggerFaceScan');
 
   if (btnTrigger) {
     btnTrigger.disabled = true;
@@ -907,16 +964,28 @@ function stopEmergencyFaceScanner() {
     });
     faceScanStream = null;
   }
-  const video = document.getElementById('emgFaceVideo');
-  if (video) {
-    try { video.pause(); } catch(e) {}
-    video.srcObject = null;
-  }
-  const scanRing = document.getElementById('emgFaceScanRing');
-  if (scanRing) scanRing.classList.remove('scanning');
-  const progressBar = document.getElementById('emgFaceProgressBar');
-  if (progressBar) progressBar.style.width = '0%';
-  const btnTrigger = document.getElementById('btnTriggerFaceScan');
+  ['emgFaceVideo', 'mEmgFaceVideo'].forEach(vidId => {
+    const v = document.getElementById(vidId);
+    if (v) {
+      if (v.srcObject && typeof v.srcObject.getTracks === 'function') {
+        v.srcObject.getTracks().forEach(track => {
+          try { track.stop(); } catch(e) {}
+        });
+      }
+      try { v.pause(); } catch(e) {}
+      v.srcObject = null;
+      try { v.load(); } catch(e) {}
+    }
+  });
+  ['emgFaceScanRing', 'mEmgFaceScanRing'].forEach(ringId => {
+    const r = document.getElementById(ringId);
+    if (r) r.classList.remove('scanning');
+  });
+  ['emgFaceProgressBar', 'mEmgFaceProgressBar'].forEach(barId => {
+    const b = document.getElementById(barId);
+    if (b) b.style.width = '0%';
+  });
+  const btnTrigger = getEmgFaceEl('btnTriggerFaceScan');
   if (btnTrigger) {
     btnTrigger.disabled = false;
     btnTrigger.innerHTML = '📸 Pindai Wajah Atasan Sekarang';
@@ -975,6 +1044,9 @@ if (document.readyState === 'loading') {
 } else {
   initEmergencyModule();
 }
+
+window.addEventListener('pagehide', stopEmergencyFaceScanner);
+window.addEventListener('beforeunload', stopEmergencyFaceScanner);
 
 // EXPORT TO WINDOW GLOBAL
 window.generateEmergencyPasscode = generateEmergencyPasscode;

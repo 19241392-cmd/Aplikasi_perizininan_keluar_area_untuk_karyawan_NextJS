@@ -15162,9 +15162,15 @@ body.theme-dark .mobile-confirm-dialog-card {
 body.theme-dark :is(#viewKaryawan, #viewApprover, #viewSecurity, #viewAdmin, #viewNotifikasi, .top-navbar, .modal-overlay, #desktopNotifDropdown, #mobileNotifDropdown, #mobileActionSheet, #mobileAppContainer) [style*="color: #b91c1c"],
 body.theme-dark :is(#viewKaryawan, #viewApprover, #viewSecurity, #viewAdmin, #viewNotifikasi, .top-navbar, .modal-overlay, #desktopNotifDropdown, #mobileNotifDropdown, #mobileActionSheet, #mobileAppContainer) [style*="color:#b91c1c"],
 body.theme-dark :is(#viewKaryawan, #viewApprover, #viewSecurity, #viewAdmin, #viewNotifikasi, .top-navbar, .modal-overlay, #desktopNotifDropdown, #mobileNotifDropdown, #mobileActionSheet, #mobileAppContainer) [style*="color: #991b1b"],
+body.theme-dark :is(#viewKaryawan, #viewApprover, #viewSecurity, #viewAdmin, #viewNotifikasi, .top-navbar, .modal-overlay, #desktopNotifDropdown, #mobileNotifDropdown, #mobileActionSheet, #mobileAppContainer) [style*="color:#991b1b"],
 body.theme-dark :is(#viewKaryawan, #viewApprover, #viewSecurity, #viewAdmin, #viewNotifikasi, .top-navbar, .modal-overlay, #desktopNotifDropdown, #mobileNotifDropdown, #mobileActionSheet, #mobileAppContainer) [style*="color: #dc2626"],
 body.theme-dark :is(#viewKaryawan, #viewApprover, #viewSecurity, #viewAdmin, #viewNotifikasi, .top-navbar, .modal-overlay, #desktopNotifDropdown, #mobileNotifDropdown, #mobileActionSheet, #mobileAppContainer) [style*="color:#dc2626"] {
   color: #fca5a5 !important;
+}
+
+body.theme-dark :is(#viewKaryawan, #viewApprover, #viewSecurity, #viewAdmin, #viewNotifikasi, .top-navbar, .modal-overlay, #desktopNotifDropdown, #mobileNotifDropdown, #mobileActionSheet, #mobileAppContainer) [style*="color: #7f1d1d"],
+body.theme-dark :is(#viewKaryawan, #viewApprover, #viewSecurity, #viewAdmin, #viewNotifikasi, .top-navbar, .modal-overlay, #desktopNotifDropdown, #mobileNotifDropdown, #mobileActionSheet, #mobileAppContainer) [style*="color:#7f1d1d"] {
+  color: #fecaca !important;
 }
 
 body.theme-dark :is(#viewKaryawan, #viewApprover, #viewSecurity, #viewAdmin, #viewNotifikasi, .top-navbar, .modal-overlay, #desktopNotifDropdown, #mobileNotifDropdown, #mobileActionSheet, #mobileAppContainer) [style*="color: #047857"],
@@ -16391,6 +16397,7 @@ body.theme-dark #btnDetailExtend:hover {
 
 /* Mirror camera preview for Face Scan & Arrival Proof (Pos Jaga QR scanner stays unmirrored) */
 #emgFaceVideo,
+#mEmgFaceVideo,
 #uploadProofCameraVideo {
   transform: scaleX(-1);
 }

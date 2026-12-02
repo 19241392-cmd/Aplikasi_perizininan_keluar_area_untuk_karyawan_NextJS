@@ -1504,11 +1504,11 @@
     } else if (isApproved) {
       actionButtonsHtml = `
         <div class="mobile-btn-group-stacked" style="margin-top: 12px;">
-          <button type="button" class="mobile-btn-secondary mobile-btn-qr-blue" style="background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; font-weight: 700; min-height: 44px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;" onclick="window.mobileOpenQrModal('${t.id}')">
+          <button type="button" class="mobile-btn-qr-blue" style="background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; font-weight: 700; min-height: 44px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;" onclick="window.mobileOpenQrModal('${t.id}')">
             <span>Buka QR Izin</span>
           </button>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <button type="button" class="mobile-btn-secondary" style="font-weight: 600; min-height: 44px; white-space: nowrap;" onclick="window.mobileOpenTicketDetail('${t.id}')">
+            <button type="button" class="mobile-btn-detail-green" style="background: #059669; color: #ffffff; border: 1.5px solid #059669; font-weight: 700; min-height: 44px; white-space: nowrap; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;" onclick="window.mobileOpenTicketDetail('${t.id}')">
               <span>Lihat Detail</span>
             </button>
             <button type="button" class="mobile-btn-danger mobile-btn-cancel-solid" style="background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;" onclick="window.mobileOpenCancelSheet('${t.id}')">
@@ -1800,7 +1800,7 @@
           <h3 style="font-size: 1.1rem; font-weight: 800; color: #b45309; margin: 0;">Pengajuan Baru Ditangguhkan</h3>
           <p style="font-size: 0.75rem; color: #64748b; margin: 2px 0 0 0;">Ketentuan Pembatasan Izin Aktif Karyawan</p>
         </div>
-        <button type="button" class="mobile-sheet-close" onclick="window.mobileCloseSheet()">✕</button>
+        <button type="button" class="mobile-sheet-close" onclick="if(typeof window.stopEmergencyFaceScanner==='function') window.stopEmergencyFaceScanner(); window.mobileCloseSheet();">✕</button>
       </div>
       <div class="mobile-sheet-body">
         ${(activeTicket && activeTicket.status === 'Ditolak') ? `
@@ -2447,7 +2447,7 @@
           <h3 style="font-size: 1.1rem; font-weight: 800; color: #b91c1c; margin: 0;">Batalkan Pengajuan Izin</h3>
           <p style="font-size: 0.75rem; color: #64748b; margin: 2px 0 0 0;">Tiket ${escapeHtml(t.id)}</p>
         </div>
-        <button type="button" class="mobile-sheet-close" onclick="window.mobileCloseSheet()">✕</button>
+        <button type="button" class="mobile-sheet-close" onclick="if(typeof window.stopEmergencyFaceScanner==='function') window.stopEmergencyFaceScanner(); window.mobileCloseSheet();">✕</button>
       </div>
 
       <div class="mobile-sheet-body">
@@ -2585,7 +2585,7 @@
           <h3 style="font-size: 1.05rem; font-weight: 800; color: #b91c1c; margin: 0;">Batalkan Pengajuan Perpanjangan</h3>
           <p style="font-size: 0.75rem; color: #64748b; margin: 2px 0 0 0;">Tiket ${escapeHtml(t.id)}</p>
         </div>
-        <button type="button" class="mobile-sheet-close" onclick="window.mobileCloseSheet()">✕</button>
+        <button type="button" class="mobile-sheet-close" onclick="if(typeof window.stopEmergencyFaceScanner==='function') window.stopEmergencyFaceScanner(); window.mobileCloseSheet();">✕</button>
       </div>
 
       <div class="mobile-sheet-body" style="padding: 16px 18px 20px 18px;">
@@ -4108,7 +4108,7 @@
           <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 2px 0 0 0;">Otorisasi Buka Kunci QR</h3>
           <p style="font-size: 0.725rem; color: #64748b; margin: 2px 0 0 0;">Tiket ${t.id} • Atasan: ${t.approverName}</p>
         </div>
-        <button type="button" class="mobile-sheet-close" onclick="window.mobileCloseSheet()">✕</button>
+        <button type="button" class="mobile-sheet-close" onclick="if(typeof window.stopEmergencyFaceScanner==='function') window.stopEmergencyFaceScanner(); window.mobileCloseSheet();">✕</button>
       </div>
 
       <div class="mobile-sheet-body">
@@ -4135,19 +4135,40 @@
           </button>
         </div>
 
-        <!-- Tab 2: Scan Wajah Biometrik -->
+        <!-- Tab 2: Scan Wajah Biometrik (Kamera Real seperti Tampilan Web) -->
         <div id="mPaneEmgFace" style="display: none; text-align: center; padding: 6px 0;">
-          <div style="margin-bottom: 6px; color: #64748b;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3H5a2 2 0 0 0-2 2v2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M3 17v2a2 2 0 0 0 2 2h2"></path><circle cx="12" cy="12" r="3"></circle></svg></div>
-          <div style="font-size: 0.9rem; font-weight: 800; color: #0f172a; margin-bottom: 4px;">Pindai Wajah Atasan Langsung</div>
-          <div id="mFaceStatusText" style="font-size: 0.775rem; color: #475569; margin-bottom: 12px;">
-            Posisikan wajah Atasan di depan kamera lalu tekan tombol scan biometrik.
+          <div style="font-size: 0.9rem; font-weight: 800; color: #0f172a; margin-bottom: 4px;">
+            Verifikasi Wajah (Face Scan) Atasan Langsung
           </div>
-          <div style="background: #e2e8f0; height: 6px; border-radius: 999px; overflow: hidden; margin-bottom: 14px; width: 80%; margin-left: auto; margin-right: auto;">
-            <div id="mFaceProgressBar" style="width: 0%; height: 100%; background: #059669; transition: width 0.3s;"></div>
+          <p style="font-size: 0.75rem; color: #64748b; line-height: 1.4; margin: 0 0 12px 0;">
+            Arahkan kamera ke wajah Atasan (${escapeHtml(t.approverName || 'Atasan Langsung')}) yang mendampingi Anda di lokasi:
+          </p>
+
+          <div class="emg-face-scanner-box" style="margin: 0 auto;">
+            <video id="mEmgFaceVideo" autoplay playsinline muted></video>
+            <div class="emg-face-oval" id="mEmgFaceScanRing">
+              <div class="emg-scan-laser"></div>
+            </div>
           </div>
-          <button type="button" id="mBtnTriggerFace" class="mobile-btn-primary" style="font-weight: 800; padding: 11px;" onclick="window.mobileTriggerFaceScan('${t.id}')">
-            <span>Pindai Wajah Atasan Sekarang</span>
-          </button>
+
+          <div style="margin-top: 12px;">
+            <div class="emg-progress-wrap">
+              <div class="emg-progress-bar" id="mEmgFaceProgressBar"></div>
+            </div>
+            <div id="mEmgFaceStatusText" style="font-size: 0.775rem; font-weight: 700; color: #0f172a; margin-top: 8px; line-height: 1.4;">
+              Mempersiapkan kamera...
+            </div>
+          </div>
+
+          <div style="margin-top: 12px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="mobile-btn-secondary" style="padding: 8px 14px; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;" onclick="if(typeof window.switchEmergencyFaceCamera==='function') window.switchEmergencyFaceCamera();" title="Putar Kamera Depan/Belakang">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg>
+              <span>Putar Kamera</span>
+            </button>
+            <button type="button" id="mBtnStopEmgCam" class="mobile-btn-danger mobile-btn-cancel-solid" style="background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; padding: 8px 14px; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;" onclick="window.mobileToggleEmgFaceCamera();">
+              <span>Hentikan Kamera</span>
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -4169,6 +4190,58 @@
 
     if (paneApp) paneApp.style.display = tab === 'app' ? 'block' : 'none';
     if (paneFace) paneFace.style.display = tab === 'facescan' ? 'block' : 'none';
+
+    if (window.currentMobileEmergencyTicketId) {
+      window.currentEmergencyTicketId = window.currentMobileEmergencyTicketId;
+    }
+    if (tab === 'facescan') {
+      const stopBtn = document.getElementById('mBtnStopEmgCam');
+      if (stopBtn) {
+        stopBtn.dataset.stopped = '0';
+        stopBtn.style.background = '#dc2626';
+        stopBtn.style.borderColor = '#dc2626';
+        stopBtn.innerHTML = '<span>Hentikan Kamera</span>';
+      }
+      if (typeof window.startEmergencyFaceScanner === 'function') {
+        window.startEmergencyFaceScanner();
+      }
+    } else {
+      if (typeof window.stopEmergencyFaceScanner === 'function') {
+        window.stopEmergencyFaceScanner();
+      }
+    }
+  };
+
+  window.mobileToggleEmgFaceCamera = function () {
+    const btn = document.getElementById('mBtnStopEmgCam');
+    const statusText = document.getElementById('mEmgFaceStatusText');
+    const isStopped = btn && btn.dataset.stopped === '1';
+
+    if (isStopped) {
+      if (btn) {
+        btn.dataset.stopped = '0';
+        btn.style.background = '#dc2626';
+        btn.style.borderColor = '#dc2626';
+        btn.innerHTML = '<span>Hentikan Kamera</span>';
+      }
+      if (typeof window.startEmergencyFaceScanner === 'function') {
+        window.startEmergencyFaceScanner();
+      }
+    } else {
+      if (typeof window.stopEmergencyFaceScanner === 'function') {
+        window.stopEmergencyFaceScanner();
+      }
+      if (statusText) {
+        statusText.style.color = '#94a3b8';
+        statusText.textContent = 'Kamera dihentikan. Tekan Aktifkan Kamera untuk memindai ulang.';
+      }
+      if (btn) {
+        btn.dataset.stopped = '1';
+        btn.style.background = '#059669';
+        btn.style.borderColor = '#059669';
+        btn.innerHTML = '<span>Aktifkan Kamera</span>';
+      }
+    }
   };
 
   function completeEmergencyUnlock(ticketId, method) {
@@ -4226,29 +4299,10 @@
   // (Metode Kode Sandi / OTP telah dihapus sesuai BRD darurat terkini)
 
   window.mobileTriggerFaceScan = function (ticketId) {
-    const btn = document.getElementById('mBtnTriggerFace');
-    const statusText = document.getElementById('mFaceStatusText');
-    const progress = document.getElementById('mFaceProgressBar');
-    const overlay = document.getElementById('mFaceScanOverlay');
-
-    if (btn) btn.disabled = true;
-    if (overlay) overlay.style.display = 'block';
-    if (statusText) statusText.innerHTML = '<span style="color:#059669; font-weight:700;">Memindai biometrik wajah Atasan... 30%</span>';
-    if (progress) progress.style.width = '35%';
-
-    setTimeout(() => {
-      if (statusText) statusText.innerHTML = '<span style="color:#059669; font-weight:700;">Mencocokkan data wajah Atasan... 80%</span>';
-      if (progress) progress.style.width = '80%';
-
-      setTimeout(() => {
-        if (statusText) statusText.innerHTML = '<span style="color:#059669; font-weight:800;">✓ Wajah Cocok (99.2%)! Otorisasi Berhasil.</span>';
-        if (progress) progress.style.width = '100%';
-
-        setTimeout(() => {
-          completeEmergencyUnlock(ticketId, 'Scan Wajah Atasan (Biometrik)');
-        }, 400);
-      }, 500);
-    }, 500);
+    if (ticketId) window.currentEmergencyTicketId = ticketId;
+    if (typeof window.startEmergencyFaceScanner === 'function') {
+      window.startEmergencyFaceScanner();
+    }
   };
 
   // -------------------------------------------------------------------
@@ -4888,7 +4942,7 @@
           <h3 class="mobile-sheet-title">Ajukan Perpanjangan Waktu</h3>
           <p style="font-size: 0.725rem; color: #64748b; margin: 1px 0 0 0;">Tiket ${t.id} • Maksimal 1 Kali</p>
         </div>
-        <button type="button" class="mobile-sheet-close" onclick="window.mobileCloseSheet()">✕</button>
+        <button type="button" class="mobile-sheet-close" onclick="if(typeof window.stopEmergencyFaceScanner==='function') window.stopEmergencyFaceScanner(); window.mobileCloseSheet();">✕</button>
       </div>
       <div class="mobile-sheet-body">
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
@@ -5275,6 +5329,9 @@
   window.mobileCloseSheet = function () {
     if (typeof window.stopQrScanOutWatcher === 'function') {
       window.stopQrScanOutWatcher();
+    }
+    if (typeof window.stopEmergencyFaceScanner === 'function') {
+      window.stopEmergencyFaceScanner();
     }
     window.currentOpenedMobileQrTicketId = null;
     const sheet = document.getElementById('mobileActionSheet');

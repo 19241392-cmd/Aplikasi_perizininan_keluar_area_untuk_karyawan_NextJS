@@ -1720,6 +1720,40 @@ body.theme-dark .mobile-btn-secondary {
   color: #f8fafc !important;
 }
 
+.mobile-btn-detail-green,
+body.theme-dark .mobile-btn-detail-green {
+  background: #059669 !important;
+  border: 1.5px solid #059669 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+}
+
+.mobile-btn-detail-green:hover,
+.mobile-btn-detail-green:active,
+body.theme-dark .mobile-btn-detail-green:hover,
+body.theme-dark .mobile-btn-detail-green:active {
+  background: #047857 !important;
+  border-color: #047857 !important;
+  color: #ffffff !important;
+}
+
+body.theme-dark .mobile-btn-qr-blue,
+body.theme-dark .mobile-btn-qr-outline {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+body.theme-dark .mobile-btn-qr-blue:hover,
+body.theme-dark .mobile-btn-qr-blue:active,
+body.theme-dark .mobile-btn-qr-outline:hover,
+body.theme-dark .mobile-btn-qr-outline:active {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
 /* -------------------------------------------------------------------
    17. MOBILE TOAST NOTIFICATION POSITIONING (TOP BAR STYLE)
    ------------------------------------------------------------------- */
