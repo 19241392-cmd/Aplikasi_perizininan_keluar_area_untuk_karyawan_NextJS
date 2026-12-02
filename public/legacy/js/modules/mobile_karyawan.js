@@ -2235,6 +2235,22 @@
           </div>
         </form>
       </div>
+
+      <div class="mobile-sop-notice" role="note" aria-label="Ketentuan Barang Tertinggal Setelah Scan Out">
+        <div class="mobile-sop-notice-header">
+          <span class="mobile-sop-notice-icon" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </span>
+          <span>Barang Tertinggal Setelah Scan Out</span>
+        </div>
+        <div class="mobile-sop-notice-body">
+          Pastikan barang lengkap sebelum Scan Out. Jika ada barang tertinggal setelah keluar, jangan gunakan kartu akses pribadi karena otomatis tercatat Tap In (Selesai). Lapor ke Pos Jaga terdekat untuk meminjam kartu akses sementara.
+        </div>
+      </div>
     `;
 
     if (typeof window.mobileRenderSelectedGroupMembers === 'function') window.mobileRenderSelectedGroupMembers();

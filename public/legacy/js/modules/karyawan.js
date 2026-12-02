@@ -2424,10 +2424,7 @@ function getCleanEmpStatus(status, ticket) {
   const currentBg = bgMap[statusKey] || 'rgba(100, 116, 139, 0.1)';
   const currentBorder = borderMap[statusKey] || 'rgba(100, 116, 139, 0.25)';
 
-  const displayHtml = statusKey === 'late' ? 'Sedang di Luar<br>(Terlambat)' : label;
-  const extraWrapStyle = statusKey === 'late' ? 'text-align: center; justify-content: center; white-space: normal; padding: 4px 12px;' : 'white-space: nowrap;';
-
-  return `<span class="figma-clean-status status-${statusKey}" style="display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 9999px; font-weight: 700; font-size: 0.725rem; background: ${currentBg}; color: ${color}; border: 1px solid ${currentBorder}; line-height: 1.3; ${extraWrapStyle}" title="${(label || '').replace(/"/g, '&quot;')}"><span>${displayHtml}</span></span>`;
+  return `<span class="figma-clean-status status-${statusKey}" style="display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 9999px; font-weight: 700; font-size: 0.725rem; background: ${currentBg}; color: ${color}; border: 1px solid ${currentBorder}; line-height: 1.3; white-space: nowrap;" title="${(label || '').replace(/"/g, '&quot;')}"><span>${label}</span></span>`;
 }
 
 /**

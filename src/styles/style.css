@@ -8428,6 +8428,7 @@ body.theme-dark .user-profile-photo-inline {
   line-height: 1.5;
   position: relative;
   padding-left: 1rem;
+  text-align: justify;
 }
 
 .figma-bullet-list li::before {
@@ -14443,6 +14444,7 @@ body.theme-dark #karyawanFullFormContainer .modal-card {
   font-size: 0.775rem;
   line-height: 1.45;
   color: var(--text-secondary, #475569);
+  text-align: justify;
 }
 
 .sop-num {
@@ -14461,6 +14463,53 @@ body.theme-dark #karyawanFullFormContainer .modal-card {
 }
 
 body.theme-dark .sop-num {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}
+
+.mobile-sop-notice {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+  padding: 13px 14px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.mobile-sop-notice-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+  margin-bottom: 6px;
+}
+
+.mobile-sop-notice-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mobile-sop-notice-body {
+  font-size: 0.745rem;
+  line-height: 1.5;
+  color: var(--text-secondary, #475569);
+  text-align: justify;
+}
+
+.mobile-sop-notice-body strong {
+  color: var(--text-primary, #0f172a);
+}
+
+body.theme-dark .mobile-sop-notice-icon {
   background: rgba(16, 185, 129, 0.2);
   color: #34d399;
 }
