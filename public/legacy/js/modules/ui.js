@@ -234,15 +234,11 @@ function showToast(message, type = 'success', duration = 5000) {
     if (firstKey) toastCooldownMap.delete(firstKey);
   }
 
-  // Batasi jumlah toast aktif agar tidak spam menumpuk di layar
-  const maxToasts = (window.innerWidth <= 768) ? 2 : 3;
+  // Batasi maksimal 1 toast aktif pada satu waktu (Mobile & PC) agar tidak menumpuk
   const activeToasts = Array.from(container.querySelectorAll('.toast'));
-  while (activeToasts.length >= maxToasts) {
-    const oldest = activeToasts.shift();
-    if (oldest) {
-      if (typeof oldest._cleanupToast === 'function') oldest._cleanupToast();
-      oldest.remove();
-    }
+  for (const existingToast of activeToasts) {
+    if (typeof existingToast._cleanupToast === 'function') existingToast._cleanupToast();
+    existingToast.remove();
   }
 
   const meta = getToastMetaByType(type);
@@ -357,6 +353,92 @@ function showToast(message, type = 'success', duration = 5000) {
       toast.classList.add('toast-stopped');
     });
   }
+
+  // Swipe-to-Dismiss (Geser ke kiri/kanan dengan sentuhan atau mouse untuk menghilangkan notifikasi)
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragCurrentX = 0;
+  let isDragging = false;
+  let dragLockedHorizontal = false;
+
+  const startDrag = (clientX, clientY, targetEl) => {
+    if (isClosing) return;
+    if (targetEl && targetEl.closest('button')) return;
+    dragStartX = clientX;
+    dragStartY = clientY;
+    dragCurrentX = 0;
+    isDragging = true;
+    dragLockedHorizontal = false;
+  };
+
+  const moveDrag = (clientX, clientY, e) => {
+    if (!isDragging || isClosing) return;
+    const dx = clientX - dragStartX;
+    const dy = clientY - dragStartY;
+    if (!dragLockedHorizontal) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        isDragging = false;
+        return;
+      }
+      dragLockedHorizontal = true;
+      toast.classList.add('toast-dragging');
+      toast.style.transition = 'none';
+    }
+    if (e && e.cancelable) e.preventDefault();
+    dragCurrentX = dx;
+    toast.style.transform = `translateX(${dx}px)`;
+    toast.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 180));
+  };
+
+  const endDrag = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    toast.classList.remove('toast-dragging');
+    if (!dragLockedHorizontal) return;
+
+    if (Math.abs(dragCurrentX) >= 70) {
+      if (isClosing) return;
+      isClosing = true;
+      cleanupTimers();
+      const exitX = dragCurrentX > 0 ? '115%' : '-115%';
+      toast.style.transition = 'transform 0.2s cubic-bezier(0.32, 0, 0.67, 0), opacity 0.2s ease';
+      toast.style.transform = `translateX(${exitX})`;
+      toast.style.opacity = '0';
+      setTimeout(() => {
+        if (toast.parentNode) toast.remove();
+      }, 210);
+    } else {
+      toast.style.transition = 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease';
+      toast.style.transform = 'translateX(0)';
+      toast.style.opacity = '1';
+    }
+  };
+
+  toast.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, { passive: true });
+  toast.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches[0]) moveDrag(e.touches[0].clientX, e.touches[0].clientY, e);
+  }, { passive: false });
+  toast.addEventListener('touchend', endDrag);
+  toast.addEventListener('touchcancel', endDrag);
+
+  toast.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    startDrag(e.clientX, e.clientY, e.target);
+  });
+  const onWindowMouseMove = (e) => moveDrag(e.clientX, e.clientY, e);
+  const onWindowMouseUp = () => endDrag();
+  window.addEventListener('mousemove', onWindowMouseMove);
+  window.addEventListener('mouseup', onWindowMouseUp);
+
+  const origCleanup = toast._cleanupToast;
+  toast._cleanupToast = () => {
+    if (origCleanup) origCleanup();
+    window.removeEventListener('mousemove', onWindowMouseMove);
+    window.removeEventListener('mouseup', onWindowMouseUp);
+  };
 
   // Jalankan animasi progress bar setelah frame pertama
   requestAnimationFrame(() => {

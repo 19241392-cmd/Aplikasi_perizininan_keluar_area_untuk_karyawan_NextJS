@@ -4296,9 +4296,27 @@
     const backdrop = document.getElementById('mobileModalBackdrop');
     if (!sheet || !backdrop) return;
 
+    if (typeof window.checkOverdueAndExpiredTickets === 'function') {
+      window.checkOverdueAndExpiredTickets(true);
+    }
+
     const tickets = window.ticketsList || [];
     const t = tickets.find(x => x.id === ticketId) || getActiveTicket();
     if (!t) return;
+
+    if (t.status === 'Kedaluwarsa') {
+      if (typeof window.showToast === 'function') {
+        window.showToast(`Tiket #${t.id} telah KEDALUWARSA dan tidak dapat digunakan untuk Scan Out.`, 'danger');
+      }
+      renderMobileKaryawan();
+      return;
+    }
+    if (t.status !== 'Disetujui') {
+      if (typeof window.showToast === 'function') {
+        window.showToast(`QR Tiket #${t.id} tidak dapat digunakan (Status: ${t.status}).`, 'warning');
+      }
+      return;
+    }
 
     // Mulai watcher otomatis agar saat Pos Jaga scan QR, tampilan langsung menutup sendiri
     startQrScanOutWatcher(t.id);
@@ -4796,9 +4814,27 @@
     const backdrop = document.getElementById('mobileModalBackdrop');
     if (!sheet || !backdrop) return;
 
+    if (typeof window.checkOverdueAndExpiredTickets === 'function') {
+      window.checkOverdueAndExpiredTickets(true);
+    }
+
     const tickets = window.ticketsList || [];
     const t = tickets.find(x => x.id === ticketId) || getActiveTicket();
     if (!t) return;
+
+    if (t.status === 'Kedaluwarsa') {
+      if (typeof window.showToast === 'function') {
+        window.showToast(`Tiket #${t.id} telah KEDALUWARSA dan tidak dapat digunakan untuk Scan Out.`, 'danger');
+      }
+      renderMobileKaryawan();
+      return;
+    }
+    if (t.status !== 'Disetujui') {
+      if (typeof window.showToast === 'function') {
+        window.showToast(`QR Tiket #${t.id} tidak dapat digunakan (Status: ${t.status}).`, 'warning');
+      }
+      return;
+    }
 
     if (t.status === 'Terlambat' || t.isLate) {
       if (typeof window.showToast === 'function') {
