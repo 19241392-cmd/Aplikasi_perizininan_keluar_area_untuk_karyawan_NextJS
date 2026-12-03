@@ -212,6 +212,13 @@ export async function GET(request) {
         approverName: row.approver_name,
         approverTitle: row.approver_title,
         approverNote: row.approver_note,
+        selectedMethod: (() => {
+          const note = String(row.approver_note || '').toLowerCase();
+          if (note.includes('tunjukkan qr') || note.includes('scan qr') || note.includes('menunjukkan qr') || note.includes('facescan')) {
+            return 'facescan';
+          }
+          return 'app';
+        })(),
         approvedAt: row.approved_at,
         rejectionReason: row.rejection_reason,
         cancellationReason: row.cancellation_reason,
@@ -288,7 +295,8 @@ export async function POST(request) {
   const plannedExit = String(input.plannedExit || '').trim();
   const estimatedReturn = String(input.estimatedReturn || '').trim();
 
-  if (!applicantNip || !applicantName || !destination || !reason || !plannedExit || !estimatedReturn) {
+  const isPulangAwal = type === 'Pulang Mendahului' || type === 'Tidak Kembali (Pulang)';
+  if (!applicantNip || !applicantName || !destination || !reason || !plannedExit || (!isPulangAwal && !estimatedReturn)) {
     return sendResponse(false, null, 'Harap lengkapi semua data wajib pengajuan izin', 400);
   }
 
@@ -372,6 +380,10 @@ export async function POST(request) {
         ?, ?, NOW()
       )
       ON DUPLICATE KEY UPDATE
+        category = VALUES(category),
+        type = VALUES(type),
+        destination = VALUES(destination),
+        reason = VALUES(reason),
         planned_exit = VALUES(planned_exit),
         estimated_return = VALUES(estimated_return),
         status = VALUES(status),
@@ -405,7 +417,7 @@ export async function POST(request) {
         input.transportMode || 'Kendaraan dinas',
         input.vehiclePlate ?? null,
         toMysqlDatetime(plannedExit),
-        toMysqlDatetime(estimatedReturn),
+        estimatedReturn ? toMysqlDatetime(estimatedReturn) : null,
         status,
         isEmergency,
         isGroupDinas,

@@ -45,6 +45,13 @@ function getCurrentApproverActor() {
     : { name: 'Dr. Ahmad Subagja, M.M.', title: 'Manager Produksi Amonia-1A', nip: 'PK-2012-0543' };
 }
 
+function isEmergencyQrScanMethod(t) {
+  if (!t) return false;
+  if (t.selectedMethod === 'facescan') return true;
+  const note = String(t.approverNote || '').toLowerCase();
+  return note.includes('tunjukkan qr') || note.includes('scan qr') || note.includes('menunjukkan qr') || note.includes('facescan');
+}
+
 function isTicketAssignedToCurrentApprover(ticket) {
   if (!ticket) return false;
   const currentActor = getCurrentApproverActor();
@@ -469,7 +476,7 @@ function renderApproverDashboard() {
       lockedEmergencyTickets.forEach(emg => {
         if (renderedFeedCount >= MAX_DASHBOARD_FEED) return;
         renderedFeedCount++;
-        const isFaceScanMethod = (emg.selectedMethod === 'facescan');
+        const isFaceScanMethod = isEmergencyQrScanMethod(emg);
         html += `
           <div class="feed-item" style="border: 1px solid #fecdd3; background: #fff1f2; flex-direction: column; align-items: stretch; gap: 0.65rem; padding: 0.85rem; border-radius: 8px; margin-bottom: 0.65rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
@@ -496,8 +503,14 @@ function renderApproverDashboard() {
               </span>
               <div style="display: flex; gap: 0.35rem; align-items: center;">
                 <button class="btn-card-detail" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px;" onclick="openTicketDetail('${emg.id}', 'detail')" title="Detail Pengajuan" aria-label="Detail Pengajuan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px; flex-shrink: 0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></button>
-                <button class="btn-reject" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; border-radius: 8px;" onclick="openRejectModal('${emg.id}')" title="Tolak" aria-label="Tolak">✕</button>
-                <button class="btn-approve" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; border-radius: 8px;" onclick="openApproveModal('${emg.id}')" title="Setujui" aria-label="Setujui">✓</button>
+                ${isFaceScanMethod ? `
+                  <button type="button" style="height: 32px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.75rem; font-weight: 700; background: #2563eb; color: #ffffff; border: none; border-radius: 8px; cursor: pointer;" onclick="window.openApproverEmergencyQrModal('${emg.id}')" title="Scan QR Karyawan">
+                    Scan QR Karyawan
+                  </button>
+                ` : `
+                  <button class="btn-reject" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; border-radius: 8px;" onclick="openRejectModal('${emg.id}')" title="Tolak" aria-label="Tolak">✕</button>
+                  <button class="btn-approve" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; border-radius: 8px;" onclick="openApproveModal('${emg.id}')" title="Setujui" aria-label="Setujui">✓</button>
+                `}
               </div>
             </div>
           </div>
@@ -994,18 +1007,19 @@ function renderApproverCards(list, containerElement, isTracking = false) {
                       <button class="btn-approve" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #047857; color: #ffffff; border: none;" onclick="approveExtensionRequest('${t.id}')">
                         Setujui
                       </button>
-                    ` : (isEmergDeciding ? `
+                    ` : (isEmergDeciding ? (isEmergencyQrScanMethod(t) ? `
+                        <button type="button" style="grid-column: span 2; width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.4rem; background: #2563eb; color: #ffffff; border: none; cursor: pointer;" onclick="window.openApproverEmergencyQrModal('${t.id}')">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg>
+                          <span>Scan QR Karyawan</span>
+                        </button>
+                      ` : `
                         <button class="btn-reject" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #b91c1c; color: #ffffff; border: none;" onclick="openRejectModal('${t.id}')">
                           Tolak Darurat
                         </button>
                         <button class="btn-approve" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #047857; color: #ffffff; border: none;" onclick="window.emergencyDirectApprove('${t.id}')">
                           Setujui
                         </button>
-                        <button type="button" style="grid-column: span 2; width: 100%; min-height: 36px; justify-content: center; font-size: 0.8rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.4rem; background: #2563eb; color: #ffffff; border: none; cursor: pointer;" onclick="window.openApproverEmergencyQrModal('${t.id}')">
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg>
-                          <span>Scan QR Karyawan</span>
-                        </button>
-                      ` : `
+                      `) : `
                       <button class="btn-reject" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.85rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #b91c1c; color: #ffffff; border: none;" onclick="openRejectModal('${t.id}')">
                         Tolak
                       </button>
@@ -1234,10 +1248,11 @@ function renderApproverTable(list, containerElement, isReadOnlyMonitoring = fals
                   </button>
                 `;
       } else if (isEmergDeciding) {
-        extraAntrianBtns = `
-                  <button type="button" style="height: 32px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.72rem; font-weight: 700; background: #2563eb; color: #ffffff; border: none; border-radius: 8px; cursor: pointer;" onclick="event.stopPropagation(); window.openApproverEmergencyQrModal('${t.id}')" title="Scan QR Permohonan Karyawan">
-                    Scan QR
+        extraAntrianBtns = isEmergencyQrScanMethod(t) ? `
+                  <button type="button" style="height: 32px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.72rem; font-weight: 700; background: #2563eb; color: #ffffff; border: none; border-radius: 8px; cursor: pointer;" onclick="event.stopPropagation(); window.openApproverEmergencyQrModal('${t.id}')" title="Scan QR Permohonan Karyawan">
+                    Scan QR Karyawan
                   </button>
+                ` : `
                   <button type="button" class="btn-reject" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; border-radius: 8px; cursor: pointer;" onclick="event.stopPropagation(); openRejectModal('${t.id}')" title="Tolak" aria-label="Tolak">
                     ✕
                   </button>

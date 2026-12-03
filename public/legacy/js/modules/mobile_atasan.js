@@ -589,20 +589,30 @@
               "${pendingEmergTicket.reason || 'Kondisi darurat mendadak'}"
             </div>
             
-            <div style="display: flex; gap: 8px;">
-              <button type="button" class="mobile-btn-danger" style="flex: 1; min-height: 42px; padding: 8px 10px; font-size: 0.775rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;" onclick="window.mobileOpenAtasanRejectModal('${pendingEmergTicket.id}')">
-                Tolak
-              </button>
-              <button type="button" class="mobile-btn-approve" style="flex: 1; min-height: 42px; padding: 8px 10px; font-size: 0.775rem; font-weight: 800; background: #059669; color: #ffffff; border: 1.5px solid #059669; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;" onclick="window.mobileAtasanApproveEmergency ? window.mobileAtasanApproveEmergency('${pendingEmergTicket.id}') : window.mobileQuickApproveTicket('${pendingEmergTicket.id}')">
-                Setujui
-              </button>
-            </div>
-            <div style="margin-top: 8px;">
-              <button type="button" class="mobile-btn-qr-blue" style="width: 100%; min-height: 40px; padding: 8px 12px; font-size: 0.8rem; font-weight: 800; background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;" onclick="window.mobileOpenAtasanEmergencyQrSheet('${pendingEmergTicket.id}')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg>
-                <span>Scan QR Karyawan</span>
-              </button>
-            </div>
+            ${(() => {
+              const emgNoteLower = String(pendingEmergTicket.approverNote || '').toLowerCase();
+              const isQrMethod = pendingEmergTicket.selectedMethod === 'facescan' || emgNoteLower.includes('tunjukkan qr') || emgNoteLower.includes('scan qr') || emgNoteLower.includes('menunjukkan qr') || emgNoteLower.includes('facescan');
+              if (isQrMethod) {
+                return `
+                  <div style="margin-top: 4px;">
+                    <button type="button" class="mobile-btn-qr-blue" style="width: 100%; min-height: 42px; padding: 8px 12px; font-size: 0.8rem; font-weight: 800; background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;" onclick="window.mobileOpenAtasanEmergencyQrSheet('${pendingEmergTicket.id}')">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg>
+                      <span>Scan QR Karyawan</span>
+                    </button>
+                  </div>
+                `;
+              }
+              return `
+                <div style="display: flex; gap: 8px;">
+                  <button type="button" class="mobile-btn-danger" style="flex: 1; min-height: 42px; padding: 8px 10px; font-size: 0.775rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;" onclick="window.mobileOpenAtasanRejectModal('${pendingEmergTicket.id}')">
+                    Tolak
+                  </button>
+                  <button type="button" class="mobile-btn-approve" style="flex: 1; min-height: 42px; padding: 8px 10px; font-size: 0.775rem; font-weight: 800; background: #059669; color: #ffffff; border: 1.5px solid #059669; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;" onclick="window.mobileAtasanApproveEmergency ? window.mobileAtasanApproveEmergency('${pendingEmergTicket.id}') : window.mobileQuickApproveTicket('${pendingEmergTicket.id}')">
+                    Setujui
+                  </button>
+                </div>
+              `;
+            })()}
             <!-- Tombol Detail Pengajuan di Bawah Tombol Setujui atau Tolak -->
             <div style="margin-top: 8px;">
               <button type="button" class="mobile-btn-secondary" title="Detail Pengajuan" aria-label="Detail Pengajuan" style="width: 100%; min-height: 38px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 8px; cursor: pointer;" onclick="window.mobileOpenAtasanDetailModal('${pendingEmergTicket.id}')">
@@ -1204,12 +1214,18 @@
                 </div>
               </div>
 
-              ${isEmg && !isReassignedAway ? `
-                <button type="button" class="mobile-btn-qr-blue" style="margin-top: 8px; width: 100%; min-height: 40px; padding: 8px 12px; font-size: 0.8rem; font-weight: 800; background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;" onclick="window.mobileOpenAtasanEmergencyQrSheet('${t.id}')">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg>
-                  <span>Scan QR Karyawan</span>
-                </button>
-              ` : ''}
+              ${(() => {
+                if (!isEmg || isReassignedAway) return '';
+                const emgNoteLower = String(t.approverNote || '').toLowerCase();
+                const isQrMethod = t.selectedMethod === 'facescan' || emgNoteLower.includes('tunjukkan qr') || emgNoteLower.includes('scan qr') || emgNoteLower.includes('menunjukkan qr') || emgNoteLower.includes('facescan');
+                if (!isQrMethod) return '';
+                return `
+                  <button type="button" class="mobile-btn-qr-blue" style="margin-top: 8px; width: 100%; min-height: 40px; padding: 8px 12px; font-size: 0.8rem; font-weight: 800; background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;" onclick="window.mobileOpenAtasanEmergencyQrSheet('${t.id}')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg>
+                    <span>Scan QR Karyawan</span>
+                  </button>
+                `;
+              })()}
               <button type="button" class="mobile-btn-primary" style="margin-top: 6px; ${isReassignedAway ? 'background: #475569; border-color: #475569;' : (isEmg ? 'background: #be123c; border-color: #be123c;' : '')}" onclick="window.mobileOpenAtasanDetailModal('${t.id}')">
                 ${isReassignedAway ? 'Pantau Rincian' : 'Tinjau'}
               </button>
@@ -2867,7 +2883,22 @@
                 Tiket pengajuan ini telah dialihkan oleh pemohon ke atasan yang ditunjuk.
               </div>
             </div>
-          ` : `
+          ` : (() => {
+            const emgNoteLower = String(t.approverNote || '').toLowerCase();
+            const isEmgTicket = Boolean(t.isEmergency || (t.id && t.id.includes('-EMG-')) || t.status === 'Menunggu Otorisasi Darurat');
+            const isQrMethod = isEmgTicket && (t.selectedMethod === 'facescan' || emgNoteLower.includes('tunjukkan qr') || emgNoteLower.includes('scan qr') || emgNoteLower.includes('menunjukkan qr') || emgNoteLower.includes('facescan'));
+            if (isQrMethod) {
+              return `
+                <div class="mobile-card" style="margin-bottom: 14px; padding: 14px; border: 1.5px solid #93c5fd; background: #ffffff;">
+                  <div style="font-size: 0.825rem; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Otorisasi Darurat (Scan QR)</div>
+                  <p style="font-size: 0.725rem; color: #64748b; margin: 0 0 10px 0;">Karyawan memilih metode <strong>Tunjukkan QR ke Atasan</strong>. Pindai QR Permohonan di HP Karyawan untuk menyetujui.</p>
+                  <button type="button" class="mobile-btn-qr-blue" style="width: 100%; min-height: 44px; padding: 10px; font-weight: 800; background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; border-radius: 8px;" onclick="window.mobileOpenAtasanEmergencyQrSheet('${t.id}')">
+                    Scan QR Karyawan
+                  </button>
+                </div>
+              `;
+            }
+            return `
             <div class="mobile-card" style="margin-bottom: 14px; padding: 14px; border: 1.5px solid #cbd5e1; background: #ffffff;">
               <div style="font-size: 0.825rem; font-weight: 800; color: #0f172a; margin-bottom: 8px;">Keputusan Atasan</div>
 
@@ -2885,7 +2916,8 @@
                 </button>
               </div>
             </div>
-          `) : (t.status === 'Menunggu Verifikasi Atasan' ? (() => {
+            `;
+          })()) : (t.status === 'Menunggu Verifikasi Atasan' ? (() => {
             const isAssignedToMe = Boolean(t.approverName && approver.name && (t.approverName.toLowerCase().includes(approver.name.toLowerCase()) || approver.name.toLowerCase().includes(t.approverName.toLowerCase())));
             if (!isAssignedToMe) {
               return `

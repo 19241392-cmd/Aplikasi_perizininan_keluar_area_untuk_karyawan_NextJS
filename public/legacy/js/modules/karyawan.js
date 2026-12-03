@@ -1848,6 +1848,9 @@ window.handleCancelFullForm = function() {
  * 2. PENGAJUAN SAYA (FIGMA SCREEN 2)
  */
 function renderPengajuanSayaView() {
+  if (window.editingTicketId || window.editingEmergencyTicketId) {
+    return;
+  }
   const activeTicket = typeof window.getActiveTicket === 'function' ? window.getActiveTicket() : null;
   const karyawanActiveTicketWrapper = document.getElementById('karyawanActiveTicketWrapper');
   const karyawanFullFormContainer = document.getElementById('karyawanFullFormContainer');

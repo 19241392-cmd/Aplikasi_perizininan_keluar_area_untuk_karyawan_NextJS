@@ -1,0 +1,113 @@
+- generic [active] [ref=f4e1]:
+  - generic [ref=f4e2]:
+    - generic [ref=f4e3]:
+      - complementary [ref=f4e4]:
+        - link "Pupuk Kujang Logo PUPUK KUJANG PT Pupuk Kujang" [ref=f4e6] [cursor=pointer]:
+          - /url: "#"
+          - img "Pupuk Kujang Logo" [ref=f4e8]
+          - generic [ref=f4e9]:
+            - generic [ref=f4e10]: PUPUK KUJANG
+            - generic [ref=f4e11]: PT Pupuk Kujang
+        - navigation [ref=f4e12]:
+          - generic [ref=f4e13]: MENU UTAMA
+          - generic "Dashboard" [ref=f4e14] [cursor=pointer]
+          - generic "Pengajuan Saya" [ref=f4e22] [cursor=pointer]
+          - generic "Riwayat Pengajuan" [ref=f4e28] [cursor=pointer]
+        - generic [ref=f4e34]:
+          - generic [ref=f4e35]: TERHUBUNG MELALUI
+          - generic [ref=f4e36]: Portal SAKTI · KUJANG ID
+          - generic [ref=f4e37]:
+            - generic [ref=f4e38]:
+              - img "Avatar" [ref=f4e40]
+              - generic [ref=f4e41]:
+                - generic [ref=f4e42]: Budi Pratama, S.T.
+                - generic [ref=f4e43]: Karyawan — Rekayasa & Pemeliharaan
+            - button "Pengaturan" [ref=f4e44] [cursor=pointer]
+      - generic [ref=f4e48]:
+        - banner [ref=f4e49]:
+          - generic [ref=f4e50]:
+            - button "Toggle Sidebar" [ref=f4e51] [cursor=pointer]
+            - generic [ref=f4e53]:
+              - generic [ref=f4e54]: Karyawan
+              - generic [ref=f4e58]: Dashboard
+          - generic [ref=f4e59]:
+            - generic "Beralih peran untuk menguji alur terintegrasi" [ref=f4e60]:
+              - button "Karyawan" [ref=f4e62] [cursor=pointer]
+              - button "Atasan" [ref=f4e68] [cursor=pointer]
+              - button "Pos Jaga" [ref=f4e75] [cursor=pointer]
+              - button "Admin K3" [ref=f4e80] [cursor=pointer]
+              - button "Reset" [ref=f4e85] [cursor=pointer]
+            - generic [ref=f4e90]: 19 Okt 2026 — 11.00 WIB
+            - button "Notifikasi" [ref=f4e94] [cursor=pointer]
+        - main [ref=f4e98]:
+          - generic [ref=f4e100]:
+            - generic [ref=f4e104]:
+              - heading "Selamat pagi, Budi Pratama, S.T." [level=2] [ref=f4e105]
+              - paragraph [ref=f4e106]: "Karyawan | Departemen Rekayasa & Pemeliharaan | Atasan: Ir. Hendra Gunawan, M.T."
+            - heading "Ringkasan Perizinan" [level=1] [ref=f4e110]
+            - generic [ref=f4e111]:
+              - generic [ref=f4e112]:
+                - generic [ref=f4e113]: Total pengajuan bulan ini
+                - generic [ref=f4e114]: "8"
+                - generic [ref=f4e115]: 1–12 November 2026
+              - generic [ref=f4e116]:
+                - generic [ref=f4e117]: Izin selesai
+                - generic [ref=f4e118]: "6"
+                - generic [ref=f4e119]: 5 tepat waktu, 1 terlambat
+              - generic [ref=f4e120]:
+                - generic [ref=f4e121]: Izin aktif
+                - generic [ref=f4e122]: "1"
+                - generic [ref=f4e123]: Sedang di luar area
+            - generic [ref=f4e124]:
+              - generic [ref=f4e128]:
+                - heading "Pengajuan Izin Terbaru" [level=3] [ref=f4e129]
+                - link "Semua riwayat" [ref=f4e130] [cursor=pointer]:
+                  - /url: "#"
+              - generic [ref=f4e131]:
+                - generic [ref=f4e133]:
+                  - heading "Total Pengajuan Izin" [level=3] [ref=f4e134]
+                  - combobox "Filter Periode" [ref=f4e135] [cursor=pointer]:
+                    - option "Bulan Ini" [selected]
+                    - option "Tahun Ini"
+                    - option "Semua Riwayat"
+                - generic [ref=f4e136]:
+                  - heading "Ketentuan Izin Keluar Area" [level=3] [ref=f4e138]
+                  - list [ref=f4e139]:
+                    - listitem [ref=f4e140]:
+                      - text: •
+                      - strong [ref=f4e141]: "Izin Reguler & Persetujuan:"
+                      - text: Izin Dinas Kantor atau Urusan Pribadi wajib disetujui Atasan. Maksimal 1 tiket izin aktif yang sedang berjalan.
+                    - listitem [ref=f4e142]:
+                      - text: •
+                      - strong [ref=f4e143]: "Izin Darurat (Emergency Pass):"
+                      - text: Dapat diajukan saat kondisi medis/mendesak dan langsung diproses keluar melalui otorisasi sah Atasan.
+                    - listitem [ref=f4e144]:
+                      - text: •
+                      - strong [ref=f4e145]: "Pengajuan Tim / Rombongan:"
+                      - text: Inisiator dapat mendaftarkan anggota tim dinas dalam satu tiket manifes terpadu.
+                    - listitem [ref=f4e146]:
+                      - text: •
+                      - strong [ref=f4e147]: "Verifikasi Gerbang:"
+                      - text: Tunjukkan kode QR dinamis kepada petugas Pos Jaga saat keluar (Scan Out) dan saat kembali (Tap In).
+                    - listitem [ref=f4e148]:
+                      - text: •
+                      - strong [ref=f4e149]: "Perpanjangan Waktu:"
+                      - text: Jika terjadi kendala/keterlambatan di luar, ajukan perpanjangan waktu sebelum batas estimasi kembali terlampaui.
+                    - listitem [ref=f4e150]:
+                      - text: •
+                      - strong [ref=f4e151]: "Konfirmasi Kedatangan:"
+                      - text: Lakukan konfirmasi fisik kepulangan dengan Atasan (termasuk unggah foto bukti kedatangan bila diminta).
+                    - listitem [ref=f4e152]:
+                      - text: •
+                      - strong [ref=f4e153]: "Pembatalan Tiket:"
+                      - text: Pengajuan izin yang belum dilakukan Scan Out dapat dibatalkan sewaktu-waktu oleh pemohon.
+                - generic [ref=f4e154]:
+                  - heading "Kontak Pos Jaga 1" [level=3] [ref=f4e156]
+                  - generic [ref=f4e157]:
+                    - generic [ref=f4e158]: Petugas Pengamanan — 24 jam
+                    - generic [ref=f4e159]: Ekstensi 110 / 0264 316 110
+                    - generic [ref=f4e160]: Hubungi petugas jika terjadi kendala pemindaian QR.
+          - text: • • • • • • • • • • • • • •
+    - option "Aktif (Diberikan Akses)" [selected]
+    - option "Dicabut (Akses Ditangguhkan)"
+  - button "Open Next.js Dev Tools" [ref=f4e166] [cursor=pointer]

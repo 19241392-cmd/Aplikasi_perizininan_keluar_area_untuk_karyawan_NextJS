@@ -4178,6 +4178,17 @@
 
     if (window.currentMobileEmergencyTicketId) {
       window.currentEmergencyTicketId = window.currentMobileEmergencyTicketId;
+      const tickets = window.ticketsList || [];
+      const activeEmgT = tickets.find(x => x.id === window.currentMobileEmergencyTicketId);
+      if (activeEmgT && activeEmgT.status === 'Menunggu Otorisasi Darurat' && activeEmgT.selectedMethod !== tab) {
+        activeEmgT.selectedMethod = tab;
+        activeEmgT.approverNote = tab === 'facescan'
+          ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon menunjukkan QR Darurat kepada Atasan (${activeEmgT.approverName || 'Atasan'}) untuk dipindai.`
+          : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${activeEmgT.approverName || 'Atasan'}) di App.`;
+        if (typeof window.saveTickets === 'function') window.saveTickets(tickets);
+        if (typeof window.renderMobileApprover === 'function') window.renderMobileApprover();
+        if (typeof window.renderApproverView === 'function') window.renderApproverView();
+      }
     }
     if (tab === 'facescan') {
       const stopBtn = document.getElementById('mBtnStopEmgCam');

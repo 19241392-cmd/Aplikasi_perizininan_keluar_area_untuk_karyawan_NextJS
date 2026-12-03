@@ -2758,7 +2758,11 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
   }
 
   if (btnDetailRejectTicket && btnDetailApproveTicket) {
-    const isEmergFaceScan = false;
+    const emgNoteLower = String(ticket.approverNote || '').toLowerCase();
+    const isEmergQrMethod = Boolean(ticket.isEmergency || (ticket.id && ticket.id.includes('-EMG-'))) &&
+      (ticket.status === 'Menunggu Otorisasi Darurat' || ticket.emergencyLocked) &&
+      (ticket.selectedMethod === 'facescan' || emgNoteLower.includes('tunjukkan qr') || emgNoteLower.includes('scan qr') || emgNoteLower.includes('menunjukkan qr'));
+    const isEmergFaceScan = isEmergQrMethod;
     const isPendingExtDecision = Boolean(
       ticket.pendingExtension &&
       ticket.pendingExtension.status === 'Menunggu Persetujuan' &&
@@ -4016,12 +4020,23 @@ document.addEventListener('DOMContentLoaded', () => {
             ticket.suratPerintah = null;
           }
 
+          const oldApproverNip = ticket.approverNip || null;
+          const allUsersEdit = (typeof window.loadUsers === 'function' ? window.loadUsers() : window.MOCK_USERS) || [];
           const ACTORS = window.ACTORS || {};
+          const matchedUser = allUsersEdit.find(u =>
+            u && u.name && newApprover &&
+            (u.name.toLowerCase().trim() === newApprover.toLowerCase().trim() ||
+             u.name.toLowerCase().includes(newApprover.toLowerCase().trim()) ||
+             newApprover.toLowerCase().includes(u.name.toLowerCase().trim()))
+          );
           const isDewi = Boolean(newApprover && newApprover.toLowerCase().includes('dewi'));
-          const targetApproverActor = isDewi
-            ? (ACTORS.approver2 || { name: 'Dewi Sartika, S.T., M.M.', title: 'Supervisor Operasional Lapangan (Plt. Manager)' })
-            : (ACTORS.approver || { name: 'Ir. Hendra Gunawan, M.T.', title: 'Manager Rekayasa & Pemeliharaan' });
-          ticket.approverTitle = targetApproverActor.title;
+          const fallbackActor = isDewi
+            ? (ACTORS.approver2 || { name: 'Dewi Sartika, S.T., M.M.', nip: 'PK-2012-0845', title: 'Supervisor Operasional Lapangan (Plt. Manager)' })
+            : (ACTORS.approver || { name: 'Ir. Hendra Gunawan, M.T.', nip: 'PK-2010-0012', title: 'Manager Rekayasa & Pemeliharaan' });
+          const resolvedNip = (matchedUser && matchedUser.nip) || fallbackActor.nip;
+          const resolvedTitle = (matchedUser && (matchedUser.title || matchedUser.position || matchedUser.roleTitle)) || fallbackActor.title;
+          ticket.approverNip = resolvedNip;
+          ticket.approverTitle = resolvedTitle;
 
           const now = new Date();
           const pad = (n) => String(n).padStart(2, '0');
@@ -4031,7 +4046,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
           if (isApproverChanged) {
             ticket.reassignedFrom = oldApprover;
+            ticket.reassignedFromNip = oldApproverNip;
             ticket.reassignedTo = newApprover;
+            ticket.reassignedToNip = resolvedNip;
             ticket.reassignedAt = nowFormatted;
             ticket.reassignedBy = `${getActiveEmployeeActorInfo().name} (Karyawan)`;
 
@@ -4581,16 +4598,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const ticket = ticketsList.find(t => t.id === window.editingEmergencyTicketId);
         if (ticket) {
           const oldApprover = ticket.approverName;
+          const oldApproverNip = ticket.approverNip || null;
           const newApprover = approverVal;
           const isApproverChanged = Boolean(oldApprover && newApprover && oldApprover !== newApprover);
 
           ticket.approverName = newApprover;
+          const allUsersEmgEdit = (typeof window.loadUsers === 'function' ? window.loadUsers() : window.MOCK_USERS) || [];
           const ACTORS = window.ACTORS || {};
+          const matchedEmgUser = allUsersEmgEdit.find(u =>
+            u && u.name && newApprover &&
+            (u.name.toLowerCase().trim() === newApprover.toLowerCase().trim() ||
+             u.name.toLowerCase().includes(newApprover.toLowerCase().trim()) ||
+             newApprover.toLowerCase().includes(u.name.toLowerCase().trim()))
+          );
           const isDewi = Boolean(newApprover && newApprover.toLowerCase().includes('dewi'));
-          const targetApproverActor = isDewi
-            ? (ACTORS.approver2 || { name: 'Dewi Sartika, S.T., M.M.', title: 'Supervisor Operasional Lapangan (Plt. Manager)' })
-            : (ACTORS.approver || { name: 'Ir. Hendra Gunawan, M.T.', title: 'Manager Rekayasa & Pemeliharaan' });
-          ticket.approverTitle = targetApproverActor.title;
+          const fallbackEmgActor = isDewi
+            ? (ACTORS.approver2 || { name: 'Dewi Sartika, S.T., M.M.', nip: 'PK-2012-0845', title: 'Supervisor Operasional Lapangan (Plt. Manager)' })
+            : (ACTORS.approver || { name: 'Ir. Hendra Gunawan, M.T.', nip: 'PK-2010-0012', title: 'Manager Rekayasa & Pemeliharaan' });
+          const resolvedEmgNip = (matchedEmgUser && matchedEmgUser.nip) || fallbackEmgActor.nip;
+          const resolvedEmgTitle = (matchedEmgUser && (matchedEmgUser.title || matchedEmgUser.position || matchedEmgUser.roleTitle)) || fallbackEmgActor.title;
+          ticket.approverNip = resolvedEmgNip;
+          ticket.approverTitle = resolvedEmgTitle;
 
           ticket.category = categoryVal;
           ticket.type = typeVal;
@@ -4611,7 +4639,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
           if (isApproverChanged) {
             ticket.reassignedFrom = oldApprover;
+            ticket.reassignedFromNip = oldApproverNip;
             ticket.reassignedTo = newApprover;
+            ticket.reassignedToNip = resolvedEmgNip;
             ticket.reassignedAt = nowFormatted;
             ticket.reassignedBy = `${getActiveEmployeeActorInfo().name} (Karyawan)`;
 
@@ -4653,6 +4683,10 @@ document.addEventListener('DOMContentLoaded', () => {
           modalEmergency.classList.remove('open');
           const editedEmergId = window.editingEmergencyTicketId;
           window.editingEmergencyTicketId = null;
+          const fullFormEl = document.getElementById('karyawanFullFormContainer');
+          const activeWrapEl = document.getElementById('karyawanActiveTicketWrapper');
+          if (fullFormEl) fullFormEl.style.display = 'none';
+          if (activeWrapEl) activeWrapEl.style.display = 'block';
           const bRegEmerg = document.getElementById('btnFullTypeRegular');
           const bEmgEmerg = document.getElementById('btnFullTypeEmergency');
           if (bRegEmerg) { bRegEmerg.style.opacity = ''; bRegEmerg.style.cursor = ''; bRegEmerg.removeAttribute('title'); }
@@ -4734,7 +4768,9 @@ document.addEventListener('DOMContentLoaded', () => {
         createdAt: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
         approverName: chosenEmergApprover,
         approverNip: emergApproverNip,
-        approverNote: `[Izin Darurat - QR Terkunci]: Menunggu otorisasi Atasan (${chosenEmergApprover}) melalui 3 metode: (1) Persetujuan di App, (2) Kode Sandi, atau (3) Scan Wajah.`,
+        approverNote: selectedMethod === 'facescan'
+          ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon menunjukkan QR Darurat kepada Atasan (${chosenEmergApprover}) untuk dipindai.`
+          : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${chosenEmergApprover}) di App.`,
         reassignedFrom: isEmergReassigned ? emergDirectSup : null,
         reassignedFromNip: isEmergReassigned ? emergDirectSupNip : null,
         reassignedTo: isEmergReassigned ? chosenEmergApprover : null,
@@ -4849,6 +4885,10 @@ document.addEventListener('DOMContentLoaded', () => {
       window.saveTickets(ticketsList);
 
       modalEmergency.classList.remove('open');
+      const fullFormCreateEl = document.getElementById('karyawanFullFormContainer');
+      const activeWrapCreateEl = document.getElementById('karyawanActiveTicketWrapper');
+      if (fullFormCreateEl) fullFormCreateEl.style.display = 'none';
+      if (activeWrapCreateEl) activeWrapCreateEl.style.display = 'block';
 
       // Pindahkan tampilan langsung ke subhalaman 'Pengajuan Saya' agar kartu aktif langsung terlihat
       if (typeof window.setKaryawanNav === 'function') {
