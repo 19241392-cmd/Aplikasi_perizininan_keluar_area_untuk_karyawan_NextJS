@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEGACY_BODY_HTML } from '@/lib/legacyBodyHtml';
+import KujangAuthOverlay from '@/components/auth/KujangAuthOverlay';
+import ToastContainer from '@/components/ui/ToastContainer';
 
 const LEGACY_SCRIPTS = [
   '/qrcode.min.js',
@@ -50,9 +52,38 @@ function loadScriptSequential(src) {
 }
 
 export default function LegacyAppShell() {
+  const [authVisible, setAuthVisible] = useState(false);
+  const pendingAccountRef = useRef(null);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (window.__kujangLegacyBootPromise) return;
+
+    window.__kujangSetAuthVisible = (nextVisible) => {
+      setAuthVisible(Boolean(nextVisible));
+    };
+
+    const syncInitialAuth = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlRole = params.get('role');
+        const hasSession = Boolean(sessionStorage.getItem('kujang_current_user'));
+        if (!urlRole && !hasSession) {
+          setAuthVisible(true);
+        }
+      } catch {
+        setAuthVisible(true);
+      }
+    };
+    const microTimer = setTimeout(syncInitialAuth, 0);
+
+    if (window.__kujangLegacyBootPromise) {
+      return () => {
+        clearTimeout(microTimer);
+        if (window.__kujangSetAuthVisible) {
+          delete window.__kujangSetAuthVisible;
+        }
+      };
+    }
 
     window.__kujangLegacyBootPromise = (async () => {
       try {
@@ -63,17 +94,47 @@ export default function LegacyAppShell() {
           window.__kujangDomLoadedDispatched = true;
           document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true, cancelable: true }));
         }
+        if (pendingAccountRef.current && typeof window.completeKujangLogin === 'function') {
+          const acc = pendingAccountRef.current;
+          pendingAccountRef.current = null;
+          window.completeKujangLogin(acc);
+        }
       } catch (err) {
         console.error('[LegacyAppShell] Gagal memuat script:', err);
       }
     })();
+
+    return () => {
+      clearTimeout(microTimer);
+      if (window.__kujangSetAuthVisible) {
+        delete window.__kujangSetAuthVisible;
+      }
+    };
+  }, []);
+
+  const handleReactLoginSuccess = useCallback((account) => {
+    if (!account) return;
+    try {
+      sessionStorage.setItem('kujang_current_user', JSON.stringify(account));
+    } catch {}
+    setAuthVisible(false);
+
+    if (typeof window.completeKujangLogin === 'function') {
+      window.completeKujangLogin(account);
+    } else {
+      pendingAccountRef.current = account;
+    }
   }, []);
 
   return (
-    <div
-      id="kujangLegacyRoot"
-      suppressHydrationWarning
-      dangerouslySetInnerHTML={{ __html: LEGACY_BODY_HTML }}
-    />
+    <>
+      <KujangAuthOverlay visible={authVisible} onLoginSuccess={handleReactLoginSuccess} />
+      <div
+        id="kujangLegacyRoot"
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: LEGACY_BODY_HTML }}
+      />
+      <ToastContainer />
+    </>
   );
 }

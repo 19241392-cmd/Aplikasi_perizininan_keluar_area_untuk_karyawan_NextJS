@@ -3976,3 +3976,64 @@ body.theme-dark .mobile-bottom-sheet [style*="color:#64748b"],
 #modalDeleteConfirm {
   z-index: 10070 !important;
 }
+
+/* ===================================================================
+   SHADCN/UI MOBILE COMPONENT OVERRIDES (TAHAP 4)
+   =================================================================== */
+
+.mobile-top-header,
+.mobile-bottom-nav {
+  backdrop-filter: none !important;
+  border-color: var(--border, #e2e8f0) !important;
+}
+
+body.theme-dark .mobile-top-header,
+body.theme-dark .mobile-bottom-nav {
+  border-color: #1e293b !important;
+}
+
+.mobile-card {
+  border-radius: 12px !important;
+  border: 1px solid var(--border, #e2e8f0) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.theme-dark .mobile-card {
+  background: #0f172a !important;
+  border-color: #1e293b !important;
+}
+
+.mobile-bottom-sheet {
+  border-top-left-radius: 18px !important;
+  border-top-right-radius: 18px !important;
+  border-top: 1px solid var(--border, #e2e8f0) !important;
+}
+
+body.theme-dark .mobile-bottom-sheet {
+  background: #0f172a !important;
+  border-top-color: #1e293b !important;
+}
+
+.mobile-input,
+.mobile-select,
+.mobile-textarea {
+  border-radius: 8px !important;
+  border: 1px solid var(--input, #cbd5e1) !important;
+  font-size: 0.85rem !important;
+}
+
+.mobile-input:focus,
+.mobile-select:focus,
+.mobile-textarea:focus {
+  outline: none !important;
+  border-color: var(--ring, #059669) !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16) !important;
+}
+
+.mobile-btn-primary,
+.mobile-btn-secondary,
+.mobile-btn-danger,
+.mobile-btn-approve {
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+}

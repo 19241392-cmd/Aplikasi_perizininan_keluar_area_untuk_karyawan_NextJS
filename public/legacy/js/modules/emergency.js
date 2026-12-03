@@ -61,9 +61,9 @@ function openEmergencyUnlockModal(ticketId, defaultMethod = null) {
   const emgUnlockMethodTitle = document.getElementById('emgUnlockMethodTitle');
   if (emgUnlockMethodTitle) {
     if (targetMethod === 'facescan') {
-      emgUnlockMethodTitle.innerHTML = '🤳 2. Scan Wajah Atasan di Tempat';
+      emgUnlockMethodTitle.innerHTML = '2. Verifikasi Wajah Atasan di Lokasi';
     } else {
-      emgUnlockMethodTitle.innerHTML = '📱 1. Persetujuan Langsung Atasan di App';
+      emgUnlockMethodTitle.innerHTML = '1. Persetujuan Langsung via Aplikasi';
     }
   }
 
@@ -664,7 +664,7 @@ function startAutoFaceScanLoop(refDescriptor, approverName) {
         faceScanTimeout = setTimeout(() => {
           if (!isFaceScanningActive) return;
           if (progressBar) progressBar.style.width = '100%';
-          if (statusText) statusText.innerHTML = `<span style="color:#059669; font-weight:800;">✓ Biometrik & Liveness ${approverName} Terverifikasi (${matchPct}%)</span>`;
+          if (statusText) statusText.innerHTML = `<span style="color:#059669; font-weight:800;">Biometrik & Liveness ${approverName} Terverifikasi (${matchPct}%)</span>`;
           faceScanTimeout = setTimeout(() => {
             completeEmergencyFaceScan(snapshotDataUrl, matchPct, distance);
           }, 450);
@@ -915,7 +915,7 @@ function triggerEmergencyFaceScan() {
 
     faceScanTimeout = setTimeout(() => {
       if (progressBar) progressBar.style.width = '100%';
-      if (statusText) statusText.innerHTML = '<span style="color:#059669; font-weight:800;">✓ Wajah Atasan Terdeteksi & Terverifikasi</span>';
+      if (statusText) statusText.innerHTML = '<span style="color:#059669; font-weight:800;">Wajah Atasan Terdeteksi & Terverifikasi</span>';
 
       setTimeout(() => {
         completeEmergencyFaceScan(snapshotDataUrl);
@@ -988,7 +988,7 @@ function stopEmergencyFaceScanner() {
   const btnTrigger = getEmgFaceEl('btnTriggerFaceScan');
   if (btnTrigger) {
     btnTrigger.disabled = false;
-    btnTrigger.innerHTML = '📸 Pindai Wajah Atasan Sekarang';
+    btnTrigger.innerHTML = 'Mulai Pindai Wajah Atasan';
   }
 }
 

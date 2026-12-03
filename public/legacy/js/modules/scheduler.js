@@ -381,7 +381,7 @@ function _executeCheckOverdueAndExpiredTickets(silent = true) {
                   recipientName: ticket.approverName || 'Ir. Hendra Gunawan, M.T.',
                   actorSource: 'system',
                   type: 'bawahan_terlambat',
-                  title: '⚠️ Bawahan Terlambat Kembali',
+                  title: 'Bawahan Terlambat Kembali',
                   message: `Bawahan Anda, ${ticket.applicantName} (${ticket.applicantNip}), belum kembali ke area pabrik melewati batas waktu untuk tiket #${ticket.id}.`,
                   ticketId: ticket.id,
                   priority: 'high',
@@ -393,7 +393,7 @@ function _executeCheckOverdueAndExpiredTickets(silent = true) {
                   recipientRole: 'security',
                   actorSource: 'system',
                   type: 'security_terlambat',
-                  title: '⚠️ Karyawan Terlambat Kembali',
+                  title: 'Karyawan Terlambat Kembali',
                   message: `${ticket.applicantName} (${ticket.applicantNip} • ${ticket.department || 'Pabrik'}) belum kembali melewati batas waktu untuk tiket #${ticket.id}.`,
                   ticketId: ticket.id,
                   priority: 'high',
@@ -436,7 +436,7 @@ function _executeCheckOverdueAndExpiredTickets(silent = true) {
     }
 
     if (!silent && typeof window.showToast === 'function') {
-      if (newlyOverdue > 0) window.showToast(`⚠️ Perhatian: ${newlyOverdue} izin keluar melewati batas kembali (TERLAMBAT)!`, 'danger');
+      if (newlyOverdue > 0) window.showToast(`Perhatian: ${newlyOverdue} izin keluar melewati batas kembali (TERLAMBAT)!`, 'danger');
       if (newlyExpired > 0) window.showToast(`Informasi: ${newlyExpired} tiket otomatis KEDALUWARSA.`, 'info');
     }
 

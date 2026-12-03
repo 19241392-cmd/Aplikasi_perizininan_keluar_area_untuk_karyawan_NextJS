@@ -299,7 +299,7 @@ window.renderSelectedGroupMembers = function() {
 
   const html = window._selectedGroupMembers.map(m => `
     <span style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; padding: 4px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 700;">
-      <span>👤 ${m.name}</span>
+      <span>${m.name}</span>
       <span style="font-size: 0.68rem; color: #3b82f6; font-weight: 600;">(${(m.supervisor || '').split(',')[0]})</span>
       <button type="button" onclick="window.removeGroupMemberByNip('${m.nip}', event)" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 11px; padding: 0 2px; line-height: 1; font-weight: 800;" title="Hapus ${m.name}">✕</button>
     </span>
@@ -345,9 +345,9 @@ window.handleSuratPerintahUpload = function(inputEl) {
     if (preview) preview.style.display = 'flex';
     if (nameEl) nameEl.textContent = file.name;
     if (sizeEl) sizeEl.textContent = `${Math.round(file.size / 1024)} KB • Berkas Terlampir`;
-    if (iconEl) iconEl.textContent = file.type.includes('image') ? '🖼️' : '📄';
+    if (iconEl) iconEl.textContent = '';
 
-    if (typeof window.showToast === 'function') window.showToast('✅ Berkas Surat Perintah berhasil dilampirkan.', 'success');
+    if (typeof window.showToast === 'function') window.showToast('Berkas Surat Perintah berhasil dilampirkan.', 'success');
   };
   reader.readAsDataURL(file);
 };
@@ -407,7 +407,7 @@ window.openSimulasiTapInModal = function(ticketId) {
           </div>
         </div>
         <button type="button" class="btn-figma-primary" onclick="window.executeTapInGate('${t.id}', '${m.nip}', '${m.name.replace(/'/g, "\\'")}')" style="padding: 0.45rem 0.95rem; font-size: 0.775rem; font-weight: 700; background: #2563eb; border-color: #2563eb; color: #ffffff; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-          <span>📶 Tap Kartu</span>
+          <span>Tap Kartu</span>
         </button>
       </div>
     `).join('');
@@ -485,7 +485,7 @@ window.executeTapInGate = function(ticketId, memberNip, memberName) {
 
   window.closeSimulasiTapInModal();
   if (typeof window.showToast === 'function') {
-    window.showToast(`✅ Akses Diterima! Kartu ${memberName} terverifikasi. Jam kepulangan terkunci.`, 'success');
+    window.showToast(`Akses Diterima! Kartu ${memberName} terverifikasi. Jam kepulangan terkunci.`, 'success');
   }
 
   // Render ulang views
@@ -640,7 +640,7 @@ window.viewSuratPerintahDetail = function(ticketIdParam) {
   const isImage = (doc.type && doc.type.includes('image')) || (doc.name && /\.(png|jpe?g|webp)$/i.test(doc.name));
   
   if (metaEl) metaEl.textContent = `Ukuran: ${sizeKb} KB • Format: ${isImage ? 'Gambar Berkas Asli (PNG/JPG)' : 'Dokumen PDF Resmi'}`;
-  if (iconEl) iconEl.textContent = isImage ? '🖼️' : '📄';
+  if (iconEl) iconEl.textContent = '';
   if (btnZoom) btnZoom.style.display = 'inline-flex';
 
   if (bodyEl) {
@@ -723,14 +723,14 @@ window.viewSuratPerintahDetail = function(ticketIdParam) {
                   <td style="padding: 6px 10px; font-weight: 700;">1</td>
                   <td style="padding: 6px 10px; font-weight: 700; color: #0f172a;">${applicantName}</td>
                   <td style="padding: 6px 10px; font-family: monospace;">${applicantNip}</td>
-                  <td style="padding: 6px 10px;"><span style="background: #d1fae5; color: #065f46; font-weight: 700; padding: 1px 6px; border-radius: 4px; font-size: 0.7rem;">👑 Inisiator / PJ</span></td>
+                  <td style="padding: 6px 10px;"><span style="background: #d1fae5; color: #065f46; font-weight: 700; padding: 1px 6px; border-radius: 4px; font-size: 0.7rem;">Inisiator / PJ</span></td>
                 </tr>
                 ${membersList.map((m, idx) => `
                   <tr style="border-bottom: 1px solid #e2e8f0; background: #ffffff;">
                     <td style="padding: 6px 10px; font-weight: 600;">${idx + 2}</td>
                     <td style="padding: 6px 10px; font-weight: 600; color: #1e293b;">${m.name}</td>
                     <td style="padding: 6px 10px; font-family: monospace;">${m.nip || '-'}</td>
-                    <td style="padding: 6px 10px;"><span style="background: #e0f2fe; color: #0369a1; font-weight: 600; padding: 1px 6px; border-radius: 4px; font-size: 0.7rem;">👤 Anggota</span></td>
+                    <td style="padding: 6px 10px;"><span style="background: #e0f2fe; color: #0369a1; font-weight: 600; padding: 1px 6px; border-radius: 4px; font-size: 0.7rem;">Anggota</span></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -759,7 +759,7 @@ window.viewSuratPerintahDetail = function(ticketIdParam) {
             <div>
               <div style="font-size: 0.68rem; color: #64748b; font-family: monospace;">KODE TIKET: #${t ? t.id : 'TK-20261110-888'}</div>
               <div style="margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: #ecfdf5; border: 1px solid #86efac; border-radius: 4px; font-size: 0.68rem; color: #166534; font-weight: 700;">
-                ✓ Terverifikasi Digital di Sistem Kujang Gate
+                Terverifikasi Digital di Sistem Gerbang Kujang
               </div>
             </div>
             <div style="text-align: right; min-width: 200px;">
@@ -1047,7 +1047,7 @@ function updateKaryawanMetrics() {
   if (statEmpActiveSub) {
     if (activeCount > 0) {
       if (activeTicket.status === 'Terlambat') {
-        statEmpActiveSub.innerHTML = '<span style="color:#b91c1c; font-weight:800;">⚠️ Terlambat Kembali</span>';
+        statEmpActiveSub.innerHTML = '<span style="color:#b91c1c; font-weight:800;">Terlambat Kembali</span>';
       } else {
         statEmpActiveSub.textContent = activeTicket.status === 'Sedang di Luar' ? 'Sedang di luar area' : activeTicket.status;
       }
@@ -1278,7 +1278,7 @@ function buildActivePermitTimeline(activeTicket) {
     } else if (isOutside) {
       steps.push({
         title: status === 'Terlambat' ? 'Tap In Terlambat (Segera ke Pos Gerbang)' : 'Tap In Kartu di Pos Gerbang',
-        time: status === 'Terlambat' ? '⚠️ Melewati batas estimasi' : 'Batas kembali ' + returnTimeStr,
+        time: status === 'Terlambat' ? 'Melewati batas estimasi' : 'Batas kembali ' + returnTimeStr,
         desc: status === 'Terlambat' ? 'Segera lakukan Tap In Kartu Akses di Pos Gerbang!' : 'Belum kembali ke area',
         state: status === 'Terlambat' ? 'active_overdue' : 'active_outside'
       });
@@ -1490,15 +1490,15 @@ function renderKaryawanDashboard() {
                 </button>
                 ${isGroupDinasActive ? `
                   <button class="btn-figma-secondary" style="flex: 1; background:#2563eb; color:#ffffff; border-color:#2563eb; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 8px 12px; font-size: 0.825rem;" onclick="window.openSimulasiTapInModal('${activeTicket.id}')" title="Tempelkan kartu akses gerbang masuk untuk mengunci waktu kepulangan">
-                    <span>💳 Simulasi Tap In Gerbang</span>
+                    <span>Tap In Gerbang</span>
                   </button>
                 ` : `
                   <button class="btn-figma-secondary" style="flex: 1; background:#059669; color:#ffffff; border-color:#059669; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 12px; font-size: 0.825rem;" onclick="executeScanIn('${activeTicket.id}')" title="Tap in kartu akses gerbang masuk">
-                    <span>✓ Tap In Kartu Akses (Masuk)</span>
+                    <span>Tap In Kartu Akses</span>
                   </button>
                 `}
                 <button type="button" class="btn-figma-danger btn-cancel-pending-ext" style="flex: 1; min-height: 40px; padding: 8px 12px; font-size: 0.825rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" onclick="if(typeof window.openCancelPendingExtensionModal==='function'){window.openCancelPendingExtensionModal('${activeTicket.id}');}else if(typeof window.executeCancelPendingExtension==='function'){window.executeCancelPendingExtension('${activeTicket.id}');}" title="Batalkan pengajuan perpanjangan waktu">
-                  <span>✕ Batalkan Perpanjangan</span>
+                  <span>Batalkan Perpanjangan</span>
                 </button>
               </div>
             ` : (hasUsedExtension ? `
@@ -1507,11 +1507,11 @@ function renderKaryawanDashboard() {
               </button>
               ${isGroupDinasActive ? `
                 <button class="btn-figma-secondary" style="background:#2563eb; color:#ffffff; border-color:#2563eb; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" onclick="window.openSimulasiTapInModal('${activeTicket.id}')" title="Tempelkan kartu akses gerbang masuk untuk mengunci waktu kepulangan">
-                  <span>💳 Simulasi Tap In Gerbang</span>
+                  <span>Tap In Gerbang</span>
                 </button>
               ` : `
                 <button class="btn-figma-secondary" style="background:#059669; color:#ffffff; border-color:#059669; font-weight: 700;" onclick="executeScanIn('${activeTicket.id}')" title="Tap in kartu akses gerbang masuk">
-                  <span>✓ Tap In Kartu Akses (Masuk)</span>
+                  <span>Tap In Kartu Akses</span>
                 </button>
               `}
             ` : `
@@ -1520,29 +1520,29 @@ function renderKaryawanDashboard() {
               </button>
               ${isGroupDinasActive ? `
                 <button class="btn-figma-secondary" style="background:#2563eb; color:#ffffff; border-color:#2563eb; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" onclick="window.openSimulasiTapInModal('${activeTicket.id}')" title="Tempelkan kartu akses gerbang masuk untuk mengunci waktu kepulangan">
-                  <span>💳 Simulasi Tap In Gerbang</span>
+                  <span>Tap In Gerbang</span>
                 </button>
               ` : `
                 <button class="btn-figma-secondary" style="background:#059669; color:#ffffff; border-color:#059669; font-weight: 700;" onclick="executeScanIn('${activeTicket.id}')" title="Tap in kartu akses gerbang masuk">
-                  <span>✓ Tap In Kartu Akses (Masuk)</span>
+                  <span>Tap In Kartu Akses</span>
                 </button>
               `}
             `)
           ) : `
             ${isGroupDinasActive ? `
               <button class="btn-figma-secondary" style="background:#2563eb; color:#ffffff; border-color:#2563eb; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" onclick="window.openSimulasiTapInModal('${activeTicket.id}')" title="Tempelkan kartu akses gerbang masuk untuk mengunci waktu kepulangan">
-                <span>💳 Simulasi Tap In Gerbang</span>
+                <span>Tap In Gerbang</span>
               </button>
             ` : `
               <button class="btn-figma-secondary" style="background:#059669; color:#ffffff; border-color:#059669; font-weight: 700;" onclick="executeScanIn('${activeTicket.id}')" title="Tap in kartu akses gerbang masuk">
-                <span>✓ Tap In Kartu Akses (Masuk)</span>
+                <span>Tap In Kartu Akses</span>
               </button>
             `}
           `}
         `;
       } else if (isEmergLocked) {
         const methodToOpen = (activeTicket.selectedMethod === 'app') ? 'app' : 'facescan';
-        const btnLabel = (activeTicket.selectedMethod === 'app') ? '🔐 Buka Otorisasi Darurat' : '🤳 Scan Wajah Atasan';
+        const btnLabel = (activeTicket.selectedMethod === 'app') ? 'Otorisasi Izin Darurat' : 'Verifikasi Wajah Atasan';
         actionButtonsHtml = `
           ${!isMemberOnly ? `
             <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">
@@ -1594,8 +1594,8 @@ function renderKaryawanDashboard() {
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.9rem;">
           <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
             <span style="font-size: 1.08rem; font-weight: 800; font-family: var(--font-mono); color: var(--text-primary); letter-spacing: -0.02em;">${activeTicket.id}</span>
-            ${isEmergency ? `<span style="font-size: 0.75rem; color: #be123c; font-weight: 700;">• 🚨 Izin Darurat</span>` : ''}
-            ${activeTicket.isGroupDinas ? `<span style="font-size: 0.75rem; color: #2563eb; font-weight: 700;">• 👥 Tim (${activeMembers.length + (activeTicket.initiatorCancelled ? 0 : 1)})</span>` : ''}
+            ${isEmergency ? `<span style="font-size: 0.75rem; color: #be123c; font-weight: 700;">• Izin Darurat</span>` : ''}
+            ${activeTicket.isGroupDinas ? `<span style="font-size: 0.75rem; color: #2563eb; font-weight: 700;">• Tim (${activeMembers.length + (activeTicket.initiatorCancelled ? 0 : 1)})</span>` : ''}
           </div>
           <div style="display: inline-flex; align-items: center; flex-shrink: 0;">
             ${getCleanEmpStatus(activeTicket.status, activeTicket)}
@@ -1710,8 +1710,8 @@ function renderKaryawanDashboard() {
               <div style="font-size: 0.875rem; font-weight: 800; font-family: var(--font-mono); color: var(--text-primary, #0f172a); letter-spacing: -0.2px; white-space: nowrap;">${t.id}</div>
               ${(isEmergency || isGroupDinas) ? `
                 <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; margin-top: 3px;">
-                  ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
-                  ${isGroupDinas ? `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;">👥 Tim (${groupCount})</span>` : ''}
+                  ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
+                  ${isGroupDinas ? `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;">Tim (${groupCount})</span>` : ''}
                 </div>
               ` : ''}
               <div style="font-size: 0.75rem; color: var(--text-secondary, #64748b); margin-top: 3px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${dayMonth} — ${t.category}</div>
@@ -1949,15 +1949,15 @@ function renderPengajuanSayaView() {
               </button>
               ${isGroupDinasActive ? `
                 <button class="btn-figma-secondary" style="flex: 1; background:#2563eb; color:#ffffff; border-color:#2563eb; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 8px 12px; font-size: 0.825rem;" onclick="window.openSimulasiTapInModal('${activeTicket.id}')" title="Tempelkan kartu akses gerbang masuk untuk mengunci waktu kepulangan">
-                  <span>💳 Simulasi Tap In Gerbang</span>
+                  <span>Tap In Gerbang</span>
                 </button>
               ` : `
                 <button class="btn-figma-secondary" style="flex: 1; background:#059669; color:#ffffff; border-color:#059669; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 12px; font-size: 0.825rem;" onclick="executeScanIn('${activeTicket.id}')" title="Tap in kartu akses gerbang masuk">
-                  <span>✓ Tap In Kartu Akses (Masuk)</span>
+                  <span>Tap In Kartu Akses</span>
                 </button>
               `}
               <button type="button" class="btn-figma-danger btn-cancel-pending-ext" style="flex: 1; min-height: 40px; padding: 8px 12px; font-size: 0.825rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" onclick="if(typeof window.openCancelPendingExtensionModal==='function'){window.openCancelPendingExtensionModal('${activeTicket.id}');}else if(typeof window.executeCancelPendingExtension==='function'){window.executeCancelPendingExtension('${activeTicket.id}');}" title="Batalkan pengajuan perpanjangan waktu">
-                <span>✕ Batalkan Perpanjangan</span>
+                <span>Batalkan Perpanjangan</span>
               </button>
             </div>
           ` : (hasUsedExtension ? `
@@ -1966,11 +1966,11 @@ function renderPengajuanSayaView() {
             </button>
             ${isGroupDinasActive ? `
               <button class="btn-figma-secondary" style="background:#2563eb; color:#ffffff; border-color:#2563eb; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" onclick="window.openSimulasiTapInModal('${activeTicket.id}')" title="Tempelkan kartu akses gerbang masuk untuk mengunci waktu kepulangan">
-                <span>💳 Simulasi Tap In Gerbang</span>
+                <span>Tap In Gerbang</span>
               </button>
             ` : `
               <button class="btn-figma-secondary" style="background:#059669; color:#ffffff; border-color:#059669; font-weight: 700;" onclick="executeScanIn('${activeTicket.id}')" title="Tap in kartu akses gerbang masuk">
-                <span>✓ Tap In Kartu Akses (Masuk)</span>
+                <span>Tap In Kartu Akses</span>
               </button>
             `}
           ` : `
@@ -1979,29 +1979,29 @@ function renderPengajuanSayaView() {
             </button>
             ${isGroupDinasActive ? `
               <button class="btn-figma-secondary" style="background:#2563eb; color:#ffffff; border-color:#2563eb; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" onclick="window.openSimulasiTapInModal('${activeTicket.id}')" title="Tempelkan kartu akses gerbang masuk untuk mengunci waktu kepulangan">
-                <span>💳 Simulasi Tap In Gerbang</span>
+                <span>Tap In Gerbang</span>
               </button>
             ` : `
               <button class="btn-figma-secondary" style="background:#059669; color:#ffffff; border-color:#059669; font-weight: 700;" onclick="executeScanIn('${activeTicket.id}')" title="Tap in kartu akses gerbang masuk">
-                <span>✓ Tap In Kartu Akses (Masuk)</span>
+                <span>Tap In Kartu Akses</span>
               </button>
             `}
           `)
         ) : `
           ${isGroupDinasActive ? `
             <button class="btn-figma-secondary" style="background:#2563eb; color:#ffffff; border-color:#2563eb; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" onclick="window.openSimulasiTapInModal('${activeTicket.id}')" title="Tempelkan kartu akses gerbang masuk untuk mengunci waktu kepulangan">
-              <span>💳 Simulasi Tap In Gerbang</span>
+              <span>Tap In Gerbang</span>
             </button>
           ` : `
             <button class="btn-figma-secondary" style="background:#059669; color:#ffffff; border-color:#059669; font-weight: 700;" onclick="executeScanIn('${activeTicket.id}')" title="Tap in kartu akses gerbang masuk">
-              <span>✓ Tap In Kartu Akses (Masuk)</span>
+              <span>Tap In Kartu Akses</span>
             </button>
           `}
         `}
       `;
     } else if (isEmergLocked) {
       const methodToOpen = (activeTicket.selectedMethod === 'app') ? 'app' : 'facescan';
-      const btnLabel = (activeTicket.selectedMethod === 'app') ? '🔐 Buka Otorisasi Darurat' : '🤳 Scan Wajah Atasan';
+      const btnLabel = (activeTicket.selectedMethod === 'app') ? 'Otorisasi Izin Darurat' : 'Verifikasi Wajah Atasan';
       actionButtonsHtml = `
         ${!isMemberOnly ? `
           <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">
@@ -2055,8 +2055,8 @@ function renderPengajuanSayaView() {
           <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
               <span style="font-size: 1.08rem; font-weight: 800; font-family: var(--font-mono); color: var(--text-primary); letter-spacing: -0.02em;">${activeTicket.id}</span>
-              ${isEmergency ? `<span style="font-size: 0.75rem; color: #be123c; font-weight: 700;">• 🚨 Izin Darurat</span>` : ''}
-              ${activeTicket.isGroupDinas ? `<span style="font-size: 0.75rem; color: #2563eb; font-weight: 700;">• 👥 Tim (${activeMembers.length + (activeTicket.initiatorCancelled ? 0 : 1)})</span>` : ''}
+              ${isEmergency ? `<span style="font-size: 0.75rem; color: #be123c; font-weight: 700;">• Izin Darurat</span>` : ''}
+              ${activeTicket.isGroupDinas ? `<span style="font-size: 0.75rem; color: #2563eb; font-weight: 700;">• Tim (${activeMembers.length + (activeTicket.initiatorCancelled ? 0 : 1)})</span>` : ''}
             </div>
             <div style="flex-shrink: 0;">
               ${getCleanEmpStatus(activeTicket.status, activeTicket)}
@@ -2521,8 +2521,8 @@ function renderEmpCards(list, containerElement) {
               </div>
               <div style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px;">
                 <span class="figma-tag-badge ${isDinas ? 'badge-dinas' : 'badge-pribadi'}" style="white-space: nowrap;">${displayCategory}</span>
-                ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
-                ${isGroupDinas ? `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>` : ''}
+                ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
+                ${isGroupDinas ? `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>` : ''}
               </div>
             </div>
 
@@ -2642,13 +2642,13 @@ function renderEmpTable(list, containerElement) {
                   <div style="font-weight: 800; font-family: var(--font-mono); color: var(--text-primary); font-size: 0.8rem; white-space: nowrap;">${t.id}</div>
                   ${(isEmergency || isGroupDinas) ? `
                     <div style="display: flex; align-items: center; gap: 4px; margin-top: 3px; flex-wrap: wrap;">
-                      ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
-                      ${isGroupDinas ? `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>` : ''}
+                      ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
+                      ${isGroupDinas ? `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>` : ''}
                     </div>
                   ` : ''}
                   <div style="font-size: 0.725rem; color: #64748b; margin-top: 3px; line-height: 1.35;">
                     <div>${displayCategory}</div>
-                    <div>${t.type || 'Kembali ke Area'}</div>
+                    <div>${typeof window.formatReturnTypeLabel === 'function' ? window.formatReturnTypeLabel(t.type) : (t.type || 'Kembali ke Pabrik')}</div>
                   </div>
                 </td>
                 <td style="vertical-align: middle;">
@@ -3048,11 +3048,11 @@ function renderKaryawanMobileDashboard() {
           `)) : ''}
           ${isGroupDinasActive ? `
             <button type="button" class="btn-mobile-primary" style="background: #2563eb; width: 100%;" onclick="window.openSimulasiTapInModal('${activeTicket.id}')">
-              <span>💳 Simulasi Tap In Gerbang</span>
+              <span>Tap In Gerbang</span>
             </button>
           ` : `
             <button type="button" class="btn-mobile-primary" style="background: #047857;" onclick="executeScanIn('${activeTicket.id}')">
-              <span>✓ Tap In Kartu Akses (Masuk)</span>
+              <span>Tap In Kartu Akses</span>
             </button>
           `}
         `;
@@ -3431,7 +3431,7 @@ window.renderSelectedEmergGroupMembers = function() {
   if (!container) return;
   const html = (window._selectedEmergGroupMembers || []).map(m => `
     <span style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; padding: 4px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 700;">
-      <span>👤 ${m.name}</span>
+      <span>${m.name}</span>
       <span style="font-size: 0.68rem; color: #3b82f6; font-weight: 600;">(${(m.supervisor || '').split(',')[0]})</span>
       <button type="button" onclick="window.removeEmergGroupMemberByNip('${m.nip}', event)" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 11px; padding: 0 2px; line-height: 1; font-weight: 800;" title="Hapus ${m.name}">✕</button>
     </span>

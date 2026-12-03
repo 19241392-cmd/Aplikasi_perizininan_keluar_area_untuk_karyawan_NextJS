@@ -268,7 +268,7 @@ function handleOpenNewRequest() {
       approverDirectNotice.style.borderColor = '#fecdd3';
       approverDirectNotice.style.color = '#9f1239';
       approverDirectNotice.innerHTML = `
-        <span style="font-size: 0.95rem;">⚠️</span>
+        
         <span>Silakan ketik dan pilih salah satu atasan peninjau aktif di bawah untuk memproses izin keluar area.</span>
       `;
     }
@@ -1553,7 +1553,7 @@ function startDesktopQrScanOutWatcher(ticketId) {
 
       const gateName = t.scanOutGate ? ` di ${t.scanOutGate}` : '';
       if (typeof window.showToast === 'function') {
-        window.showToast(`✅ Tiket #${t.id} telah berhasil dipindai oleh Pos Jaga${gateName}. Selamat jalan!`, 'success');
+        window.showToast(`Tiket #${t.id} telah berhasil dipindai oleh Pos Jaga${gateName}. Selamat jalan!`, 'success');
       }
       if (typeof window.renderKaryawanView === 'function') {
         window.renderKaryawanView();
@@ -1689,7 +1689,12 @@ function openDigitalPassModal(ticketId) {
   if (elDept) elDept.textContent = ticket.department || 'Departemen Rekayasa & Pemeliharaan';
 
   const elPurpose = document.getElementById('digitalPassPurpose');
-  if (elPurpose) elPurpose.textContent = `${ticket.category || 'Dinas Kantor'} (${ticket.type || 'Kembali ke Area'})`;
+  if (elPurpose) {
+    const typeLabel = typeof window.formatReturnTypeLabel === 'function'
+      ? window.formatReturnTypeLabel(ticket.type)
+      : (ticket.type || 'Kembali ke Pabrik');
+    elPurpose.textContent = `${ticket.category || 'Dinas Kantor'} (${typeLabel})`;
+  }
 
   const elPlannedExit = document.getElementById('digitalPassPlannedExit');
   if (elPlannedExit) {
@@ -2097,7 +2102,11 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
   if (infoCategory) infoCategory.textContent = ticket.category;
 
   const infoType = document.getElementById('infoType');
-  if (infoType) infoType.textContent = ticket.type;
+  if (infoType) {
+    infoType.textContent = typeof window.formatReturnTypeLabel === 'function'
+      ? window.formatReturnTypeLabel(ticket.type)
+      : (ticket.type || 'Kembali ke Pabrik');
+  }
 
   const infoDestination = document.getElementById('infoDestination');
   if (infoDestination) {
@@ -2156,7 +2165,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
       ? `${scanInStr} — ${isLateTicket ? `Terlambat${ticket.lateMinutes ? ` (+${lateFormatted})` : ''}` : 'Tepat Waktu'}`
       : (ticket.status === 'Selesai'
         ? (ticket.isLate ? '10.52 WIB — Terlambat' : '10.52 WIB — Tepat Waktu')
-        : (ticket.status === 'Terlambat' ? '⚠️ Belum Tap In (Terlambat)' : '-'));
+        : (ticket.status === 'Terlambat' ? 'Belum Tap In (Terlambat)' : '-'));
     infoTableActualReturn.style.fontWeight = '700';
     infoTableActualReturn.style.color = 'var(--text-primary, #0f172a)';
   }
@@ -2415,7 +2424,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
     } else if (ticket.status === 'Selesai') {
       infoNoticeText.textContent = `Perjalanan selesai pukul ${ticket.scanInTime || '10.52'} WIB. QR tiket ini tidak berlaku lagi.`;
     } else if (ticket.status === 'Terlambat') {
-      infoNoticeText.innerHTML = `<span style="color:#b91c1c; font-weight:800;">⚠️ PERINGATAN: Karyawan telah melewati batas waktu estimasi kembali (${ticket.estimatedReturn ? (window.formatDisplayDate ? window.formatDisplayDate(ticket.estimatedReturn) : ticket.estimatedReturn) : ''}). Segera kembali ke Pos Gerbang untuk melakukan Tap In Kartu Akses.</span>`;
+      infoNoticeText.innerHTML = `<span style="color:#b91c1c; font-weight:800;">PERINGATAN: Karyawan telah melewati batas waktu estimasi kembali (${ticket.estimatedReturn ? (window.formatDisplayDate ? window.formatDisplayDate(ticket.estimatedReturn) : ticket.estimatedReturn) : ''}). Segera kembali ke Pos Gerbang untuk melakukan Tap In Kartu Akses.</span>`;
     } else if (ticket.status === 'Sedang di Luar') {
       infoNoticeText.textContent = `Karyawan sedang di luar kawasan. Wajib kembali dan Tap In Kartu Akses sebelum ${ticket.estimatedReturn ? ticket.estimatedReturn.slice(11, 16).replace(':', '.') : '13.00'} WIB.`;
     } else if (ticket.status === 'Disetujui') {
@@ -2424,7 +2433,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
       infoNoticeText.textContent = `Tiket sedang menunggu persetujuan dari Atasan langsung (${ticket.approverName || 'Ir. Hendra Gunawan, M.T.'}). QR belum aktif.`;
     } else if (ticket.status === 'Ditolak') {
       const rejReason = ticket.rejectionReason || ticket.rejectReason || ticket.approverNote || 'Alasan dinas belum memenuhi ketentuan operasional.';
-      infoNoticeText.innerHTML = `<span style="color:#dc2626; font-weight:800;">✕ PENGAJUAN DITOLAK ATASAN:</span> "${rejReason}"`;
+      infoNoticeText.innerHTML = `<span style="color:#dc2626; font-weight:800;">PENGAJUAN DITOLAK ATASAN:</span> "${rejReason}"`;
     } else {
       infoNoticeText.textContent = `Status tiket: ${ticket.status}. Catatan tersimpan dalam audit trail sistem.`;
     }
@@ -2805,7 +2814,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
 
     if (isApproverActor && isPrimaryApprover && ticket.status === 'Menunggu Verifikasi Atasan') {
       btnDetailConfirmArrival.style.display = 'inline-flex';
-      btnDetailConfirmArrival.textContent = '✓ Ya, Sudah Tiba (Selesai)';
+      btnDetailConfirmArrival.textContent = 'Ya, Sudah Tiba (Selesai)';
       btnDetailConfirmArrival.onclick = () => {
         if (modalTicketDetail) modalTicketDetail.classList.remove('open');
         if (typeof window.confirmArrivalByApprover === 'function') {
@@ -2817,7 +2826,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
       btnDetailRejectArrival.style.background = '#dc2626';
       btnDetailRejectArrival.style.color = '#ffffff';
       btnDetailRejectArrival.style.borderColor = '#dc2626';
-      btnDetailRejectArrival.textContent = '✕ Belum Tiba';
+      btnDetailRejectArrival.textContent = 'Belum Tiba';
       btnDetailRejectArrival.onclick = () => {
         if (modalTicketDetail) modalTicketDetail.classList.remove('open');
         if (typeof window.rejectArrivalByApprover === 'function') {
@@ -2838,7 +2847,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
     const isMyActiveDinas = isKaryawanActor && ticket.category === 'Dinas Kantor' && (ticket.status === 'Sedang di Luar' || ticket.status === 'Terlambat') && isGroupDinasActiveForTapIn;
     if (isMyActiveDinas) {
       btnDetailReportArrival.style.display = 'inline-flex';
-      btnDetailReportArrival.textContent = '💳 Simulasi Tap In Gerbang';
+      btnDetailReportArrival.textContent = 'Tap In Gerbang';
       btnDetailReportArrival.onclick = () => {
         if (modalTicketDetail) modalTicketDetail.classList.remove('open');
         if (typeof window.openSimulasiTapInModal === 'function') {
@@ -3894,7 +3903,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (sumApprover) sumApprover.textContent = approverName;
       if (sumCategory) sumCategory.textContent = category;
-      if (sumType) sumType.textContent = type;
+      if (sumType) {
+        sumType.textContent = typeof window.formatReturnTypeLabel === 'function'
+          ? window.formatReturnTypeLabel(type)
+          : type;
+      }
       if (sumDestination) sumDestination.textContent = destination;
       if (sumReason) sumReason.textContent = reason;
       if (sumExitTime) sumExitTime.textContent = window.formatDisplayDate(plannedExit);

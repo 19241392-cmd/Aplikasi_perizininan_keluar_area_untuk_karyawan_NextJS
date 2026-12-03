@@ -1102,3 +1102,25 @@ document.addEventListener('click', (e) => {
     }
   }
 });
+
+/**
+ * Format label tipe izin keluar/kepulangan agar mudah dipahami karyawan
+ * @param {string} type
+ * @returns {string}
+ */
+window.formatReturnTypeLabel = function (type) {
+  if (!type) return 'Kembali ke Pabrik';
+  const s = String(type).trim();
+  if (
+    s === 'Pulang Mendahului' ||
+    s.includes('Pulang Mendahului') ||
+    s.includes('Pulang Lebih Awal') ||
+    s.includes('Tidak Kembali')
+  ) {
+    return 'Langsung Pulang (Tidak Kembali)';
+  }
+  if (s === 'Kembali ke Area' || s.includes('Kembali ke Area')) {
+    return 'Kembali ke Pabrik';
+  }
+  return s;
+};

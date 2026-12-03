@@ -1,11 +1,41 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export function emitToast(message, type = 'info') {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent('kujang-toast', { detail: { message, type } }));
 }
+
+const TOAST_STYLES = {
+  success: {
+    container: 'border-emerald-200 bg-card text-foreground dark:border-emerald-900/70',
+    icon: CheckCircle2,
+    iconClass: 'text-emerald-600 dark:text-emerald-400',
+  },
+  danger: {
+    container: 'border-rose-200 bg-card text-foreground dark:border-rose-900/70',
+    icon: AlertCircle,
+    iconClass: 'text-rose-600 dark:text-rose-400',
+  },
+  error: {
+    container: 'border-rose-200 bg-card text-foreground dark:border-rose-900/70',
+    icon: AlertCircle,
+    iconClass: 'text-rose-600 dark:text-rose-400',
+  },
+  warning: {
+    container: 'border-amber-200 bg-card text-foreground dark:border-amber-900/70',
+    icon: AlertTriangle,
+    iconClass: 'text-amber-600 dark:text-amber-400',
+  },
+  info: {
+    container: 'border-border bg-card text-foreground',
+    icon: Info,
+    iconClass: 'text-sky-600 dark:text-sky-400',
+  },
+};
 
 export default function ToastContainer() {
   const [toasts, setToasts] = useState([]);
@@ -27,39 +57,42 @@ export default function ToastContainer() {
     };
   }, []);
 
+  const dismiss = (id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
   return (
-    <div className="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true">
-      {toasts.map((t) => (
-        <div key={t.id} className={`toast-item toast-${t.type}`} role="status">
-          {t.type === 'success' && (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path className="kujang-check-path" d="M20 6L9 17l-5-5" />
-            </svg>
-          )}
-          {(t.type === 'danger' || t.type === 'error') && (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fb7185" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          )}
-          {t.type === 'warning' && (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-          )}
-          {t.type === 'info' && (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
-          )}
-          <span>{t.message}</span>
-        </div>
-      ))}
+    <div
+      id="toastContainer"
+      aria-live="polite"
+      aria-atomic="true"
+      className="fixed bottom-5 right-5 z-[10000] flex max-w-sm flex-col gap-2.5 pointer-events-none max-sm:left-4 max-sm:right-4 max-sm:bottom-20"
+    >
+      {toasts.map((t) => {
+        const cfg = TOAST_STYLES[t.type] || TOAST_STYLES.info;
+        const Icon = cfg.icon;
+        return (
+          <div
+            key={t.id}
+            role="status"
+            className={cn(
+              'pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg backdrop-blur-xs transition-all',
+              cfg.container
+            )}
+          >
+            <Icon className={cn('mt-0.5 size-4 shrink-0', cfg.iconClass)} aria-hidden="true" />
+            <span className="flex-1 leading-snug">{t.message}</span>
+            <button
+              type="button"
+              onClick={() => dismiss(t.id)}
+              aria-label="Tutup pemberitahuan"
+              className="rounded-md p-0.5 text-muted-foreground opacity-70 transition-opacity hover:bg-muted hover:opacity-100 cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

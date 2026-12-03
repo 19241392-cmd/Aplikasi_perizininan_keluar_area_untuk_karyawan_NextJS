@@ -59,10 +59,13 @@
   function getTType(t) { return formatTipeKepulanganDisplay(t.type || t.returnType || 'Kembali ke Area'); }
   function getTTransport(t) { return t.transportMode || t.transportation || 'Kendaraan dinas'; }
   function formatTipeKepulanganDisplay(type) {
-    if (!type) return 'Kembali ke Area';
+    if (!type) return 'Kembali ke Pabrik';
     const s = String(type).trim();
     if (s === 'Pulang Mendahului' || s.includes('Pulang Mendahului') || s.includes('Pulang Lebih Awal') || s.includes('Tidak Kembali')) {
-      return 'Pulang Lebih Awal';
+      return 'Langsung Pulang (Tidak Kembali)';
+    }
+    if (s === 'Kembali ke Area' || s.includes('Kembali ke Area')) {
+      return 'Kembali ke Pabrik';
     }
     return s;
   }
@@ -204,7 +207,7 @@
   }
 
   // Expose tab aktif secara global untuk pengamanan sinkronisasi
-  window.getCurrentKaryawanTab = function() {
+  window.getCurrentKaryawanTab = function () {
     return currentKaryawanTab;
   };
 
@@ -218,7 +221,7 @@
         try {
           const emgVal = sessionStorage.getItem('KUJANG_FORM_IS_EMERGENCY');
           if (emgVal !== null) currentFormIsEmergency = (emgVal === '1');
-        } catch (e) {}
+        } catch (e) { }
       }
     }
     if (!container) container = document.getElementById('mobileMainContent');
@@ -787,8 +790,8 @@
             <div>
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <span style="font-family: monospace; font-size: 0.875rem; font-weight: 800; color: #0f172a;">${t.id}</span>
-                ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1.2px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">🚨 Darurat</span>' : ''}
-                ${isGroupDinas ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1.2px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">👥 Tim</span>' : ''}
+                ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1.2px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">Darurat</span>' : ''}
+                ${isGroupDinas ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1.2px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">Tim</span>' : ''}
               </div>
               <div style="font-size: 0.725rem; font-weight: 600; color: #334155; margin-top: 1px;">Diajukan ${dateStr}</div>
             </div>
@@ -845,8 +848,8 @@
             <div>
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <span style="font-family: monospace; font-size: 0.85rem; font-weight: 800; color: #0f172a;">${t.id}</span>
-                ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1.2px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">🚨 Darurat</span>' : ''}
-                ${isGroupDinas ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1.2px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">👥 Tim</span>' : ''}
+                ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1.2px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">Darurat</span>' : ''}
+                ${isGroupDinas ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1.2px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">Tim</span>' : ''}
               </div>
               <div style="font-size: 0.725rem; font-weight: 600; color: #334155; margin-top: 1px;">Diajukan ${dateStr}</div>
             </div>
@@ -1112,8 +1115,8 @@
             <div>
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <span style="font-family: monospace; font-size: 0.875rem; font-weight: 800; color: #0f172a;">${t.id}</span>
-                ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1.2px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">🚨 Darurat</span>' : ''}
-                ${isGroupDinas ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1.2px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">👥 Tim</span>' : ''}
+                ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1.2px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">Darurat</span>' : ''}
+                ${isGroupDinas ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1.2px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">Tim</span>' : ''}
               </div>
               <div style="font-size: 0.725rem; font-weight: 600; color: #334155; margin-top: 1px;">Diajukan ${dateStr}</div>
             </div>
@@ -1135,9 +1138,9 @@
           <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid #f1f5f9; margin-top: 4px; gap: 8px;">
             <div style="font-size: 0.75rem; color: #334155; font-weight: 600;">
               ${isPulang
-                ? `<span style="color: #0f172a; font-weight: 700;">Keluar:</span> ${formatTimeOnly(getTExitTime(t))}`
-                : `<span style="color: #0f172a; font-weight: 700;">Rencana:</span> ${formatTimeOnly(getTExitTime(t))} – ${formatTimeOnly(getTReturnTime(t)) || '13.00 WIB'}`
-              }
+          ? `<span style="color: #0f172a; font-weight: 700;">Keluar:</span> ${formatTimeOnly(getTExitTime(t))}`
+          : `<span style="color: #0f172a; font-weight: 700;">Rencana:</span> ${formatTimeOnly(getTExitTime(t))} – ${formatTimeOnly(getTReturnTime(t)) || '13.00 WIB'}`
+        }
             </div>
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
               <button type="button" class="mobile-btn-secondary" title="Detail Pengajuan" aria-label="Detail Pengajuan" style="width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 8px; cursor: pointer;  box-shadow: 0 1px 2px rgba(0,0,0,0.04);" onclick="window.mobileOpenTicketDetail('${t.id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></button>
@@ -1275,7 +1278,7 @@
       if (!dtStr || dtStr === '-' || dtStr === 'null') return '-';
       const isoMatch = String(dtStr).match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})/);
       if (isoMatch) {
-        const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         const d = parseInt(isoMatch[3], 10);
         const m = months[parseInt(isoMatch[2], 10) - 1];
         const y = isoMatch[1];
@@ -1403,7 +1406,7 @@
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) { } }, 1000);
     if (typeof window.showToast === 'function') window.showToast('Riwayat berhasil diekspor ke file CSV!', 'success');
   };
 
@@ -1578,7 +1581,7 @@
       const isGroupDinasActive = Boolean(t.isGroupDinas && Array.isArray(t.members) && t.members.filter(m => m.status !== 'batal').length > 0);
       const tapInBtn = isGroupDinasActive ? `
         <button type="button" class="mobile-btn-primary" style="background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; font-weight: 700; min-height: 44px; font-size: 0.8rem; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: center; width: 100%; box-shadow: 0 1px 3px rgba(37,99,235,0.2);" onclick="if(typeof window.openSimulasiTapInModal==='function'){window.openSimulasiTapInModal('${t.id}');}else if(typeof window.reportArrivalAtOffice==='function'){window.reportArrivalAtOffice('${t.id}');}">
-          <span>💳 Simulasi Tap In Gerbang</span>
+          <span>Tap In Gerbang</span>
         </button>
       ` : `
         <button type="button" class="mobile-btn-primary" style="background: #059669; color: #ffffff; border: 1.5px solid #059669; font-weight: 700; min-height: 44px; font-size: 0.8rem; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; text-align: center; width: 100%; box-shadow: 0 1px 3px rgba(5,150,105,0.2);" onclick="window.mobileExecuteTapIn('${t.id}')">
@@ -1591,7 +1594,7 @@
           <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
             ${tapInBtn}
             <div style="background: #fff5f5; border: 1px solid #fecaca; border-radius: 8px; padding: 6px 10px; font-size: 0.72rem; color: #b91c1c; font-weight: 700; text-align: center; line-height: 1.35;">
-              ⚠️ Batas waktu telah terlewati. Perpanjangan tidak tersedia, Anda wajib segera Tap In.
+              Batas waktu telah terlewati. Perpanjangan tidak tersedia, Anda wajib segera Tap In.
             </div>
           </div>
           <div style="text-align: center; margin-top: 8px;">
@@ -1695,7 +1698,7 @@
     } else if (isOutside) {
       ongoingItem = {
         event: t.status === 'Terlambat' ? 'Tap In Terlambat (Segera ke Pos Gerbang)' : 'Tap In Kartu di Pos Gerbang',
-        time: t.status === 'Terlambat' ? '⚠️ Melewati batas estimasi' : `Batas kembali ${t.estimatedReturn ? (window.formatDisplayDate ? window.formatDisplayDate(t.estimatedReturn) : t.estimatedReturn) : '-'}`,
+        time: t.status === 'Terlambat' ? 'Melewati batas estimasi' : `Batas kembali ${t.estimatedReturn ? (window.formatDisplayDate ? window.formatDisplayDate(t.estimatedReturn) : t.estimatedReturn) : '-'}`,
         desc: t.status === 'Terlambat' ? 'Segera lakukan Tap In Kartu Akses di Pos Gerbang!' : 'Belum kembali ke area',
         state: t.status === 'Terlambat' ? 'active_overdue' : 'active_outside'
       };
@@ -1806,7 +1809,7 @@
         ${(activeTicket && activeTicket.status === 'Ditolak') ? `
           <div style="background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 10px; padding: 12px; margin-bottom: 12px; text-align: left;">
             <div style="font-size: 0.775rem; font-weight: 800; color: #991b1b; display: flex; align-items: center; gap: 5px;">
-              <span>⚠️ Pengajuan Ditolak oleh Atasan</span>
+              <span>Pengajuan Ditolak oleh Atasan</span>
             </div>
             <div style="font-size: 0.75rem; color: #7f1d1d; margin-top: 4px; line-height: 1.45;">
               <strong>Alasan Penolakan:</strong> "${activeTicket.rejectionReason || activeTicket.rejectReason || activeTicket.approverNote || 'Alasan dinas belum memenuhi ketentuan operasional.'}"
@@ -1866,7 +1869,7 @@
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', currentKaryawanTab);
       localStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', currentKaryawanTab);
       sessionStorage.removeItem('KUJANG_FORM_IS_EMERGENCY');
-    } catch (e) {}
+    } catch (e) { }
     renderMobileKaryawan(null, currentKaryawanTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1880,7 +1883,7 @@
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', currentKaryawanTab);
       localStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', currentKaryawanTab);
       sessionStorage.removeItem('KUJANG_FORM_IS_EMERGENCY');
-    } catch (e) {}
+    } catch (e) { }
     renderMobileKaryawan(null, currentKaryawanTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1921,7 +1924,7 @@
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', 'form_pengajuan');
       localStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', 'form_pengajuan');
       sessionStorage.setItem('KUJANG_FORM_IS_EMERGENCY', isEmergency ? '1' : '0');
-    } catch (e) {}
+    } catch (e) { }
 
     renderMobileKaryawan(null, 'form_pengajuan');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2081,11 +2084,11 @@
 
             <!-- 2A. Tipe Kepulangan (Hanya muncul setelah Kategori dipilih) -->
             <div class="mobile-form-group" id="mWrapReturnType" style="display: ${initialCat ? 'block' : 'none'}; margin-bottom: 12px;">
-              <label class="mobile-form-label">Tipe Kepulangan <span class="req">*</span></label>
+              <label class="mobile-form-label" for="mFormReturnType">Kembali ke Pabrik atau Langsung Pulang? <span class="req">*</span></label>
               <select class="mobile-select" id="mFormReturnType" required onchange="window.mobileToggleReturnType(this.value)">
-                <option value="" ${!initialType ? 'selected' : ''}>-- Pilih Tipe Kepulangan --</option>
-                <option value="Kembali ke Area" ${initialType === 'Kembali ke Area' ? 'selected' : ''}>Kembali ke Area</option>
-                <option value="Pulang Mendahului" ${initialType === 'Pulang Mendahului' ? 'selected' : ''}>Pulang Lebih Awal</option>
+                <option value="" ${!initialType ? 'selected' : ''}>-- Pilih Salah Satu --</option>
+                <option value="Kembali ke Area" ${initialType === 'Kembali ke Area' ? 'selected' : ''}>Keluar Sebentar, Kembali ke Pabrik</option>
+                <option value="Pulang Mendahului" ${initialType === 'Pulang Mendahului' ? 'selected' : ''}>Langsung Pulang (Tidak Kembali ke Pabrik)</option>
               </select>
             </div>
 
@@ -2542,7 +2545,7 @@
           body: JSON.stringify(cancelTicketPayload)
         }).catch(e => console.warn('[Mobile] Gagal sync pembatalan ke MySQL:', e));
       }
-    } catch (e) {}
+    } catch (e) { }
 
     window.mobileCloseSheet();
 
@@ -2908,7 +2911,7 @@
     if (typeof window.mobileRenderSuratPerintahPreview === 'function') window.mobileRenderSuratPerintahPreview();
   };
 
-  window.mobileFilterGroupMembers = function(query) {
+  window.mobileFilterGroupMembers = function (query) {
     const dropdown = document.getElementById('mMemberFloatingDropdown');
     const listContainer = document.getElementById('mMemberItemsList');
     if (!dropdown || !listContainer) return;
@@ -2963,7 +2966,7 @@
     dropdown.style.display = 'block';
   };
 
-  window.mobileAddGroupMemberByNip = function(nip) {
+  window.mobileAddGroupMemberByNip = function (nip) {
     if (!nip) return;
     if (!window._selectedGroupMembersMobile) window._selectedGroupMembersMobile = [];
     if (window._selectedGroupMembersMobile.length >= 5) {
@@ -3001,7 +3004,7 @@
     window.mobileRenderSelectedGroupMembers();
   };
 
-  window.mobileRemoveGroupMemberByNip = function(nip, event) {
+  window.mobileRemoveGroupMemberByNip = function (nip, event) {
     if (event) {
       if (typeof event.stopPropagation === 'function') event.stopPropagation();
       if (typeof event.preventDefault === 'function') event.preventDefault();
@@ -3011,7 +3014,7 @@
     window.mobileRenderSelectedGroupMembers();
   };
 
-  window.mobileRenderSelectedGroupMembers = function() {
+  window.mobileRenderSelectedGroupMembers = function () {
     const container = document.getElementById('mListSelectedGroupMembers');
     if (!container) return;
     const members = window._selectedGroupMembersMobile || [];
@@ -3021,13 +3024,13 @@
     }
     container.innerHTML = members.map(m => `
       <div style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 20px; padding: 4px 10px; font-size: 0.725rem; color: #1e40af;">
-        <span>👤 <strong>${escapeHtml(m.name.split(',')[0])}</strong> (${m.nip})</span>
+        <span><strong>${escapeHtml(m.name.split(',')[0])}</strong> (${m.nip})</span>
         <span onclick="window.mobileRemoveGroupMemberByNip('${m.nip}', event)" style="cursor: pointer; font-weight: 800; color: #dc2626; margin-left: 2px; padding: 0 4px;" title="Hapus">✕</span>
       </div>
     `).join('');
   };
 
-  window.mobileHandleSuratPerintahUpload = function(e) {
+  window.mobileHandleSuratPerintahUpload = function (e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
@@ -3035,7 +3038,7 @@
       return;
     }
     const reader = new FileReader();
-    reader.onload = function(evt) {
+    reader.onload = function (evt) {
       window._currentSuratPerintahMobile = {
         name: file.name,
         size: file.size,
@@ -3048,14 +3051,14 @@
     reader.readAsDataURL(file);
   };
 
-  window.mobileRemoveSuratPerintahFile = function() {
+  window.mobileRemoveSuratPerintahFile = function () {
     window._currentSuratPerintahMobile = null;
     const input = document.getElementById('mFileSuratPerintah');
     if (input) input.value = '';
     window.mobileRenderSuratPerintahPreview();
   };
 
-  window.mobileRenderSuratPerintahPreview = function() {
+  window.mobileRenderSuratPerintahPreview = function () {
     const dropzone = document.getElementById('mDropzoneSuratPerintah');
     const preview = document.getElementById('mPreviewSuratPerintahCard');
     const nameEl = document.getElementById('mPreviewSuratPerintahName');
@@ -3068,7 +3071,7 @@
       preview.style.display = 'flex';
       if (nameEl) nameEl.textContent = data.name;
       if (metaEl) metaEl.textContent = `${Math.round((data.size || 0) / 1024)} KB • Berkas Terlampir`;
-      if (iconEl) iconEl.textContent = (data.type && data.type.includes('image')) ? '🖼️' : '📄';
+      if (iconEl) iconEl.textContent = (data.type && data.type.includes('image')) ? '' : '';
     } else {
       dropzone.style.display = 'flex';
       preview.style.display = 'none';
@@ -3142,7 +3145,7 @@
   // -------------------------------------------------------------------
   // MULTI-STEP NAVIGATION & STEPPER CONTROLLER (MOBILE ONLY)
   // -------------------------------------------------------------------
-  window.mobileUpdateStepperUI = function(step) {
+  window.mobileUpdateStepperUI = function (step) {
     const isEmg = Boolean(currentFormIsEmergency);
     const activeColor = isEmg ? '#dc2626' : '#059669';
     const inactiveBg = '#cbd5e1';
@@ -3549,8 +3552,8 @@
             </div>
           ` : ''}
           <div class="mobile-summary-row">
-            <span class="mobile-summary-label">Tipe Kepulangan</span>
-            <span class="mobile-summary-value">${data.returnType}</span>
+            <span class="mobile-summary-label">Status Kembali</span>
+            <span class="mobile-summary-value">${formatTipeKepulanganDisplay(data.returnType)}</span>
           </div>
           <div class="mobile-summary-row">
             <span class="mobile-summary-label">Lokasi / Tujuan</span>
@@ -3763,7 +3766,7 @@
             sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', 'pengajuan');
             localStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', 'pengajuan');
             sessionStorage.removeItem('KUJANG_FORM_IS_EMERGENCY');
-          } catch (e) {}
+          } catch (e) { }
           renderMobileKaryawan(null, 'pengajuan');
           if (typeof window.renderKaryawanView === 'function') window.renderKaryawanView();
           if (typeof window.updateKaryawanMetrics === 'function') window.updateKaryawanMetrics();
@@ -3993,7 +3996,7 @@
         sessionStorage.setItem('KUJANG_KARYAWAN_NAV', 'pengajuan');
         localStorage.setItem('KUJANG_KARYAWAN_NAV', 'pengajuan');
         sessionStorage.removeItem('KUJANG_FORM_IS_EMERGENCY');
-      } catch (e) {}
+      } catch (e) { }
       if (typeof window.renderMobileShell === 'function') window.renderMobileShell();
       renderMobileKaryawan(null, 'pengajuan');
       if (typeof window.updateKaryawanMetrics === 'function') window.updateKaryawanMetrics();
@@ -4072,7 +4075,7 @@
       sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', 'riwayat');
       localStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', 'riwayat');
       sessionStorage.removeItem('KUJANG_FORM_IS_EMERGENCY');
-    } catch (e) {}
+    } catch (e) { }
 
     if (typeof window.mobileSwitchTab === 'function') {
       window.mobileSwitchTab('riwayat');
@@ -4080,11 +4083,11 @@
       renderMobileKaryawan(null, 'riwayat');
     }
 
-    try { if (typeof window.renderKaryawanView === 'function') window.renderKaryawanView(); } catch (e) {}
-    try { if (typeof window.updateKaryawanMetrics === 'function') window.updateKaryawanMetrics(); } catch (e) {}
-    try { if (typeof window.renderSecurityView === 'function') window.renderSecurityView(); } catch (e) {}
-    try { if (typeof window.renderMobileAtasan === 'function') window.renderMobileAtasan(); } catch (e) {}
-    try { if (typeof window.renderMobileApprover === 'function') window.renderMobileApprover(); } catch (e) {}
+    try { if (typeof window.renderKaryawanView === 'function') window.renderKaryawanView(); } catch (e) { }
+    try { if (typeof window.updateKaryawanMetrics === 'function') window.updateKaryawanMetrics(); } catch (e) { }
+    try { if (typeof window.renderSecurityView === 'function') window.renderSecurityView(); } catch (e) { }
+    try { if (typeof window.renderMobileAtasan === 'function') window.renderMobileAtasan(); } catch (e) { }
+    try { if (typeof window.renderMobileApprover === 'function') window.renderMobileApprover(); } catch (e) { }
   };
 
   // -------------------------------------------------------------------
@@ -4337,7 +4340,7 @@
 
         const gateName = currentT.scanOutGate ? ` di ${currentT.scanOutGate}` : '';
         if (typeof window.showToast === 'function') {
-          window.showToast(`✅ Tiket telah berhasil dipindai oleh Pos Jaga${gateName}. Selamat jalan!`, 'success');
+          window.showToast(`Tiket telah berhasil dipindai oleh Pos Jaga${gateName}. Selamat jalan!`, 'success');
         }
 
         // Render ulang tampilan aktif Karyawan agar langsung masuk ke status Sedang di Luar
@@ -4539,20 +4542,20 @@
           </div>
 
           ${(() => {
-            const mRawNote = t.approverNote || t.approvalNote || '';
-            const mRawSystemNote = t.systemNote || '';
-            const mRawRej = t.rejectionReason || t.rejectReason || '';
-            const mRawArrivalReject = t.arrivalRejectReason || '';
-            const mRawArrivalConfirm = t.arrivalConfirmNote || '';
-            const isAppr = (t.status === 'Disetujui' || t.status === 'Sedang di Luar' || t.status === 'Selesai' || t.status === 'Terlambat');
-            const isRej = t.status === 'Ditolak' || Boolean(mRawRej);
-            const isArrivalPending = t.status === 'Menunggu Bukti Kedatangan' || Boolean(mRawArrivalReject && !mRawArrivalConfirm);
-            const isArrivalDone = Boolean(mRawArrivalConfirm) || (t.status === 'Selesai' && t.scanInTime && t.scanInTime.includes('Dikonfirmasi Atasan'));
-            const hasReassignNote = Boolean(mRawSystemNote || (mRawNote && (mRawNote.includes('bawahan dari') || mRawNote.includes('Hak akses'))));
+        const mRawNote = t.approverNote || t.approvalNote || '';
+        const mRawSystemNote = t.systemNote || '';
+        const mRawRej = t.rejectionReason || t.rejectReason || '';
+        const mRawArrivalReject = t.arrivalRejectReason || '';
+        const mRawArrivalConfirm = t.arrivalConfirmNote || '';
+        const isAppr = (t.status === 'Disetujui' || t.status === 'Sedang di Luar' || t.status === 'Selesai' || t.status === 'Terlambat');
+        const isRej = t.status === 'Ditolak' || Boolean(mRawRej);
+        const isArrivalPending = t.status === 'Menunggu Bukti Kedatangan' || Boolean(mRawArrivalReject && !mRawArrivalConfirm);
+        const isArrivalDone = Boolean(mRawArrivalConfirm) || (t.status === 'Selesai' && t.scanInTime && t.scanInTime.includes('Dikonfirmasi Atasan'));
+        const hasReassignNote = Boolean(mRawSystemNote || (mRawNote && (mRawNote.includes('bawahan dari') || mRawNote.includes('Hak akses'))));
 
-            if (isRej) {
-              const text = mRawRej || (mRawNote ? mRawNote.replace(/^Ditolak:\s*/i, '') : 'Pengajuan izin tidak disetujui atasan.');
-              return `
+        if (isRej) {
+          const text = mRawRej || (mRawNote ? mRawNote.replace(/^Ditolak:\s*/i, '') : 'Pengajuan izin tidak disetujui atasan.');
+          return `
                 <div class="mobile-card" style="margin-bottom: 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0;">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="font-size: 0.725rem; color: #0f172a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">CATATAN DARI ATASAN</div>
@@ -4561,9 +4564,9 @@
                   <div style="font-size: 0.75rem; color: #0f172a; font-weight: 600; line-height: 1.45; word-break: break-word;">${text}</div>
                 </div>
               `;
-            } else if (isArrivalPending) {
-              const text = mRawArrivalReject || 'Atasan menandai personel belum tiba di lokasi kerja. Silakan unggah foto bukti kehadiran.';
-              return `
+        } else if (isArrivalPending) {
+          const text = mRawArrivalReject || 'Atasan menandai personel belum tiba di lokasi kerja. Silakan unggah foto bukti kehadiran.';
+          return `
                 <div class="mobile-card" style="margin-bottom: 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0;">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="font-size: 0.725rem; color: #0f172a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">CATATAN DARI ATASAN</div>
@@ -4572,9 +4575,9 @@
                   <div style="font-size: 0.75rem; color: #0f172a; font-weight: 600; line-height: 1.45; word-break: break-word;">${text}</div>
                 </div>
               `;
-            } else if (isArrivalDone) {
-              const text = mRawArrivalConfirm || (mRawNote && mRawNote !== 'Disetujui' ? mRawNote : 'Kehadiran fisik karyawan di area kerja telah diverifikasi langsung oleh Atasan. Izin resmi selesai.');
-              return `
+        } else if (isArrivalDone) {
+          const text = mRawArrivalConfirm || (mRawNote && mRawNote !== 'Disetujui' ? mRawNote : 'Kehadiran fisik karyawan di area kerja telah diverifikasi langsung oleh Atasan. Izin resmi selesai.');
+          return `
                 <div class="mobile-card" style="margin-bottom: 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0;">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="font-size: 0.725rem; color: #0f172a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">CATATAN DARI ATASAN</div>
@@ -4583,9 +4586,9 @@
                   <div style="font-size: 0.75rem; color: #0f172a; font-weight: 600; line-height: 1.45; word-break: break-word;">${text}</div>
                 </div>
               `;
-            } else if (isAppr) {
-              const text = (mRawNote && mRawNote !== 'Disetujui' ? mRawNote : 'Disetujui. Pastikan koordinasi selesai tepat waktu.');
-              return `
+        } else if (isAppr) {
+          const text = (mRawNote && mRawNote !== 'Disetujui' ? mRawNote : 'Disetujui. Pastikan koordinasi selesai tepat waktu.');
+          return `
                 <div class="mobile-card" style="margin-bottom: 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0;">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="font-size: 0.725rem; color: #0f172a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">CATATAN DARI ATASAN</div>
@@ -4594,9 +4597,9 @@
                   <div style="font-size: 0.75rem; color: #0f172a; font-weight: 600; line-height: 1.45; word-break: break-word;">${text}</div>
                 </div>
               `;
-            } else if (hasReassignNote) {
-              const text = mRawSystemNote || mRawNote;
-              return `
+        } else if (hasReassignNote) {
+          const text = mRawSystemNote || mRawNote;
+          return `
                 <div class="mobile-card" style="margin-bottom: 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0;">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="font-size: 0.725rem; color: #0f172a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">CATATAN DARI ATASAN</div>
@@ -4605,9 +4608,9 @@
                   <div style="font-size: 0.75rem; color: #0f172a; font-weight: 600; line-height: 1.45; word-break: break-word;">${text}</div>
                 </div>
               `;
-            }
-            return '';
-          })()}
+        }
+        return '';
+      })()}
 
           <div class="mobile-card" style="margin-bottom: 8px;">
             <div style="font-size: 0.725rem; color: #0f172a; font-weight: 800; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">${isPulang ? 'WAKTU KELUAR' : 'WAKTU KELUAR & KEMBALI'}</div>
@@ -4682,7 +4685,7 @@
                     ${escapeHtml(t.suratPerintah.name || 'Surat_Perintah.pdf')}
                   </div>
                   <div style="font-size: 0.675rem; color: #64748b;">
-                    ${Math.round((t.suratPerintah.size || 140000)/1024)} KB • <span style="color: #16a34a; font-weight: 700;">Terlampir</span> Resmi
+                    ${Math.round((t.suratPerintah.size || 140000) / 1024)} KB • <span style="color: #16a34a; font-weight: 700;">Terlampir</span> Resmi
                   </div>
                 </div>
                 <button type="button" class="mobile-btn-secondary" style="padding: 4px 10px; font-size: 0.7rem; min-height: 32px; border-radius: 6px; background: #ffffff; border: 1px solid #cbd5e1; color: #334155; font-weight: 700; cursor: pointer;" onclick="if(window.viewSuratPerintahDetail){window.currentDetailTicketId='${t.id}'; window.viewSuratPerintahDetail();}">
@@ -4772,7 +4775,7 @@
             ${isOutside ? `
               ${(t.status === 'Terlambat' || t.isLate) ? `
                 <div style="background: #fff5f5; border: 1px solid #fecaca; border-radius: 8px; padding: 8px 10px; font-size: 0.725rem; color: #b91c1c; font-weight: 700; text-align: center; line-height: 1.35; width: 100%;">
-                  ⚠️ Batas waktu telah terlewati. Perpanjangan tidak tersedia, Anda wajib segera Tap In.
+                  Batas waktu telah terlewati. Perpanjangan tidak tersedia, Anda wajib segera Tap In.
                 </div>
               ` : (t.extensionApproved) ? `
                 <button type="button" class="mobile-btn-secondary" disabled style="background: #f8fafc; color: #94a3b8; border: 1.5px solid #e2e8f0; min-height: 40px; font-weight: 700; opacity: 0.85; cursor: not-allowed; border-radius: 8px; text-align: center; width: 100%;">
@@ -4786,16 +4789,16 @@
                     </button>
                     ${isGroupDinasActive ? `
                       <button type="button" class="mobile-btn-primary" style="background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; min-height: 40px; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 8px; padding: 0 4px; line-height: 1.2;" onclick="window.mobileCloseSheet(); if(typeof window.openSimulasiTapInModal==='function') window.openSimulasiTapInModal('${t.id}'); else window.mobileExecuteTapIn('${t.id}');">
-                        💳 Tap In Gerbang
+                        Tap In Gerbang
                       </button>
                     ` : `
                       <button type="button" class="mobile-btn-primary" style="background: #059669; color: #ffffff; border: 1.5px solid #059669; min-height: 40px; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 8px; padding: 0 4px; line-height: 1.2;" onclick="window.mobileCloseSheet(); window.mobileExecuteTapIn('${t.id}');">
-                        ✓ Tap In Masuk
+                        Tap In Masuk
                       </button>
                     `}
                   </div>
                   <button type="button" class="mobile-btn-danger btn-cancel-pending-ext" style="background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; min-height: 40px; font-size: 0.75rem; font-weight: 700; border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 8px; cursor: pointer; width: 100%; box-shadow: 0 1px 3px rgba(220,38,38,0.25);" onclick="window.mobileOpenCancelExtensionModal('${t.id}')">
-                    ✕ Batalkan Pengajuan Perpanjangan
+                    Batalkan Pengajuan Perpanjangan
                   </button>
                 </div>
               ` : `
@@ -4805,11 +4808,11 @@
                   </button>
                   ${isGroupDinasActive ? `
                     <button type="button" class="mobile-btn-primary" style="background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; min-height: 40px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 8px; padding: 0 4px;" onclick="window.mobileCloseSheet(); if(typeof window.openSimulasiTapInModal==='function') window.openSimulasiTapInModal('${t.id}'); else window.mobileExecuteTapIn('${t.id}');">
-                      💳 Tap In Gerbang
+                      Tap In Gerbang
                     </button>
                   ` : `
                     <button type="button" class="mobile-btn-primary" style="background: #059669; color: #ffffff; border: 1.5px solid #059669; min-height: 40px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 8px; padding: 0 4px;" onclick="window.mobileCloseSheet(); window.mobileExecuteTapIn('${t.id}');">
-                      ✓ Tap In Masuk
+                      Tap In Masuk
                     </button>
                   `}
                 </div>
@@ -4837,11 +4840,11 @@
             ${isOutside ? `
               ${isGroupDinasActive ? `
                 <button type="button" class="mobile-btn-primary" style="background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; min-height: 40px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; width: 100%;" onclick="window.mobileCloseSheet(); if(typeof window.openSimulasiTapInModal==='function') window.openSimulasiTapInModal('${t.id}'); else window.mobileExecuteTapIn('${t.id}');">
-                  💳 Simulasi Tap In Gerbang Masuk
+                  Tap In Gerbang Masuk
                 </button>
               ` : `
                 <button type="button" class="mobile-btn-primary" style="background: #059669; color: #ffffff; border: 1.5px solid #059669; min-height: 40px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; width: 100%;" onclick="window.mobileCloseSheet(); window.mobileExecuteTapIn('${t.id}');">
-                  ✓ Tap In Kartu Akses (Masuk)
+                  Tap In Kartu Akses
                 </button>
               `}
             ` : ''}
@@ -5122,7 +5125,7 @@
             reason: reason
           })
         }).catch(e => console.warn('[Sync] Gagal push perpanjangan ke MySQL:', e));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     window.mobileCloseSheet();

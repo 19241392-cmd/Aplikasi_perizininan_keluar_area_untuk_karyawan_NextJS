@@ -1125,7 +1125,7 @@ function renderAdminTrafficChart() {
               <animate attributeName="opacity" values="0.6;0.1;0.6" dur="1.8s" repeatCount="indefinite"/>
             </circle>
             <text x="${currentX}" y="${padTop - 6}" font-size="8" font-weight="800" fill="#dc2626" text-anchor="middle">
-              🔴 ${timeNowStr}
+              ${timeNowStr}
             </text>
           </g>
         ` : ''}
@@ -1155,7 +1155,7 @@ function renderAdminTrafficChart() {
 
     <!-- Admin Traffic Badge Summary (Realtime & Dual Metrics) -->
     <div id="adminTrafficBadge" style="margin-top: 0.5rem; padding: 0.5rem 0.8rem; background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 8px; font-size: 0.75rem; color: #0369a1; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease; flex-wrap: wrap; gap: 0.4rem;">
-      <span>🕒 Gerbang Realtime (Pukul ${timeNowStr}): <strong>${curSlotData.out} Scan Out</strong> • <strong>${curSlotData.in} Tap In</strong> (Puncak: ${peakHour} WIB)</span>
+      <span>Lalu Lintas Gerbang (Pukul ${timeNowStr}): <strong>${curSlotData.out} Scan Out</strong> • <strong>${curSlotData.in} Tap In</strong> (Puncak: ${peakHour} WIB)</span>
       <span style="display: inline-flex; gap: 0.6rem; font-weight: 700;">
         <span style="color: #0284c7;">↗️ Total Out: ${totalOut}</span>
         <span style="color: #059669;">↘️ Total In: ${totalIn}</span>
@@ -1213,7 +1213,7 @@ function unhoverTrafficPoint() {
     badge.style.background = '#f0f9ff';
     badge.style.color = '#0369a1';
     badge.style.borderColor = '#bae6fd';
-    badge.innerHTML = `<span>🕒 Gerbang Realtime (Pukul ${timeNowStr}): <strong>${curSlotData.out} Scan Out</strong> • <strong>${curSlotData.in} Tap In</strong> (Puncak: ${peakHour} WIB)</span><span style="display: inline-flex; gap: 0.6rem; font-weight: 700;"><span style="color: #0284c7;">↗️ Total Out: ${totalOut}</span><span style="color: #059669;">↘️ Total In: ${totalIn}</span></span>`;
+    badge.innerHTML = `<span>Lalu Lintas Gerbang (Pukul ${timeNowStr}): <strong>${curSlotData.out} Scan Out</strong> • <strong>${curSlotData.in} Tap In</strong> (Puncak: ${peakHour} WIB)</span><span style="display: inline-flex; gap: 0.6rem; font-weight: 700;"><span style="color: #0284c7;">↗️ Total Out: ${totalOut}</span><span style="color: #059669;">↘️ Total In: ${totalIn}</span></span>`;
   }
 
   for (let i = 0; i < 11; i++) {
@@ -1335,7 +1335,7 @@ function renderAdminDeptChart() {
 
     <!-- Admin Dept Summary Badge (Single Source of Info) -->
     <div id="adminDeptBadge" style="margin-top: 0.65rem; padding: 0.45rem 0.75rem; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 0.75rem; color: var(--text-secondary); display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease;">
-      <span>🏢 Frekuensi per Departemen</span>
+      <span>Frekuensi per Departemen</span>
       <span style="font-weight: 700; color: var(--text-primary);">Total: ${total} Izin (${periodText})</span>
     </div>
   `;
@@ -1380,7 +1380,7 @@ function unhoverDeptRow() {
     badge.style.background = isDark ? 'rgba(30, 41, 59, 0.95)' : '#f8fafc';
     badge.style.borderColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'var(--border-color)';
     badge.style.boxShadow = 'none';
-    badge.innerHTML = `<span>🏢 Frekuensi per Departemen</span><span style="font-weight: 700; color: var(--text-primary);">Total: ${total} Izin (${periodText})</span>`;
+    badge.innerHTML = `<span>Frekuensi per Departemen</span><span style="font-weight: 700; color: var(--text-primary);">Total: ${total} Izin (${periodText})</span>`;
   }
 }
 

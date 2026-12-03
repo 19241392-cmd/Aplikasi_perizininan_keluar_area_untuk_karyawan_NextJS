@@ -433,22 +433,22 @@
       const eventsHtml = recentEvents.length === 0 ? `
         <div style="font-size: 0.8rem; color: #64748b; padding: 24px; text-align: center;">Belum ada aktivitas otorisasi tercatat.</div>
       ` : recentEvents.map(evt => {
-        let icon = '📋';
+        let icon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>';
         let bg = '#f1f5f9';
         let color = '#475569';
         const eStr = evt.event.toLowerCase();
         if (eStr.includes('disetujui')) {
-          icon = '✓'; bg = '#ecfdf5'; color = '#059669';
+          icon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><polyline points="20 6 9 17 4 12"></polyline></svg>'; bg = '#ecfdf5'; color = '#059669';
         } else if (eStr.includes('tolak')) {
-          icon = '✕'; bg = '#fef2f2'; color = '#dc2626';
+          icon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'; bg = '#fef2f2'; color = '#dc2626';
         } else if (eStr.includes('scan out')) {
-          icon = '🚪'; bg = '#e0f2fe'; color = '#0284c7';
+          icon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>'; bg = '#e0f2fe'; color = '#0284c7';
         } else if (eStr.includes('tap in') || eStr.includes('selesai')) {
-          icon = '🏁'; bg = '#dcfce7'; color = '#15803d';
+          icon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><polyline points="20 6 9 17 4 12"></polyline></svg>'; bg = '#dcfce7'; color = '#15803d';
         } else if (eStr.includes('terlambat')) {
-          icon = '⚠️'; bg = '#fffbeb'; color = '#b45309';
+          icon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'; bg = '#fffbeb'; color = '#b45309';
         } else if (eStr.includes('darurat')) {
-          icon = '🚨'; bg = '#fee2e2'; color = '#b91c1c';
+          icon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'; bg = '#fee2e2'; color = '#b91c1c';
         }
 
         return `
@@ -976,8 +976,8 @@
               <div class="mobile-avatar-sheet-name" style="font-size: 0.925rem; font-weight: 800; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;">
                 ${profile.name}
               </div>
-              <button type="button" class="mobile-profile-theme-btn" id="mProfileThemeToggleBtn" onclick="window.toggleDarkMode(); const isD = document.body.classList.contains('theme-dark'); this.innerHTML = isD ? '☀️' : '🌙'; this.setAttribute('title', isD ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Malam');" aria-label="Ubah Mode Malam" title="${document.body.classList.contains('theme-dark') ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Malam'}" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #ffffff); display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.2s ease;">
-                ${document.body.classList.contains('theme-dark') ? '☀️' : '🌙'}
+              <button type="button" class="mobile-profile-theme-btn" id="mProfileThemeToggleBtn" onclick="window.toggleDarkMode(); const isD = document.body.classList.contains('theme-dark'); this.innerHTML = isD ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>' : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>'; this.setAttribute('title', isD ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap');" aria-label="Ubah Mode Malam" title="${document.body.classList.contains('theme-dark') ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Malam'}" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #ffffff); display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.2s ease;">
+                ${document.body.classList.contains('theme-dark') ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>' : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>'}
               </button>
             </div>
             <div style="font-size: 0.75rem; color: #059669; font-weight: 700; margin-top: 2px;">
@@ -1048,7 +1048,7 @@
 
           ${hasUnsentDraft ? `
             <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 8px 10px; font-size: 0.725rem; color: #b91c1c; font-weight: 700; margin-bottom: 14px; text-align: left; display: flex; align-items: center; gap: 6px;">
-              <span>⚠️ Perhatian: Data formulir yang belum dikirim akan hilang.</span>
+              <span>Perhatian: Data formulir yang belum dikirim akan hilang.</span>
             </div>
           ` : ''}
 

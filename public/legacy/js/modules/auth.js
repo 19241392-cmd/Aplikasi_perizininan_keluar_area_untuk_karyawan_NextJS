@@ -78,13 +78,20 @@
    * Buka Step Metode Login
    */
   window.showKujangMethodStep = function () {
+    if (typeof window.__kujangSetAuthVisible === 'function') {
+      window.__kujangSetAuthVisible(true);
+      return;
+    }
     const overlay = document.getElementById('kujangAuthOverlay');
     if (!overlay) return;
 
     updateStepper(1);
-    document.getElementById('kujangStepMethods').style.display = 'block';
-    document.getElementById('kujangStepLoginForm').style.display = 'none';
-    document.getElementById('kujangStepOtp').style.display = 'none';
+    const m = document.getElementById('kujangStepMethods');
+    const l = document.getElementById('kujangStepLoginForm');
+    const o = document.getElementById('kujangStepOtp');
+    if (m) m.style.display = 'block';
+    if (l) l.style.display = 'none';
+    if (o) o.style.display = 'none';
   };
 
   /**
@@ -473,8 +480,12 @@
    * Selesaikan Login: Buka SAKTI sesuai Role Aktor
    */
   function completeLogin(account) {
-    const overlay = document.getElementById('kujangAuthOverlay');
-    if (overlay) overlay.style.display = 'none';
+    if (typeof window.__kujangSetAuthVisible === 'function') {
+      window.__kujangSetAuthVisible(false);
+    } else {
+      const overlay = document.getElementById('kujangAuthOverlay');
+      if (overlay) overlay.style.display = 'none';
+    }
 
     // Simpan referensi aktor aktif dinamis untuk multi-aktor
     if (account.roleKey === 'karyawan' || account.role === 'karyawan' || account.roleKey === 'karyawan2' || account.role === 'karyawan2') {
@@ -495,6 +506,12 @@
       window.showToast(`Selamat datang, ${account.name} (${account.roleLabel})`, 'success');
     }
   }
+
+  window.completeKujangLogin = function (account) {
+    if (!account) return;
+    window.setKujangCurrentUser(account);
+    completeLogin(account);
+  };
 
   /**
    * Logout Kujang ID
@@ -533,10 +550,13 @@
     }
 
     // Tampilkan kembali Kujang ID overlay
-    const overlay = document.getElementById('kujangAuthOverlay');
-    if (overlay) overlay.style.display = 'flex';
-
-    window.showKujangMethodStep();
+    if (typeof window.__kujangSetAuthVisible === 'function') {
+      window.__kujangSetAuthVisible(true);
+    } else {
+      const overlay = document.getElementById('kujangAuthOverlay');
+      if (overlay) overlay.style.display = 'flex';
+      window.showKujangMethodStep();
+    }
 
     if (typeof window.showToast === 'function') {
       window.showToast('Anda telah keluar dari akun KUJANG ID.', 'info');
@@ -593,10 +613,12 @@
     const overlay = document.getElementById('kujangAuthOverlay');
 
     if (existingUser && existingUser.role) {
-      if (overlay) overlay.style.display = 'none';
+      if (typeof window.__kujangSetAuthVisible === 'function') window.__kujangSetAuthVisible(false);
+      else if (overlay) overlay.style.display = 'none';
       completeLogin(existingUser);
     } else {
-      if (overlay) overlay.style.display = 'flex';
+      if (typeof window.__kujangSetAuthVisible === 'function') window.__kujangSetAuthVisible(true);
+      else if (overlay) overlay.style.display = 'flex';
       window.showKujangMethodStep();
     }
 
@@ -644,10 +666,14 @@
       if (e.key === 'kujang_logout_event') {
         window.setKujangCurrentUser(null);
         try { sessionStorage.clear(); } catch (err) {}
-        const overlay = document.getElementById('kujangAuthOverlay');
-        if (overlay) overlay.style.display = 'flex';
-        if (typeof window.showKujangMethodStep === 'function') {
-          window.showKujangMethodStep();
+        if (typeof window.__kujangSetAuthVisible === 'function') {
+          window.__kujangSetAuthVisible(true);
+        } else {
+          const overlay = document.getElementById('kujangAuthOverlay');
+          if (overlay) overlay.style.display = 'flex';
+          if (typeof window.showKujangMethodStep === 'function') {
+            window.showKujangMethodStep();
+          }
         }
         return;
       }

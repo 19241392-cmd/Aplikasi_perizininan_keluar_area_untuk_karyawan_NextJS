@@ -545,10 +545,10 @@ function renderSecurityCards(list, containerElement, isHistoryMode = false) {
                 </div>
                 <div style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px;">
                   <span class="tag-badge ${isDinas ? 'tag-dinas' : 'tag-pribadi'}" style="white-space: nowrap;">${displayCategory}</span>
-                  ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
+                  ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
                   ${isGroupDinas ? (() => {
                     const groupCount = (t.initiatorCancelled ? 0 : 1) + (Array.isArray(t.members) ? t.members.filter(m => m.status !== 'batal').length : (t.memberCount || 2));
-                    return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>`;
+                    return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>`;
                   })() : ''}
                 </div>
               </div>
@@ -625,10 +625,10 @@ function renderSecurityCards(list, containerElement, isHistoryMode = false) {
               </div>
               <div style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px;">
                 <span class="tag-badge ${isDinas ? 'tag-dinas' : 'tag-pribadi'}" style="white-space: nowrap;">${displayCategory}</span>
-                ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
+                ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
                 ${isGroupDinas ? (() => {
                   const groupCount = (t.initiatorCancelled ? 0 : 1) + (Array.isArray(t.members) ? t.members.filter(m => m.status !== 'batal').length : (t.memberCount || 2));
-                  return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>`;
+                  return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>`;
                 })() : ''}
               </div>
             </div>
@@ -806,16 +806,16 @@ function renderSecurityTable(list, containerElement) {
                   <div style="font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); font-size: 0.8rem; white-space: nowrap;">${t.id}</div>
                   ${(isEmergency || isGroupDinas) ? `
                     <div style="display: flex; align-items: center; gap: 4px; margin-top: 3px; flex-wrap: wrap;">
-                      ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
+                      ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
                       ${isGroupDinas ? (() => {
                         const groupCount = (t.initiatorCancelled ? 0 : 1) + (Array.isArray(t.members) ? t.members.filter(m => m.status !== 'batal').length : (t.memberCount || 2));
-                        return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>`;
+                        return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>`;
                       })() : ''}
                     </div>
                   ` : ''}
                   <div style="font-size: 0.725rem; color: var(--text-muted); margin-top: 3px; line-height: 1.35;">
                     <div>${displayCategory}</div>
-                    <div>${t.type || 'Kembali ke Area'}</div>
+                    <div>${typeof window.formatReturnTypeLabel === 'function' ? window.formatReturnTypeLabel(t.type) : (t.type || 'Kembali ke Pabrik')}</div>
                   </div>
                 </td>
                 <td style="vertical-align: middle;">${gateBadge}</td>
@@ -1209,13 +1209,13 @@ function renderSecurityLogTable(list, containerElement) {
                   <div style="font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); font-size: 0.8rem; white-space: nowrap;">${t.id}</div>
                   ${(isEmergency || isGroupDinas) ? `
                     <div style="display: flex; align-items: center; gap: 4px; margin-top: 3px; flex-wrap: wrap;">
-                      ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
-                      ${isGroupDinas ? `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>` : ''}
+                      ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
+                      ${isGroupDinas ? `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>` : ''}
                     </div>
                   ` : ''}
                   <div style="font-size: 0.725rem; color: var(--text-muted); margin-top: 3px; line-height: 1.35;">
                     <div>${displayCategory}</div>
-                    <div>${t.type || 'Kembali ke Area'}</div>
+                    <div>${typeof window.formatReturnTypeLabel === 'function' ? window.formatReturnTypeLabel(t.type) : (t.type || 'Kembali ke Pabrik')}</div>
                   </div>
                 </td>
                 <td style="vertical-align: middle;">
@@ -1804,7 +1804,7 @@ async function startCameraScanner(selectedCameraId = null) {
       userErrorMsg = 'Akses kamera dibatasi peramban ke koneksi aman (HTTPS / localhost).';
     }
 
-    if (cameraScanStatus) cameraScanStatus.innerHTML = `<span style="color: #ef4444; font-weight: 700;">⚠️ ${userErrorMsg}</span>`;
+    if (cameraScanStatus) cameraScanStatus.innerHTML = `<span style="color: #ef4444; font-weight: 700;">${userErrorMsg}</span>`;
     if (typeof window.showToast === 'function') window.showToast(userErrorMsg, 'danger');
   }
 }

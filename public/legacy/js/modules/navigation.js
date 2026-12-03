@@ -188,7 +188,7 @@ function setApproverNav(navKey) {
   if (breadcrumbRole) breadcrumbRole.textContent = (window.currentActor === 'approver2') ? 'Atasan 2' : 'Atasan 1';
   if (breadcrumbSubpage) {
     if (navKey === 'dashboard') breadcrumbSubpage.textContent = 'Dashboard';
-    else if (navKey === 'antrian') breadcrumbSubpage.textContent = 'Antrian Persetujuan';
+    else if (navKey === 'antrian') breadcrumbSubpage.textContent = 'Antrean Persetujuan';
     else if (navKey === 'tim') breadcrumbSubpage.textContent = 'Tim Saya';
     else if (navKey === 'riwayat') breadcrumbSubpage.textContent = 'Riwayat Persetujuan';
     else if (navKey === 'pelacakan') breadcrumbSubpage.textContent = 'Pelacakan Izin Karyawan';
@@ -1627,8 +1627,11 @@ function updateThemeUI(isDark) {
   const iconEls = document.querySelectorAll('.theme-icon-wrap, #dashThemeIcon, #dashThemeIconEmp, #dashThemeIconApp, #dashThemeIconSec, #dashThemeIconAdm');
   const labelEls = document.querySelectorAll('.theme-text-wrap, #dashThemeLabel, #dashThemeLabelEmp, #dashThemeLabelApp, #dashThemeLabelSec, #dashThemeLabelAdm');
 
+  const iconSunSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>';
+  const iconMoonSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>';
+
   iconEls.forEach(el => {
-    el.textContent = isDark ? '☀️' : '🌙';
+    el.innerHTML = isDark ? iconSunSvg : iconMoonSvg;
   });
 
   labelEls.forEach(el => {
@@ -1637,13 +1640,13 @@ function updateThemeUI(isDark) {
 
   const popoverIcon = document.getElementById('sidebarPopoverThemeIcon');
   const popoverLabel = document.getElementById('sidebarPopoverThemeLabel');
-  if (popoverIcon) popoverIcon.textContent = isDark ? '☀️' : '🌙';
-  if (popoverLabel) popoverLabel.textContent = isDark ? 'Mode Terang' : 'Mode Malam';
+  if (popoverIcon) popoverIcon.innerHTML = isDark ? iconSunSvg : iconMoonSvg;
+  if (popoverLabel) popoverLabel.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
 
   const mProfileThemeBtn = document.getElementById('mProfileThemeToggleBtn');
   if (mProfileThemeBtn) {
-    mProfileThemeBtn.innerHTML = isDark ? '☀️' : '🌙';
-    mProfileThemeBtn.setAttribute('title', isDark ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Malam');
+    mProfileThemeBtn.innerHTML = isDark ? iconSunSvg : iconMoonSvg;
+    mProfileThemeBtn.setAttribute('title', isDark ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap');
   }
 
   // Re-render interactive charts with dark mode styling
@@ -1691,6 +1694,14 @@ function closeSidebarSettingsPopover() {
   const popover = document.getElementById('sidebarSettingsPopover');
   const btn = document.getElementById('btnSidebarSettings');
   if (popover) {
+    const active = document.activeElement;
+    if (active && popover.contains(active)) {
+      if (btn && typeof btn.focus === 'function') {
+        btn.focus();
+      } else if (typeof active.blur === 'function') {
+        active.blur();
+      }
+    }
     popover.classList.remove('open');
     popover.setAttribute('aria-hidden', 'true');
   }

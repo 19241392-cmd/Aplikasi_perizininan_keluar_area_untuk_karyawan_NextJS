@@ -284,10 +284,13 @@
   function getTDept(t) { return t.department || 'Departemen Rekayasa & Pemeliharaan'; }
 
   function formatTipeKepulanganDisplay(type) {
-    if (!type) return 'Kembali ke Area';
+    if (!type) return 'Kembali ke Pabrik';
     const s = String(type).trim();
     if (s === 'Pulang Mendahului' || s.includes('Pulang Mendahului') || s.includes('Pulang Lebih Awal') || s.includes('Tidak Kembali')) {
-      return 'Pulang Lebih Awal';
+      return 'Langsung Pulang (Tidak Kembali)';
+    }
+    if (s === 'Kembali ke Area' || s.includes('Kembali ke Area')) {
+      return 'Kembali ke Pabrik';
     }
     return s;
   }
@@ -671,10 +674,10 @@
             ` : `
               <div style="display: flex; gap: 8px;">
                 <button type="button" class="mobile-btn-danger" style="flex: 1; min-height: 32px; padding: 4px 8px; font-size: 0.72rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" onclick="window.mobileAtasanRejectArrival('${t.id}')">
-                  ✕ Belum Tiba
+                  Belum Tiba
                 </button>
                 <button type="button" class="mobile-btn-approve" style="flex: 1; min-height: 32px; padding: 4px 8px; font-size: 0.72rem; font-weight: 800; background: #059669; color: #ffffff; border: 1.5px solid #059669; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" onclick="window.mobileAtasanConfirmArrival('${t.id}')">
-                  ✓ Ya, Sudah Tiba
+                  Ya, Sudah Tiba
                 </button>
               </div>
               <div style="margin-top: 8px;">
@@ -1066,11 +1069,11 @@
                 ${(t.suratPerintah || t.attachment) ? `
                   <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 8px 12px; font-size: 0.725rem; margin-bottom: 8px;">
                     <div style="display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;">
-                      <span>📄</span>
+                      
                       <span style="color: #166534; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${(t.suratPerintah && t.suratPerintah.name) || (t.attachment && t.attachment.name) || `Tiket-QR-${t.id}`}</span>
                     </div>
                     <button type="button" onclick="event.stopPropagation(); if (typeof window.viewSuratPerintahDetail==='function') window.viewSuratPerintahDetail('${t.id}'); else window.mobileOpenAtasanDetailModal('${t.id}');" style="background: #ffffff; color: #15803d; border: 1px solid #86efac; border-radius: 6px; padding: 4px 8px; font-size: 0.7rem; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;">
-                      👁️ Lihat Dokumen
+                      Lihat Dokumen
                     </button>
                   </div>
                 ` : ''}
@@ -1079,11 +1082,11 @@
                 ${(t.isGroupDinas && Array.isArray(t.members) && t.members.length > 0) ? `
                   <div style="margin: 6px 0 8px 0; padding: 8px 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;">
                     <div style="font-size: 0.7rem; font-weight: 700; color: #1e40af; margin-bottom: 4px;">
-                      👥 Rombongan Dinas (${memberCount} Orang Aktif):
+                      Rombongan Dinas (${memberCount} Orang Aktif):
                     </div>
                     <div style="display: flex; flex-wrap: wrap; gap: 4px;">
                       <span style="font-size: 0.675rem; background: #dbeafe; color: #1e40af; font-weight: 700; padding: 2px 7px; border-radius: 4px;">
-                        👑 ${escapeHtml(t.applicantName)} (Inisiator)
+                        ${escapeHtml(t.applicantName)} (Inisiator)
                       </span>
                       ${t.members.map(m => `
                         <span style="font-size: 0.675rem; background: ${m.status === 'batal' ? '#fee2e2' : '#ffffff'}; color: ${m.status === 'batal' ? '#dc2626' : '#334155'}; padding: 2px 7px; border-radius: 4px; border: 1px solid #cbd5e1; ${m.status === 'batal' ? 'text-decoration: line-through;' : ''}">
@@ -1130,10 +1133,10 @@
                   <!-- Tombol Belum Tiba vs Ya, Sudah Tiba -->
                   <div style="display: flex; gap: 8px;">
                     <button type="button" class="mobile-btn-danger" style="flex: 1; min-height: 32px; padding: 4px 8px; font-size: 0.72rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" onclick="window.mobileAtasanRejectArrival('${t.id}')">
-                      ✕ Belum Tiba
+                      Belum Tiba
                     </button>
                     <button type="button" class="mobile-btn-approve" style="flex: 1; min-height: 32px; padding: 4px 8px; font-size: 0.72rem; font-weight: 800; background: #059669; color: #ffffff; border: 1.5px solid #059669; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" onclick="window.mobileAtasanConfirmArrival('${t.id}')">
-                      ✓ Ya, Sudah Tiba
+                      Ya, Sudah Tiba
                     </button>
                   </div>
 
@@ -1623,7 +1626,7 @@
         ${isPending ? (isReassignedAway ? `
           <div class="mobile-card" style="margin-bottom: 14px; padding: 14px; text-align: center; border: 1.5px solid #fde68a; background: #fffbeb;">
             <div style="font-size: 0.8rem; font-weight: 700; color: #92400e; margin-bottom: 6px;">
-              ⚠️ Hak keputusan persetujuan berada pada <strong>${t.approverName}</strong>
+              Hak keputusan persetujuan berada pada <strong>${t.approverName}</strong>
             </div>
             <div style="font-size: 0.725rem; color: #b45309; margin-bottom: 10px;">
               Tiket pengajuan ini telah dialihkan oleh pemohon ke atasan yang ditunjuk.
@@ -1684,10 +1687,10 @@
             ` : ''}
             <div style="display: flex; gap: 8px;">
               <button type="button" class="mobile-btn-danger" style="flex: 1; min-height: 34px; padding: 4px 8px; font-size: 0.725rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" onclick="window.mobileAtasanRejectArrival('${t.id}')">
-                ✕ Belum Tiba
+                Belum Tiba
               </button>
               <button type="button" class="mobile-btn-primary" style="flex: 1.3; min-height: 34px; padding: 4px 8px; font-size: 0.725rem; font-weight: 800; background: #059669; color: #ffffff; border: 1.5px solid #059669; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" onclick="window.mobileAtasanConfirmArrival('${t.id}')">
-                ✓ Ya, Sudah Tiba
+                Ya, Sudah Tiba
               </button>
             </div>
           </div>
@@ -1695,7 +1698,7 @@
         })() : (t.status === 'Ditolak' ? `
           <div class="mobile-card" style="text-align: center; padding: 14px; background: #fef2f2; border: 1.5px solid #fca5a5; margin-bottom: 14px;">
             <div style="font-size: 0.85rem; font-weight: 800; color: #991b1b; margin-bottom: 4px;">
-              ✕ Pengajuan Ditolak
+              Pengajuan Ditolak
             </div>
             <div style="font-size: 0.725rem; color: #7f1d1d; margin-bottom: 10px;">
               Alasan penolakan: "${t.rejectionReason || 'Alasan dinas belum memadai.'}"
@@ -1912,8 +1915,8 @@
 
           <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px;">
             <span style="font-family: monospace; font-size: 0.75rem; font-weight: 700; color: #475569;">${t.id}</span>
-            ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">🚨 Darurat</span>' : ''}
-            ${(t.isGroupDinas || (Array.isArray(t.members) && t.members.length > 0)) ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">👥 Tim</span>' : ''}
+            ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">Darurat</span>' : ''}
+            ${(t.isGroupDinas || (Array.isArray(t.members) && t.members.length > 0)) ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">Tim</span>' : ''}
           </div>
           ${t.reassignedTo ? `<div style="font-size: 0.7rem; color: #b45309; font-weight: 700; margin-bottom: 2px;">↳ Dialihkan ke ${t.reassignedTo}</div>` : ''}
           <div style="font-size: 0.7rem; color: #64748b; margin-bottom: 6px;">
@@ -1945,7 +1948,7 @@
             <div style="margin: 8px 0 10px 0; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
                 <span style="font-size: 0.725rem; font-weight: 800; color: #1e293b; text-transform: uppercase; letter-spacing: 0.3px;">
-                  👥 Tim Dinas Bersama
+                  Tim Dinas Bersama
                 </span>
                 <span style="font-size: 0.675rem; font-weight: 700; color: #2563eb; background: #eff6ff; padding: 2px 7px; border-radius: 999px; border: 1px solid #bfdbfe;">
                   ${((t.initiatorCancelled ? 0 : 1) + t.members.filter(m => m.status !== 'batal').length)} Orang Aktif
@@ -1979,7 +1982,7 @@
           ${t.status === 'Menunggu Verifikasi Atasan' ? `
             <div style="margin: 6px 0; padding: 8px 10px; background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 8px;">
               <div style="font-size: 0.725rem; font-weight: 700; color: #1e40af; margin-bottom: 2px;">
-                🏢 Tap In Gerbang Masuk (${t.tapInTime || (t.arrivalReportedAt ? formatTimeOnly(t.arrivalReportedAt) : 'Baru saja')})
+                Tap In Gerbang Masuk (${t.tapInTime || (t.arrivalReportedAt ? formatTimeOnly(t.arrivalReportedAt) : 'Baru saja')})
               </div>
               <div style="font-size: 0.675rem; color: #3b82f6;">
                 Personel tim dinas telah tap in di gerbang. Menunggu verifikasi fisik kehadiran di Antrean Persetujuan.
@@ -1987,7 +1990,7 @@
             </div>
           ` : (t.status === 'Menunggu Bukti Kedatangan' ? `
             <div class="proof-reason-alert-box" style="margin: 6px 0; padding: 8px 10px; border-radius: 8px; font-size: 0.7rem;">
-              <strong>📷 Menunggu Bukti Foto Karyawan:</strong> "${escapeHtml(t.arrivalRejectReason || '-')}"
+              <strong>Menunggu Bukti Foto Karyawan:</strong> "${escapeHtml(t.arrivalRejectReason || '-')}"
             </div>
           ` : '')}
 
@@ -2263,8 +2266,8 @@
 
           <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px;">
             <span style="font-family: monospace; font-size: 0.75rem; font-weight: 700; color: #475569;">${t.id}</span>
-            ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">🚨 Darurat</span>' : ''}
-            ${(t.isGroupDinas || (Array.isArray(t.members) && t.members.length > 0)) ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">👥 Tim</span>' : ''}
+            ${isEmergency ? '<span class="mobile-badge darurat" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">Darurat</span>' : ''}
+            ${(t.isGroupDinas || (Array.isArray(t.members) && t.members.length > 0)) ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">Tim</span>' : ''}
           </div>
           ${t.reassignedTo ? `<div style="font-size: 0.7rem; color: #b45309; font-weight: 700; margin-bottom: 2px;">↳ Dialihkan ke ${t.reassignedTo}</div>` : ''}
           <div style="font-size: 0.7rem; color: #64748b; margin-bottom: 6px;">
@@ -2546,7 +2549,7 @@
 
         ${(t.status === 'Selesai' || Boolean(t.scanInTime)) ? `
         <div class="mobile-card" style="margin-bottom: 12px; padding: 14px; text-align: center; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px;">
-          <div style="font-size: 0.85rem; font-weight: 800; color: #166534; margin-bottom: 4px;">✓ Tiket Telah Selesai (Tap In)</div>
+          <div style="font-size: 0.85rem; font-weight: 800; color: #166534; margin-bottom: 4px;">Tiket Telah Selesai (Tap In)</div>
           <div style="font-size: 0.725rem; color: #15803d; line-height: 1.4;">Karyawan telah tiba kembali di kawasan pabrik dan melakukan Tap In kartu akses. Konfirmasi perpanjangan waktu ditutup otomatis.</div>
         </div>
         ` : `
@@ -2829,7 +2832,7 @@
               <div style="font-size: 0.7rem; color: #64748b; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">DOKUMEN SURAT PERINTAH / TUGAS</div>
               <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
                 <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                  <span style="font-size: 1.1rem;">📄</span>
+                  
                   <div style="min-width: 0;">
                     <div style="font-size: 0.775rem; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px;">${escapeHtml(t.suratPerintah.name)}</div>
                     <div style="font-size: 0.675rem; color: #64748b;">${escapeHtml(t.suratPerintah.size || 'Dokumen Resmi')} • Terlampir</div>
@@ -2846,7 +2849,7 @@
           ${isPending ? (isReassignedAway ? `
             <div class="mobile-card" style="margin-bottom: 14px; padding: 14px; text-align: center; border: 1.5px solid #fde68a; background: #fffbeb;">
               <div style="font-size: 0.8rem; font-weight: 700; color: #92400e; margin-bottom: 6px;">
-                ⚠️ Hak keputusan persetujuan berada pada <strong>${t.approverName}</strong>
+                Hak keputusan persetujuan berada pada <strong>${t.approverName}</strong>
               </div>
               <div style="font-size: 0.725rem; color: #b45309;">
                 Tiket pengajuan ini telah dialihkan oleh pemohon ke atasan yang ditunjuk.
@@ -2904,10 +2907,10 @@
               ` : ''}
               <div style="display: flex; gap: 8px;">
                 <button type="button" class="mobile-btn-danger" style="flex: 1; min-height: 38px; padding: 4px 8px; font-size: 0.725rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" onclick="window.mobileAtasanRejectArrival('${t.id}')">
-                  ✕ Belum Tiba
+                  Belum Tiba
                 </button>
                 <button type="button" class="mobile-btn-primary" style="flex: 1.3; min-height: 38px; padding: 4px 8px; font-size: 0.725rem; font-weight: 800; background: #059669; color: #ffffff; border: 1.5px solid #059669; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" onclick="window.mobileAtasanConfirmArrival('${t.id}')">
-                  ✓ Ya, Sudah Tiba
+                  Ya, Sudah Tiba
                 </button>
               </div>
             </div>
@@ -3312,7 +3315,7 @@
         <div style="background: ${isEmerg ? '#fff5f5' : '#f8fafc'}; border: 1px solid ${isEmerg ? '#fecaca' : '#e2e8f0'}; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start;">
             <div style="font-size: 0.825rem; font-weight: 800; color: #0f172a; margin-bottom: 2px;">${getTName(t)}</div>
-            ${isEmerg ? '<span style="font-size: 0.65rem; color: #b91c1c; background: #fee2e2; border: 1px solid #fca5a5; font-weight: 800; padding: 2px 6px; border-radius: 4px;">🚨 Darurat</span>' : ''}
+            ${isEmerg ? '<span style="font-size: 0.65rem; color: #b91c1c; background: #fee2e2; border: 1px solid #fca5a5; font-weight: 800; padding: 2px 6px; border-radius: 4px;">Darurat</span>' : ''}
           </div>
           <div style="font-size: 0.725rem; color: #64748b;">${getTNip(t)} • ${t.department || 'Departemen Rekayasa & Pemeliharaan'}</div>
           <div style="border-top: 1px dashed ${isEmerg ? '#fca5a5' : '#e2e8f0'}; margin-top: 6px; padding-top: 6px; font-size: 0.725rem; color: #334155; display: flex; flex-direction: column; gap: 2px;">
@@ -3333,7 +3336,7 @@
             Batal
           </button>
           <button type="button" class="mobile-btn-primary" style="flex: 1.5; min-height: 44px; font-size: 0.8rem; font-weight: 800; background: #059669; border-color: #059669; color: #ffffff; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" onclick="window.mobileConfirmApproveFromModal('${t.id}')">
-            ✓ ${isEmerg ? 'Otorisasi Darurat' : 'Setujui Pengajuan'}
+            ${isEmerg ? 'Otorisasi Darurat' : 'Setujui Pengajuan'}
           </button>
         </div>
       </div>
@@ -3411,7 +3414,7 @@
         <div style="background: #fff5f5; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start;">
             <div style="font-size: 0.825rem; font-weight: 800; color: #0f172a; margin-bottom: 2px;">${getTName(t)}</div>
-            ${isEmerg ? '<span style="font-size: 0.65rem; color: #b91c1c; background: #fee2e2; border: 1px solid #fca5a5; font-weight: 800; padding: 2px 6px; border-radius: 4px;">🚨 Darurat</span>' : ''}
+            ${isEmerg ? '<span style="font-size: 0.65rem; color: #b91c1c; background: #fee2e2; border: 1px solid #fca5a5; font-weight: 800; padding: 2px 6px; border-radius: 4px;">Darurat</span>' : ''}
           </div>
           <div style="font-size: 0.725rem; color: #64748b;">${getTNip(t)} • ${t.department || 'Departemen Rekayasa & Pemeliharaan'}</div>
           <div style="border-top: 1px dashed #fca5a5; margin-top: 6px; padding-top: 6px; font-size: 0.725rem; color: #334155; display: flex; flex-direction: column; gap: 2px;">
@@ -3437,7 +3440,7 @@
             Batal
           </button>
           <button type="button" class="mobile-btn-danger" style="flex: 1.5; min-height: 44px; font-size: 0.8rem; font-weight: 800; background: #dc2626; border: 1.5px solid #dc2626; color: #ffffff; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;" onclick="window.mobileConfirmRejectFromModal('${t.id}')">
-            ✕ Tolak Pengajuan
+            Tolak Pengajuan
           </button>
         </div>
       </div>

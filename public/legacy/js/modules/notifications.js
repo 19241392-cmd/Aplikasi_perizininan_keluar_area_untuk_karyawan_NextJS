@@ -868,7 +868,7 @@
     if (notifs.length === 0) {
       container.innerHTML = `
         <div style="padding: 30px 16px; text-align: center; color: #64748b; background: #ffffff;">
-          <div style="font-size: 1.8rem; margin-bottom: 6px;">🔔</div>
+          <div style="font-size: 1.8rem; margin-bottom: 6px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></div>
           <div style="font-weight: 800; color: #0f172a; font-size: 0.875rem;">Tidak ada notifikasi baru</div>
           <div style="font-size: 0.735rem; color: #64748b; margin-top: 3px; line-height: 1.4;">Semua notifikasi telah dibaca. Buka halaman notifikasi untuk melihat riwayat lengkap.</div>
         </div>
@@ -1054,7 +1054,7 @@
       </div>
     ` : `
       <div class="mobile-card" style="text-align: center; padding: 44px 16px; color: #64748b; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px;">
-        <div style="font-size: 2rem; margin-bottom: 8px;">🔔</div>
+        <div style="font-size: 2rem; margin-bottom: 8px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></div>
         <div style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin-bottom: 4px;">Tidak Ada Notifikasi</div>
         <div style="font-size: 0.775rem; color: #64748b; line-height: 1.45;">${cleanTab === 'unread' ? 'Semua notifikasi telah Anda baca.' : 'Seluruh riwayat pemberitahuan aktivitas akan tampil di sini.'}</div>
       </div>
@@ -1076,7 +1076,7 @@
         actionsWrap.innerHTML = `
           ${unreadTotal > 0 ? `
             <button type="button" style="height: 34px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; font-size: 0.725rem; font-weight: 700; cursor: pointer; padding: 0 10px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box;" onclick="window.markAllNotificationsAsRead(); window.renderMobileFullNotifikasiPage('${cleanTab}')">
-              ✓ Tandai dibaca
+              Tandai dibaca
             </button>
           ` : ''}
           ${allNotifsCount > 0 ? `
@@ -1118,7 +1118,7 @@
           <div id="mNotifToolbarActions" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
             ${unreadTotal > 0 ? `
               <button type="button" style="height: 34px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; font-size: 0.725rem; font-weight: 700; cursor: pointer; padding: 0 10px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box;" onclick="window.markAllNotificationsAsRead(); window.renderMobileFullNotifikasiPage('${cleanTab}')">
-                ✓ Tandai dibaca
+                Tandai dibaca
               </button>
             ` : ''}
             ${allNotifsCount > 0 ? `
@@ -1235,7 +1235,7 @@
     if (notifs.length === 0) {
       container.innerHTML = `
         <div style="padding: 30px 16px; text-align: center; color: #64748b;">
-          <div style="font-size: 1.5rem; margin-bottom: 6px;">🔔</div>
+          <div style="font-size: 1.5rem; margin-bottom: 6px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></div>
           <div style="font-weight: 700; color: var(--text-primary, #0f172a); font-size: 0.85rem;">Tidak ada notifikasi baru</div>
           <div style="font-size: 0.75rem; margin-top: 2px;">Semua notifikasi telah dibaca. Buka halaman notifikasi untuk melihat riwayat lengkap.</div>
         </div>
@@ -1301,7 +1301,7 @@
             </div>
             ${unreadCount > 0 ? `
               <button type="button" class="btn-card-detail btn-figma-secondary" style="font-weight: 700; height: 38px; padding: 0 14px; font-size: 0.785rem; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;" onclick="window.markAllNotificationsAsRead(); window.renderDesktopFullNotifikasiPage('${filterTab}')">
-                ✓ Tandai semua dibaca
+                Tandai Semua Dibaca
               </button>
             ` : ''}
             <button type="button" class="btn-clear-history btn-danger-solid" style="height: 38px; cursor: ${allNotifsList.length > 0 ? 'pointer' : 'not-allowed'}; opacity: ${allNotifsList.length > 0 ? '1' : '0.4'};" ${allNotifsList.length > 0 ? `onclick="window.confirmClearAllNotifications('${filterTab}')"` : 'disabled'} title="Hapus Semua Notifikasi">
@@ -1347,7 +1347,7 @@
             `;
           }).join('') : `
             <div class="card" style="padding: 40px; text-align: center; border-radius: 12px;">
-              <div style="font-size: 2rem; margin-bottom: 8px; color: #94a3b8;">🔔</div>
+              <div style="font-size: 2rem; margin-bottom: 8px; color: #94a3b8;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></div>
               <div style="font-weight: 800; font-size: 1rem; color: var(--text-primary, #0f172a);">Belum Ada Notifikasi</div>
               <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">Pemberitahuan terkait aktivitas pengajuan izin akan ditampilkan di sini.</div>
             </div>

@@ -108,10 +108,13 @@
   function getTNip(t) { return t.applicantNip || t.employeeNip || 'PK-2024-8841'; }
 
   function formatTipeKepulanganDisplay(type) {
-    if (!type) return 'Kembali ke Area';
+    if (!type) return 'Kembali ke Pabrik';
     const s = String(type).trim();
     if (s === 'Pulang Mendahului' || s.includes('Pulang Mendahului') || s.includes('Pulang Lebih Awal') || s.includes('Tidak Kembali')) {
-      return 'Pulang Lebih Awal';
+      return 'Langsung Pulang (Tidak Kembali)';
+    }
+    if (s === 'Kembali ke Area' || s.includes('Kembali ke Area')) {
+      return 'Kembali ke Pabrik';
     }
     return s;
   }
@@ -718,7 +721,7 @@
           </div>
 
           <div style="font-size: 0.725rem; color: #047857; font-weight: 700; margin-bottom: 2px;">${t.category} • ${getTType(t)}</div>
-          <div class="mobile-clamp-1" style="font-size: 0.8rem; font-weight: 800; color: #1e293b; margin-bottom: 2px; word-break: break-word; overflow-wrap: anywhere; line-height: 1.35;" title="${((t.destination && t.destination.trim()) ? t.destination.trim() : 'Tanpa tujuan').replace(/"/g, '&quot;')}">📍 ${(t.destination && t.destination.trim()) ? t.destination.trim() : 'Tanpa tujuan'}</div>
+          <div class="mobile-clamp-1" style="font-size: 0.8rem; font-weight: 800; color: #1e293b; margin-bottom: 2px; word-break: break-word; overflow-wrap: anywhere; line-height: 1.35;" title="${((t.destination && t.destination.trim()) ? t.destination.trim() : 'Tanpa tujuan').replace(/"/g, '&quot;')}">${(t.destination && t.destination.trim()) ? t.destination.trim() : 'Tanpa tujuan'}</div>
           <div style="font-size: 0.7rem; color: #64748b; margin-bottom: 6px;">Rencana : ${t.createdAt ? t.createdAt.split(',')[0] : '19 Okt 2026'} • ${exitPlanT} – ${returnT}</div>
 
           <div class="mobile-ticket-grid-meta" style="margin-bottom: 8px;">
@@ -957,8 +960,8 @@
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
             <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
               <span style="font-family: monospace; font-size: 0.875rem; font-weight: 800; color: #0f172a;">${t.id}</span>
-              ${isEmergencyTicket ? '<span class="mobile-badge" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">🚨 Darurat</span>' : ''}
-              ${(t.isGroupDinas || (Array.isArray(t.members) && t.members.length > 0)) ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">👥 Tim</span>' : ''}
+              ${isEmergencyTicket ? '<span class="mobile-badge" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">Darurat</span>' : ''}
+              ${(t.isGroupDinas || (Array.isArray(t.members) && t.members.length > 0)) ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;">Tim</span>' : ''}
             </div>
             ${(() => {
               const isLateDone = (t.status === 'Selesai' && (t.isLate || t.lateMinutes > 0 || (t.scanInTime && t.scanInTime.includes('[Terlambat]')))) || t.status === 'Terlambat';
@@ -982,7 +985,7 @@
 
           <!-- Baris 4: Tujuan / Lokasi Keluar -->
           <div class="mobile-clamp-1" style="font-size: 0.825rem; font-weight: 400; color: #334155; margin-bottom: 4px; line-height: 1.35; word-break: break-word; overflow-wrap: anywhere;" title="${destText.replace(/"/g, '&quot;')}">
-            📍 ${destText}
+            ${destText}
           </div>
 
           <!-- Baris 5: Rencana Waktu -->
@@ -1015,9 +1018,9 @@
           <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid #f1f5f9; margin-top: 4px; gap: 8px;">
             <div style="font-size: 0.7rem; font-weight: 600; color: ${isCompleted ? '#047857' : (isLate ? '#b91c1c' : '#475569')};">
               ${isCompleted
-                ? `✓ Selesai ${isLate ? 'terlambat' : 'tepat waktu'}`
+                ? `Selesai ${isLate ? 'terlambat' : 'tepat waktu'}`
                 : (isLate
-                  ? `⚠️ Terlambat ${t.lateMinutes || 30} menit`
+                  ? `Terlambat ${t.lateMinutes || 30} menit`
                   : (t.status === 'Sedang di Luar'
                     ? '• Sedang di luar kawasan'
                     : '• Siap verifikasi keluar gerbang'
@@ -1056,8 +1059,8 @@
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
             <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
               <span style="font-family: monospace; font-size: 0.85rem; font-weight: 800; color: #0f172a;">${t.id}</span>
-              ${isEmergencyTicket ? '<span class="mobile-badge" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.6rem; font-weight: 800; padding: 1px 4px; border-radius: 4px;">🚨 Darurat</span>' : ''}
-              ${(t.isGroupDinas || (Array.isArray(t.members) && t.members.length > 0)) ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.6rem; font-weight: 800; padding: 1px 4px; border-radius: 4px;">👥 Tim</span>' : ''}
+              ${isEmergencyTicket ? '<span class="mobile-badge" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.6rem; font-weight: 800; padding: 1px 4px; border-radius: 4px;">Darurat</span>' : ''}
+              ${(t.isGroupDinas || (Array.isArray(t.members) && t.members.length > 0)) ? '<span class="mobile-badge rombongan" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.6rem; font-weight: 800; padding: 1px 4px; border-radius: 4px;">Tim</span>' : ''}
             </div>
             ${(() => {
               const isLateDone = (t.status === 'Selesai' && (t.isLate || t.lateMinutes > 0 || (t.scanInTime && t.scanInTime.includes('[Terlambat]')))) || t.status === 'Terlambat';
@@ -1079,7 +1082,7 @@
             ${t.category || 'Dinas Kantor'} • ${typeDisplay}
           </div>
           <div class="mobile-clamp-1" style="font-size: 0.8rem; font-weight: 400; color: #334155; margin-bottom: 6px; word-break: break-word; overflow-wrap: anywhere; line-height: 1.35;" title="${destText.replace(/"/g, '&quot;')}">
-            📍 ${destText}
+            ${destText}
           </div>
 
           <!-- Baris 4: Info Gerbang Aktual + Tombol Lihat Detail -->
@@ -1361,7 +1364,7 @@
           ${(t.isGroupDinas && Array.isArray(t.members) && t.members.length > 0) ? `
             <div class="mobile-card" style="margin-bottom: 8px; padding: 12px 14px; background: #eff6ff; border: 1.5px solid #bfdbfe;">
               <div style="font-size: 0.7rem; color: #1e40af; font-weight: 800; text-transform: uppercase; margin-bottom: 6px;">
-                👥 Tim Dinas (${((t.initiatorCancelled ? 0 : 1) + t.members.filter(m => m.status !== 'batal').length)} Orang Aktif)
+                Tim Dinas (${((t.initiatorCancelled ? 0 : 1) + t.members.filter(m => m.status !== 'batal').length)} Orang Aktif)
               </div>
               <div style="font-size: 0.725rem; display: flex; flex-direction: column; gap: 4px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: #ffffff; border-radius: 4px; border: 1px solid #e2e8f0;">
@@ -1384,7 +1387,7 @@
               <div style="font-size: 0.7rem; color: #166534; font-weight: 800; margin-bottom: 4px; text-transform: uppercase;">DOKUMEN SURAT PERINTAH DINAS</div>
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <span style="font-size: 1.25rem;">📄</span>
+                  
                   <div>
                     <div style="font-size: 0.775rem; font-weight: 700; color: #0f172a;">${escapeHtml(t.suratPerintah.name || 'Surat_Perintah_Dinas.pdf')}</div>
                     <div style="font-size: 0.675rem; color: #15803d;">${Math.round((t.suratPerintah.size || 140000)/1024)} KB • Terlampir Resmi</div>
@@ -1458,7 +1461,7 @@
         <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 8px;">
           ${(t.status === 'Ditolak') ? `
             <div style="background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 10px; font-size: 0.75rem; color: #991b1b; text-align: center; font-weight: 700;">
-              🚫 Akses Keluar Ditolak: Pengajuan ini telah DITOLAK oleh Atasan. Akses gerbang dilarang.
+              Akses Keluar Ditolak: Pengajuan ini telah DITOLAK oleh Atasan. Akses gerbang dilarang.
             </div>
           ` : ''}
 
@@ -1470,7 +1473,7 @@
 
           ${(t.status === 'Menunggu Persetujuan' || t.status === 'Menunggu Otorisasi Darurat') ? `
             <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px; font-size: 0.725rem; color: #92400e; text-align: center; font-weight: 700;">
-              ⚠️ Akses Belum Diizinkan: Tiket belum disetujui oleh Atasan.
+              Akses Belum Diizinkan: Tiket belum disetujui oleh Atasan.
             </div>
           ` : ''}
 
@@ -1970,7 +1973,7 @@
       if (activeBar) activeBar.style.display = 'flex';
       if (statusMsg) {
         statusMsg.style.display = 'block';
-        statusMsg.innerHTML = '<span style="color: #047857; font-weight: 700;">✓ Kamera aktif: Arahkan ke QR Code tiket...</span>';
+        statusMsg.innerHTML = '<span style="color: #047857; font-weight: 700;">Kamera aktif: Arahkan ke QR Code tiket...</span>';
       }
 
       // Viewfinder native Html5Qrcode aktif secara otomatis tanpa overlay hijau tambahan
@@ -1995,13 +1998,13 @@
         userMsg = 'Kamera live diblokir Chrome pada alamat HTTP IP lokal. Gunakan tombol Unggah Gambar QR (bisa langsung jepret kamera HP).';
         userHtml = `
           <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 10px 12px; text-align: left; margin-top: 6px;">
-            <div style="font-weight: 800; color: #b91c1c; font-size: 0.775rem; margin-bottom: 4px;">⚠️ Kamera Live Diblokir oleh Kebijakan Chrome (HTTP IP)</div>
+            <div style="font-weight: 800; color: #b91c1c; font-size: 0.775rem; margin-bottom: 4px;">Kamera Live Diblokir oleh Kebijakan Chrome (HTTP IP)</div>
             <p style="font-size: 0.725rem; color: #7f1d1d; margin: 0 0 8px 0; line-height: 1.4;">
               Chrome Android membatasi streaming kamera langsung hanya pada <strong>HTTPS</strong> atau <strong>localhost</strong>.
             </p>
             <div style="display: flex; flex-direction: column; gap: 6px;">
               <button type="button" class="mobile-btn-primary" style="padding: 8px 12px; font-size: 0.75rem; font-weight: 700; width: 100%;" onclick="window.mobileTriggerUploadQr()">
-                📸 Jepret QR dengan Kamera HP Sekarang
+                Ambil Foto QR dengan Kamera
               </button>
             </div>
             <div style="font-size: 0.675rem; color: #991b1b; margin-top: 6px; border-top: 1px solid #fee2e2; padding-top: 4px;">
@@ -2089,15 +2092,15 @@
 
     if (t.status === 'Disetujui') {
       if (typeof window.showToast === 'function') {
-        window.showToast(`✓ QR Terbaca: #${t.id} valid. Siap Scan Out!`, 'success');
+        window.showToast(`QR Terbaca: #${t.id} valid. Siap Scan Out!`, 'success');
       }
     } else if (t.status === 'Sedang di Luar' || t.status === 'Terlambat') {
       if (typeof window.showToast === 'function') {
-        window.showToast(`✓ QR Terbaca: #${t.id} sedang berada di luar area.`, 'info');
+        window.showToast(`QR Terbaca: #${t.id} sedang berada di luar area.`, 'info');
       }
     } else {
       if (typeof window.showToast === 'function') {
-        window.showToast(`✓ QR Terbaca: #${t.id} (${t.status})`, 'info');
+        window.showToast(`QR Terbaca: #${t.id} (${t.status})`, 'info');
       }
     }
 
@@ -2544,7 +2547,7 @@
         btnTorch.style.borderColor = isMobileTorchOn ? '#eab308' : '#cbd5e1';
       }
       if (typeof window.showToast === 'function') {
-        window.showToast(isMobileTorchOn ? '🔦 Lampu senter aktif' : 'Lampu senter dimatikan', 'info');
+        window.showToast(isMobileTorchOn ? 'Lampu senter aktif' : 'Lampu senter dimatikan', 'info');
       }
     } catch (err) {
       console.warn('Torch toggle error:', err);

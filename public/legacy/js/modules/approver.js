@@ -488,7 +488,7 @@ function renderApproverDashboard() {
               </div>
             </div>
             <div style="font-size: 0.75rem; color: ${isFaceScanMethod ? '#7e22ce' : '#047857'}; font-weight: 700;">
-              ${isFaceScanMethod ? '🤳 Metode: Scan Wajah Atasan di Tempat (Karyawan akan memindai wajah Anda)' : '📱 Metode: Persetujuan Langsung Atasan di App'}
+              ${isFaceScanMethod ? 'Metode: Verifikasi Wajah Atasan di Lokasi (Karyawan memindai wajah Anda)' : 'Metode: Persetujuan Langsung via Aplikasi'}
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.25rem; padding-top: 0.5rem; border-top: 1px solid #fecdd3; flex-wrap: wrap; gap: 0.5rem;">
               <span style="font-size: 0.725rem; color: #9f1239; font-family: var(--font-mono);">
@@ -618,7 +618,7 @@ function renderApproverDashboard() {
           <div class="feed-item" style="${isEmergency ? 'background: #fff1f2;' : (isOverdue ? 'background: #fff5f5;' : '')}">
             <div class="feed-item-left">
               <div class="feed-item-icon" style="background: ${isEmergency ? '#ffe4e6' : (isOverdue ? 'var(--rose-light)' : '#e0f2fe')}; color: ${isEmergency ? '#b91c1c' : (isOverdue ? 'var(--rose-danger)' : '#0284c7')};">
-                ${isEmergency ? '🚨' : (isOverdue ? '⚠️' : '🚗')}
+                ${isEmergency ? ICON_ALERT_BADGE : (isOverdue ? ICON_WARN_BADGE : ICON_CAR_BADGE)}
               </div>
               <div>
                 <div class="feed-item-title" style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
@@ -841,10 +841,10 @@ function renderApproverCards(list, containerElement, isTracking = false) {
               </div>
               <div style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px;">
                 <span style="font-weight: 700; font-size: 0.75rem; color: ${isRiwayatView ? 'var(--text-secondary, #475569)' : (isDinas ? '#059669' : '#d97706')}; white-space: nowrap;">${displayCategory}</span>
-                ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
+                ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
                 ${isGroupDinas ? (() => {
         const groupCount = (t.initiatorCancelled ? 0 : 1) + (Array.isArray(t.members) ? t.members.filter(m => m.status !== 'batal').length : (t.memberCount || 2));
-        return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>`;
+        return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>`;
       })() : ''}
               </div>
             </div>
@@ -989,30 +989,30 @@ function renderApproverCards(list, containerElement, isTracking = false) {
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%;">
                     ${(t.status === 'Sedang di Luar' || t.status === 'Terlambat') && t.pendingExtension && t.pendingExtension.status === 'Menunggu Persetujuan' && t.status !== 'Menunggu Verifikasi Atasan' ? `
                       <button class="btn-reject" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #b91c1c; color: #ffffff; border: none;" onclick="openRejectExtensionModal('${t.id}')">
-                        ✕ Tolak
+                        Tolak
                       </button>
                       <button class="btn-approve" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #047857; color: #ffffff; border: none;" onclick="approveExtensionRequest('${t.id}')">
-                        ✓ Setujui
+                        Setujui
                       </button>
                     ` : (isEmergDeciding ? (
               t.selectedMethod === 'facescan' ? `
                         <div style="grid-column: span 2; display: flex; align-items: center; justify-content: center; background: #faf5ff; border: 1px solid #e9d5ff; padding: 0.4rem 0.65rem; border-radius: 6px;">
-                          <span style="font-size: 0.725rem; color: #7e22ce; font-weight: 700;">🤳 Otorisasi Scan Wajah di Tempat (Menunggu Pemohon)</span>
+                          <span style="font-size: 0.725rem; color: #7e22ce; font-weight: 700;">Verifikasi Wajah di Lokasi (Menunggu Pemohon)</span>
                         </div>
                       ` : `
                         <button class="btn-reject" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #b91c1c; color: #ffffff; border: none;" onclick="openRejectModal('${t.id}')">
-                          ✕ Tolak Darurat
+                          Tolak Darurat
                         </button>
                         <button class="btn-approve" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #047857; color: #ffffff; border: none;" onclick="window.emergencyDirectApprove('${t.id}')">
-                          ✓ Setujui
+                          Setujui
                         </button>
                       `
             ) : `
                       <button class="btn-reject" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.85rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #b91c1c; color: #ffffff; border: none;" onclick="openRejectModal('${t.id}')">
-                        ✕ Tolak
+                        Tolak
                       </button>
                       <button class="btn-approve" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.85rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #047857; color: #ffffff; border: none;" onclick="openApproveModal('${t.id}')">
-                        ✓ Setujui
+                        Setujui
                       </button>
                     `)}
                   </div>
@@ -1097,10 +1097,10 @@ function renderApproverCards(list, containerElement, isTracking = false) {
                   ` : ''}
                   <div style="display: flex; gap: 0.45rem; width: 100%;">
                     <button type="button" class="btn-reject" style="flex: 1; min-height: 34px; justify-content: center; font-size: 0.75rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.3rem;" onclick="window.rejectArrivalByApprover('${t.id}')">
-                      ✕ Belum Tiba
+                      Belum Tiba
                     </button>
                     <button type="button" class="btn-approve" style="flex: 1.3; min-height: 34px; justify-content: center; font-size: 0.75rem; font-weight: 800; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.3rem;" onclick="window.confirmArrivalByApprover('${t.id}')">
-                      ✓ Ya, Sudah Tiba
+                      Ya, Sudah Tiba
                     </button>
                   </div>
                   <button class="btn-card-detail" style="width: 100%; padding: 0.35rem 0.5rem; font-size: 0.75rem; font-weight: 600; min-height: 32px; justify-content: center; display: inline-flex; align-items: center; gap: 0.35rem; border-radius: 6px;" onclick="openTicketDetail('${t.id}', 'detail')" title="Lihat Rincian Lengkap">
@@ -1174,7 +1174,7 @@ function renderApproverTable(list, containerElement, isReadOnlyMonitoring = fals
     let catatanHtml = `<span style="color: var(--text-muted); font-size: 0.75rem;">-</span>`;
     if (t.status === 'Menunggu Verifikasi Atasan') {
       catatanHtml = t.arrivalProofPhoto
-        ? `<span style="color: #2563eb; font-size: 0.74rem; font-weight: 600;">📷 Foto Bukti Kedatangan (Putaran #${t.arrivalRejectionRound || 1}) siap ditinjau</span>`
+        ? `<span style="color: #2563eb; font-size: 0.74rem; font-weight: 600;">Foto Bukti Kedatangan (Putaran #${t.arrivalRejectionRound || 1}) siap ditinjau</span>`
         : `<span style="color: #0f172a; font-size: 0.74rem; font-weight: 600;">Tap In Gerbang (${t.tapInTime || t.arrivalReportedTime || 'Terkunci'}) — Perlu konfirmasi fisik</span>`;
     } else if (t.status === 'Menunggu Bukti Kedatangan') {
       catatanHtml = `<span style="color: #d97706; font-size: 0.74rem; font-weight: 600;">Putaran #${t.arrivalRejectionRound || 1}: "${t.arrivalRejectReason || 'Menunggu bukti foto'}"</span>`;
@@ -1216,7 +1216,7 @@ function renderApproverTable(list, containerElement, isReadOnlyMonitoring = fals
         extraAntrianBtns = `
                   ${t.arrivalProofPhoto ? `
                     <button type="button" class="btn-pill-action btn-pill-detail" onclick="event.stopPropagation(); if(typeof window.viewArrivalProofPhoto==='function') window.viewArrivalProofPhoto('${t.id}')" title="Lihat Foto Bukti Kedatangan">
-                      <span>📷 Foto</span>
+                      <span>Foto</span>
                     </button>
                   ` : ''}
                   <button type="button" class="btn-reject" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; background: #dc2626; color: #ffffff; border: 1px solid #dc2626; border-radius: 8px; cursor: pointer;" onclick="event.stopPropagation(); window.rejectArrivalByApprover('${t.id}')" title="Belum Tiba" aria-label="Belum Tiba">
@@ -1237,7 +1237,7 @@ function renderApproverTable(list, containerElement, isReadOnlyMonitoring = fals
                 `;
       } else if (isEmergDeciding) {
         extraAntrianBtns = t.selectedMethod === 'facescan' ? `
-                  <span style="font-size: 0.72rem; color: #7e22ce; background: #faf5ff; border: 1px solid #e9d5ff; padding: 0.28rem 0.55rem; border-radius: 6px; font-weight: 700;">🤳 Scan Wajah (Menunggu)</span>
+                  <span style="font-size: 0.72rem; color: #7e22ce; background: #faf5ff; border: 1px solid #e9d5ff; padding: 0.28rem 0.55rem; border-radius: 6px; font-weight: 700;">Verifikasi Wajah (Menunggu)</span>
                 ` : `
                   <button type="button" class="btn-reject" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; border-radius: 8px; cursor: pointer;" onclick="event.stopPropagation(); openRejectModal('${t.id}')" title="Tolak" aria-label="Tolak">
                     ✕
@@ -1286,16 +1286,16 @@ function renderApproverTable(list, containerElement, isReadOnlyMonitoring = fals
                   <div style="font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); font-size: 0.8rem; white-space: nowrap;">${t.id}</div>
                   ${(isEmergency || isGroupDinas) ? `
                     <div style="display: flex; align-items: center; gap: 4px; margin-top: 3px; flex-wrap: wrap;">
-                      ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
+                      ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
                       ${isGroupDinas ? (() => {
                         const groupCount = (t.initiatorCancelled ? 0 : 1) + (Array.isArray(t.members) ? t.members.filter(m => m.status !== 'batal').length : (t.memberCount || 2));
-                        return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>`;
+                        return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>`;
                       })() : ''}
                     </div>
                   ` : ''}
                   <div style="font-size: 0.725rem; color: var(--text-muted); margin-top: 3px; line-height: 1.35;">
                     <div>${displayCategory}</div>
-                    <div>${t.type || 'Kembali ke Area'}</div>
+                    <div>${typeof window.formatReturnTypeLabel === 'function' ? window.formatReturnTypeLabel(t.type) : (t.type || 'Kembali ke Pabrik')}</div>
                   </div>
                 </td>
                 <td style="vertical-align: middle;">

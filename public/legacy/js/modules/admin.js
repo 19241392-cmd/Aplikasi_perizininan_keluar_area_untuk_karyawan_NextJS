@@ -548,7 +548,7 @@ function renderAdminAudit() {
     tbody.innerHTML = `
       <tr>
         <td colspan="7" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-secondary);">
-          <div style="font-size: 1.5rem; margin-bottom: 0.35rem;">🔍</div>
+          <div style="font-size: 1.5rem; margin-bottom: 0.35rem;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>
           <div style="font-weight: 700; color: var(--text-primary); font-size: 0.9rem;">Tidak Ada Log Aktivitas yang Cocok</div>
           <div style="font-size: 0.775rem; margin-top: 0.2rem;">Silakan sesuaikan kata kunci atau filter peristiwa.</div>
         </td>
@@ -905,7 +905,7 @@ function renderAdminReports(isPrinting = false) {
     tbody.innerHTML = `
       <tr>
         <td colspan="8" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-secondary);">
-          <div style="font-size: 1.5rem; margin-bottom: 0.35rem;">📋</div>
+          <div style="font-size: 1.5rem; margin-bottom: 0.35rem;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></div>
           <div style="font-weight: 700; color: var(--text-primary); font-size: 0.9rem;">Tidak Ada Data Sesuai Filter</div>
           <div style="font-size: 0.775rem; margin-top: 0.2rem;">Coba ubah filter periode atau status perizinan.</div>
         </td>
@@ -956,10 +956,10 @@ function renderAdminReports(isPrinting = false) {
           <div class="report-ticket-id" style="font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); font-size: 0.8rem; white-space: nowrap;">${t.id}</div>
           ${(isEmergency || isGroupDinas) ? `
             <div style="display: flex; align-items: center; gap: 4px; margin-top: 3px; flex-wrap: wrap;">
-              ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
+              ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
               ${isGroupDinas ? (() => {
                 const groupCount = (t.initiatorCancelled ? 0 : 1) + (Array.isArray(t.members) ? t.members.filter(m => m.status !== 'batal').length : (t.memberCount || 2));
-                return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>`;
+                return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>`;
               })() : ''}
             </div>
           ` : ''}
@@ -3325,7 +3325,7 @@ function renderAdminUsers() {
     tbody.innerHTML = `
       <tr>
         <td colspan="7" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-secondary);">
-          <div style="font-size: 1.5rem; margin-bottom: 0.35rem;">👥</div>
+          <div style="font-size: 1.5rem; margin-bottom: 0.35rem;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
           <div style="font-weight: 700; color: var(--text-primary); font-size: 0.9rem;">Tidak Ada Akun KUJANG ID yang Sesuai</div>
         </td>
       </tr>
@@ -3489,14 +3489,14 @@ function renderAdminStatusTracking() {
 
   // Render Filter Pills
   const filterKeys = [
-    { key: 'all', label: 'Semua Status', icon: '📋', count: counts['all'] },
+    { key: 'all', label: 'Semua Status', icon: '', count: counts['all'] },
     { key: 'Menunggu Persetujuan', label: 'Menunggu Persetujuan', icon: '⏳', count: counts['Menunggu Persetujuan'] },
-    { key: 'Setuju', label: 'Setuju', icon: '✅', count: counts['Setuju'] },
-    { key: 'Sedang di Luar', label: 'Sedang di Luar', icon: '🚶', count: counts['Sedang di Luar'] },
-    { key: 'Terlambat', label: 'Terlambat', icon: '⚠️', count: counts['Terlambat'] },
-    { key: 'Selesai', label: 'Selesai', icon: '🏁', count: counts['Selesai'] },
+    { key: 'Setuju', label: 'Disetujui', icon: '', count: counts['Setuju'] },
+    { key: 'Sedang di Luar', label: 'Sedang di Luar', icon: '', count: counts['Sedang di Luar'] },
+    { key: 'Terlambat', label: 'Terlambat', icon: '', count: counts['Terlambat'] },
+    { key: 'Selesai', label: 'Selesai', icon: '', count: counts['Selesai'] },
     { key: 'Kadaluwarsa', label: 'Kadaluwarsa', icon: '⌛', count: counts['Kadaluwarsa'] },
-    { key: 'Ditolak', label: 'Ditolak', icon: '❌', count: counts['Ditolak'] }
+    { key: 'Ditolak', label: 'Ditolak', icon: '', count: counts['Ditolak'] }
   ];
 
   pillsContainer.innerHTML = filterKeys.map(f => {
@@ -3539,7 +3539,7 @@ function renderAdminStatusTracking() {
     tbody.innerHTML = `
       <tr>
         <td colspan="7" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-secondary);">
-          <div style="font-size: 1.5rem; margin-bottom: 0.35rem;">🔍</div>
+          <div style="font-size: 1.5rem; margin-bottom: 0.35rem;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;vertical-align:middle;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>
           <div style="font-weight: 700; color: var(--text-primary); font-size: 0.9rem;">Tidak Ada Data Perizinan yang Sesuai</div>
           <div style="font-size: 0.775rem; margin-top: 0.2rem;">Coba sesuaikan kata kunci atau pilih filter status lainnya.</div>
         </td>
@@ -3589,10 +3589,10 @@ function renderAdminStatusTracking() {
           </div>
           ${(isEmergency || isGroupDinas) ? `
             <div style="display: flex; align-items: center; gap: 4px; margin-top: 3px; flex-wrap: wrap;">
-              ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">🚨 Darurat</span>` : ''}
+              ${isEmergency ? `<span style="font-size: 0.72rem; font-weight: 700; color: #be123c; white-space: nowrap;">Darurat</span>` : ''}
               ${isGroupDinas ? (() => {
                 const groupCount = (t.initiatorCancelled ? 0 : 1) + (Array.isArray(t.members) ? t.members.filter(m => m.status !== 'batal').length : (t.memberCount || 2));
-                return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">👥 Tim (${groupCount})</span>`;
+                return `<span style="font-size: 0.72rem; font-weight: 700; color: #0284c7; white-space: nowrap;" title="Tim Dinas (${groupCount} Orang)">Tim (${groupCount})</span>`;
               })() : ''}
             </div>
           ` : ''}
@@ -4104,7 +4104,7 @@ function renderAdminRoleDropdownItems(query = '') {
       if (isOccupiedByOther) {
         badgeHtml = `<span class="role-seat-badge occupied">● Sedang Aktif: ${occupant.name}</span>`;
       } else {
-        badgeHtml = `<span class="role-seat-badge available">✓ Tersedia</span>`;
+        badgeHtml = `<span class="role-seat-badge available">Tersedia</span>`;
       }
     } else {
       badgeHtml = `<span class="role-seat-badge multi">Multi-User</span>`;
