@@ -2216,8 +2216,8 @@
                   <label style="display: flex; align-items: center; gap: 8px; font-size: 0.775rem; color: #1e293b; cursor: pointer;">
                     <input type="radio" name="mEmgMethod" value="facescan">
                     <div>
-                      <strong>Scan Wajah Atasan (Face Scan Biometrik)</strong>
-                      <div style="color: #64748b; font-size: 0.675rem;">Pindai wajah Atasan langsung di tempat</div>
+                      <strong>Tunjukkan QR ke Atasan</strong>
+                      <div style="color: #64748b; font-size: 0.675rem;">Tunjukkan QR permohonan darurat ke Atasan untuk dipindai</div>
                     </div>
                   </label>
                 </div>
@@ -4122,7 +4122,7 @@
             App Atasan (1-Klik)
           </button>
           <button type="button" id="mTabBtnEmgFace" class="mobile-seg-btn" style="flex:1; padding: 7px 4px; font-size: 0.725rem; font-weight: 700;" onclick="window.mobileSwitchEmgTab('facescan')">
-            Scan Wajah Biometrik
+            Tunjukkan QR
           </button>
         </div>
 
@@ -4138,39 +4138,21 @@
           </button>
         </div>
 
-        <!-- Tab 2: Scan Wajah Biometrik (Kamera Real seperti Tampilan Web) -->
+        <!-- Tab 2: Tunjukkan QR Permohonan ke Atasan -->
         <div id="mPaneEmgFace" style="display: none; text-align: center; padding: 6px 0;">
           <div style="font-size: 0.9rem; font-weight: 800; color: #0f172a; margin-bottom: 4px;">
-            Verifikasi Wajah (Face Scan) Atasan Langsung
+            Tunjukkan QR Permohonan ke Atasan
           </div>
-          <p style="font-size: 0.75rem; color: #64748b; line-height: 1.4; margin: 0 0 12px 0;">
-            Arahkan kamera ke wajah Atasan (${escapeHtml(t.approverName || 'Atasan Langsung')}) yang mendampingi Anda di lokasi:
+          <p style="font-size: 0.75rem; color: #64748b; line-height: 1.45; margin: 0 0 12px 0;">
+            Tunjukkan <strong>QR Code</strong> ini kepada Atasan Anda (<strong>${escapeHtml(t.approverName || 'Atasan Langsung')}</strong>) agar Atasan memindainya melalui menu <strong>Scan QR Karyawan</strong>:
           </p>
 
-          <div class="emg-face-scanner-box" style="margin: 0 auto;">
-            <video id="mEmgFaceVideo" autoplay playsinline muted></video>
-            <div class="emg-face-oval" id="mEmgFaceScanRing">
-              <div class="emg-scan-laser"></div>
-            </div>
+          <div style="background: #ffffff; border: 2px solid #cbd5e1; border-radius: 14px; padding: 14px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+            <div id="mEmgReqQrCanvas"></div>
           </div>
 
-          <div style="margin-top: 12px;">
-            <div class="emg-progress-wrap">
-              <div class="emg-progress-bar" id="mEmgFaceProgressBar"></div>
-            </div>
-            <div id="mEmgFaceStatusText" style="font-size: 0.775rem; font-weight: 700; color: #0f172a; margin-top: 8px; line-height: 1.4;">
-              Mempersiapkan kamera...
-            </div>
-          </div>
-
-          <div style="margin-top: 12px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="mobile-btn-secondary" style="padding: 8px 14px; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;" onclick="if(typeof window.switchEmergencyFaceCamera==='function') window.switchEmergencyFaceCamera();" title="Putar Kamera Depan/Belakang">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg>
-              <span>Putar Kamera</span>
-            </button>
-            <button type="button" id="mBtnStopEmgCam" class="mobile-btn-danger mobile-btn-cancel-solid" style="background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; padding: 8px 14px; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;" onclick="window.mobileToggleEmgFaceCamera();">
-              <span>Hentikan Kamera</span>
-            </button>
+          <div id="mEmgFaceStatusText" style="font-size: 0.775rem; font-weight: 700; color: #059669; margin-top: 4px; line-height: 1.4;">
+            Menunggu Atasan memindai QR Code ini...
           </div>
         </div>
       </div>
@@ -4257,7 +4239,9 @@
     t.qrLocked = false;
     t.emergencyUnlockMethod = method;
     let methodShort = method;
-    if (method.includes('Scan Wajah') || method.includes('Face Scan')) {
+    if (method.includes('Scan QR') || method.includes('QR Otorisasi')) {
+      methodShort = 'Scan QR Otorisasi Atasan';
+    } else if (method.includes('Scan Wajah') || method.includes('Face Scan')) {
       methodShort = 'Face Scan Biometrik';
     } else if (method.includes('Persetujuan Langsung')) {
       methodShort = 'Dashboard Atasan';

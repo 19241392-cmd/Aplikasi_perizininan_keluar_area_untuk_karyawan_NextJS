@@ -488,7 +488,7 @@ function renderApproverDashboard() {
               </div>
             </div>
             <div style="font-size: 0.75rem; color: ${isFaceScanMethod ? '#7e22ce' : '#047857'}; font-weight: 700;">
-              ${isFaceScanMethod ? 'Metode: Verifikasi Wajah Atasan di Lokasi (Karyawan memindai wajah Anda)' : 'Metode: Persetujuan Langsung via Aplikasi'}
+              ${isFaceScanMethod ? 'Metode: Tunjukkan QR ke Atasan (Scan QR Karyawan di Lokasi)' : 'Metode: Persetujuan Langsung via Aplikasi'}
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.25rem; padding-top: 0.5rem; border-top: 1px solid #fecdd3; flex-wrap: wrap; gap: 0.5rem;">
               <span style="font-size: 0.725rem; color: #9f1239; font-family: var(--font-mono);">
@@ -994,20 +994,18 @@ function renderApproverCards(list, containerElement, isTracking = false) {
                       <button class="btn-approve" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #047857; color: #ffffff; border: none;" onclick="approveExtensionRequest('${t.id}')">
                         Setujui
                       </button>
-                    ` : (isEmergDeciding ? (
-              t.selectedMethod === 'facescan' ? `
-                        <div style="grid-column: span 2; display: flex; align-items: center; justify-content: center; background: #faf5ff; border: 1px solid #e9d5ff; padding: 0.4rem 0.65rem; border-radius: 6px;">
-                          <span style="font-size: 0.725rem; color: #7e22ce; font-weight: 700;">Verifikasi Wajah di Lokasi (Menunggu Pemohon)</span>
-                        </div>
-                      ` : `
+                    ` : (isEmergDeciding ? `
                         <button class="btn-reject" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #b91c1c; color: #ffffff; border: none;" onclick="openRejectModal('${t.id}')">
                           Tolak Darurat
                         </button>
                         <button class="btn-approve" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.825rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #047857; color: #ffffff; border: none;" onclick="window.emergencyDirectApprove('${t.id}')">
                           Setujui
                         </button>
-                      `
-            ) : `
+                        <button type="button" style="grid-column: span 2; width: 100%; min-height: 36px; justify-content: center; font-size: 0.8rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.4rem; background: #2563eb; color: #ffffff; border: none; cursor: pointer;" onclick="window.openApproverEmergencyQrModal('${t.id}')">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg>
+                          <span>Scan QR Karyawan</span>
+                        </button>
+                      ` : `
                       <button class="btn-reject" style="width: 100%; min-height: 38px; justify-content: center; font-size: 0.85rem; font-weight: 700; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; background: #b91c1c; color: #ffffff; border: none;" onclick="openRejectModal('${t.id}')">
                         Tolak
                       </button>
@@ -1236,9 +1234,10 @@ function renderApproverTable(list, containerElement, isReadOnlyMonitoring = fals
                   </button>
                 `;
       } else if (isEmergDeciding) {
-        extraAntrianBtns = t.selectedMethod === 'facescan' ? `
-                  <span style="font-size: 0.72rem; color: #7e22ce; background: #faf5ff; border: 1px solid #e9d5ff; padding: 0.28rem 0.55rem; border-radius: 6px; font-weight: 700;">Verifikasi Wajah (Menunggu)</span>
-                ` : `
+        extraAntrianBtns = `
+                  <button type="button" style="height: 32px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.72rem; font-weight: 700; background: #2563eb; color: #ffffff; border: none; border-radius: 8px; cursor: pointer;" onclick="event.stopPropagation(); window.openApproverEmergencyQrModal('${t.id}')" title="Scan QR Permohonan Karyawan">
+                    Scan QR
+                  </button>
                   <button type="button" class="btn-reject" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; border-radius: 8px; cursor: pointer;" onclick="event.stopPropagation(); openRejectModal('${t.id}')" title="Tolak" aria-label="Tolak">
                     ✕
                   </button>
@@ -3085,3 +3084,120 @@ function executeRejectArrivalByApprover(ticketId, reason) {
     if (typeof window.renderMobileKaryawan === 'function') window.renderMobileKaryawan();
   }
 }
+
+window.closeApproverEmergencyQrModal = function () {
+  if (typeof window.stopApproverEmergencyQrScanner === 'function') {
+    window.stopApproverEmergencyQrScanner();
+  }
+  const modal = document.getElementById('modalApproverEmgQr');
+  if (modal) modal.classList.remove('open');
+};
+
+window.toggleWebApproverEmgQrCamera = function () {
+  const btn = document.getElementById('btnStopWebApproverCam');
+  const statusText = document.getElementById('approverEmgQrStatusText');
+  const isStopped = btn && btn.dataset.stopped === '1';
+  if (isStopped) {
+    if (btn) {
+      btn.dataset.stopped = '0';
+      btn.style.background = '#dc2626';
+      btn.style.borderColor = '#dc2626';
+      btn.textContent = 'Hentikan Kamera';
+    }
+    if (typeof window.startApproverEmergencyQrScanner === 'function') {
+      window.startApproverEmergencyQrScanner('approverEmgQrReader', 'approverEmgQrStatusText', window.currentApproverScanTicketId || null);
+    }
+  } else {
+    if (typeof window.stopApproverEmergencyQrScanner === 'function') {
+      window.stopApproverEmergencyQrScanner();
+    }
+    if (statusText) {
+      statusText.style.color = '#94a3b8';
+      statusText.textContent = 'Kamera dihentikan. Tekan Aktifkan Kamera untuk memindai ulang.';
+    }
+    if (btn) {
+      btn.dataset.stopped = '1';
+      btn.style.background = '#059669';
+      btn.style.borderColor = '#059669';
+      btn.textContent = 'Aktifkan Kamera';
+    }
+  }
+};
+
+window.openApproverEmergencyQrModal = function (ticketId) {
+  const tickets = window.ticketsList || [];
+  const ticket = tickets.find(t => t.id === ticketId);
+  if (!ticket) return;
+
+  if (!isTicketAssignedToCurrentApprover(ticket)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Wewenang ditolak: Anda bukan atasan yang ditugaskan untuk tiket darurat ini.', 'danger');
+    }
+    return;
+  }
+
+  if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(ticket.status)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Tiket ini sudah diproses dan tidak memerlukan pemindaian QR lagi.', 'warning');
+    }
+    return;
+  }
+
+  window.currentApproverScanTicketId = ticket.id;
+
+  let modal = document.getElementById('modalApproverEmgQr');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'modalApproverEmgQr';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width: 440px; width: 92%; padding: 1.5rem; text-align: center;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; text-align: left;">
+          <div>
+            <div style="font-size: 0.7rem; font-weight: 800; color: #dc2626; letter-spacing: 0.5px;">SOP DARURAT • OTORISASI LANGSUNG</div>
+            <h3 style="margin: 0.15rem 0 0 0; font-size: 1.15rem; font-weight: 800; color: var(--text-primary);">Scan QR Karyawan</h3>
+          </div>
+          <button type="button" class="btn-close-modal" onclick="window.closeApproverEmergencyQrModal()" style="background: transparent; border: none; font-size: 1.25rem; cursor: pointer; color: var(--text-secondary);">✕</button>
+        </div>
+        <div id="approverEmgQrMeta" style="background: var(--bg-subtle, #f8fafc); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.75rem 1rem; text-align: left; font-size: 0.8rem; margin-bottom: 0.9rem;"></div>
+        <p style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45; margin: 0 0 0.75rem 0;">
+          Arahkan kamera ke <strong>QR Permohonan Darurat</strong> di layar HP/Laptop Karyawan untuk langsung menyetujui izin:
+        </p>
+        <div id="approverEmgQrReader" style="width: 100%; max-width: 300px; min-height: 230px; margin: 0 auto; border-radius: 10px; overflow: hidden; border: 2px dashed #38bdf8; background: #0f172a;"></div>
+        <div id="approverEmgQrStatusText" style="font-size: 0.78rem; font-weight: 700; color: var(--text-primary); margin-top: 0.65rem;">
+          Mempersiapkan kamera scanner QR...
+        </div>
+        <div style="margin-top: 0.75rem; display: flex; justify-content: center; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" class="btn-secondary" style="padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.78rem; font-weight: 700;" onclick="window.switchApproverEmergencyQrCamera && window.switchApproverEmergencyQrCamera('approverEmgQrReader', 'approverEmgQrStatusText', window.currentApproverScanTicketId)">Putar Kamera</button>
+          <button type="button" id="btnStopWebApproverCam" style="padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.78rem; font-weight: 700; background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626;" onclick="window.toggleWebApproverEmgQrCamera()">Hentikan Kamera</button>
+        </div>
+      </div>
+    `;
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) window.closeApproverEmergencyQrModal();
+    });
+    document.body.appendChild(modal);
+  }
+
+  const metaEl = document.getElementById('approverEmgQrMeta');
+  if (metaEl) {
+    metaEl.innerHTML = `
+      <div style="font-weight: 800; color: var(--text-primary); margin-bottom: 2px;">${ticket.applicantName || 'Karyawan'} • <span style="font-family: monospace;">${ticket.id}</span></div>
+      <div style="color: var(--text-secondary);">Tujuan: <strong>${ticket.destination || '-'}</strong></div>
+    `;
+  }
+
+  const stopBtn = document.getElementById('btnStopWebApproverCam');
+  if (stopBtn) {
+    stopBtn.dataset.stopped = '0';
+    stopBtn.style.background = '#dc2626';
+    stopBtn.style.borderColor = '#dc2626';
+    stopBtn.textContent = 'Hentikan Kamera';
+  }
+
+  modal.classList.add('open');
+
+  if (typeof window.startApproverEmergencyQrScanner === 'function') {
+    window.startApproverEmergencyQrScanner('approverEmgQrReader', 'approverEmgQrStatusText', ticket.id);
+  }
+};

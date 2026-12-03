@@ -1,0 +1,21 @@
+- generic [active] [ref=f3e1]:
+  - generic [ref=f3e2]:
+    - text: • • • • • • • • • • • • • • • • • • • • •
+    - generic [ref=f3e3]:
+      - banner [ref=f3e4]:
+        - generic [ref=f3e5]:
+          - img "Logo PT Pupuk Kujang" [ref=f3e7]
+          - generic [ref=f3e8]:
+            - generic [ref=f3e9]: PUPUK KUJANG
+            - generic [ref=f3e10]: Perizinan Keluar Area
+        - generic [ref=f3e11]:
+          - button "Karyawan ▼" [ref=f3e12] [cursor=pointer]:
+            - generic [ref=f3e16]: Karyawan
+            - generic [ref=f3e17]: ▼
+          - button "Notifikasi" [ref=f3e19] [cursor=pointer]
+          - button "Menu Akun & Keluar SAKTI" [ref=f3e23] [cursor=pointer]: BP
+      - main [ref=f3e24]
+      - navigation [ref=f3e25]
+    - option "Aktif (Diberikan Akses)" [selected]
+    - option "Dicabut (Akses Ditangguhkan)"
+  - button "Open Next.js Dev Tools" [ref=f3e31] [cursor=pointer]

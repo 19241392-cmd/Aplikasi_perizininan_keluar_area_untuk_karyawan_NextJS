@@ -597,6 +597,12 @@
                 Setujui
               </button>
             </div>
+            <div style="margin-top: 8px;">
+              <button type="button" class="mobile-btn-qr-blue" style="width: 100%; min-height: 40px; padding: 8px 12px; font-size: 0.8rem; font-weight: 800; background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;" onclick="window.mobileOpenAtasanEmergencyQrSheet('${pendingEmergTicket.id}')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg>
+                <span>Scan QR Karyawan</span>
+              </button>
+            </div>
             <!-- Tombol Detail Pengajuan di Bawah Tombol Setujui atau Tolak -->
             <div style="margin-top: 8px;">
               <button type="button" class="mobile-btn-secondary" title="Detail Pengajuan" aria-label="Detail Pengajuan" style="width: 100%; min-height: 38px; padding: 6px 12px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 8px; cursor: pointer;" onclick="window.mobileOpenAtasanDetailModal('${pendingEmergTicket.id}')">
@@ -1198,6 +1204,12 @@
                 </div>
               </div>
 
+              ${isEmg && !isReassignedAway ? `
+                <button type="button" class="mobile-btn-qr-blue" style="margin-top: 8px; width: 100%; min-height: 40px; padding: 8px 12px; font-size: 0.8rem; font-weight: 800; background: #2563eb; color: #ffffff; border: 1.5px solid #2563eb; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;" onclick="window.mobileOpenAtasanEmergencyQrSheet('${t.id}')">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><rect x="7" y="7" width="10" height="10" rx="1"></rect></svg>
+                  <span>Scan QR Karyawan</span>
+                </button>
+              ` : ''}
               <button type="button" class="mobile-btn-primary" style="margin-top: 6px; ${isReassignedAway ? 'background: #475569; border-color: #475569;' : (isEmg ? 'background: #be123c; border-color: #be123c;' : '')}" onclick="window.mobileOpenAtasanDetailModal('${t.id}')">
                 ${isReassignedAway ? 'Pantau Rincian' : 'Tinjau'}
               </button>
@@ -3882,6 +3894,103 @@
     if (typeof window.mobileOpenAtasanApproveModal === 'function') {
       window.mobileOpenAtasanApproveModal(ticketId);
     }
+  };
+
+  window.mobileToggleAtasanEmgQrCamera = function () {
+    const btn = document.getElementById('mBtnStopAtasanEmgCam');
+    const statusText = document.getElementById('mAtasanEmgQrStatusText');
+    const isStopped = btn && btn.dataset.stopped === '1';
+    if (isStopped) {
+      if (btn) {
+        btn.dataset.stopped = '0';
+        btn.style.background = '#dc2626';
+        btn.style.borderColor = '#dc2626';
+        btn.innerHTML = '<span>Hentikan Kamera</span>';
+      }
+      if (typeof window.startApproverEmergencyQrScanner === 'function') {
+        window.startApproverEmergencyQrScanner('mAtasanEmgQrReader', 'mAtasanEmgQrStatusText', window.currentMobileAtasanScanTicketId || null);
+      }
+    } else {
+      if (typeof window.stopApproverEmergencyQrScanner === 'function') {
+        window.stopApproverEmergencyQrScanner();
+      }
+      if (statusText) {
+        statusText.style.color = '#94a3b8';
+        statusText.textContent = 'Kamera dihentikan. Tekan Aktifkan Kamera untuk memindai ulang.';
+      }
+      if (btn) {
+        btn.dataset.stopped = '1';
+        btn.style.background = '#059669';
+        btn.style.borderColor = '#059669';
+        btn.innerHTML = '<span>Aktifkan Kamera</span>';
+      }
+    }
+  };
+
+  window.mobileOpenAtasanEmergencyQrSheet = function (ticketId) {
+    const tickets = window.ticketsList || [];
+    const t = tickets.find(x => x.id === ticketId);
+    if (!t) return;
+    if (isTicketReassignedFromMobileApprover(t)) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(`Gagal: Pengajuan darurat ini telah dialihkan ke ${t.approverName}.`, 'danger');
+      }
+      return;
+    }
+    if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(t.status)) {
+      if (typeof window.showToast === 'function') {
+        window.showToast('Tiket ini sudah diproses dan tidak memerlukan pemindaian QR lagi.', 'warning');
+      }
+      return;
+    }
+
+    const sheet = document.getElementById('mobileActionSheet');
+    const backdrop = document.getElementById('mobileModalBackdrop');
+    if (!sheet || !backdrop) return;
+
+    window.currentMobileAtasanScanTicketId = t.id;
+
+    sheet.innerHTML = `
+      <div class="mobile-sheet-handle-bar"></div>
+      <div class="mobile-sheet-header" style="border-bottom: 1.5px solid #fee2e2; background: #fff5f5; padding: 14px 18px 10px 18px;">
+        <div>
+          <div style="font-size: 0.675rem; font-weight: 800; color: #b91c1c; letter-spacing: 0.5px;">SOP DARURAT • OTORISASI LANGSUNG</div>
+          <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin: 2px 0 0 0;">Scan QR Karyawan</h3>
+          <p style="font-size: 0.725rem; color: #64748b; margin: 2px 0 0 0;">${getTName(t)} • ${t.id}</p>
+        </div>
+        <button type="button" class="mobile-sheet-close" onclick="if(typeof window.stopApproverEmergencyQrScanner==='function') window.stopApproverEmergencyQrScanner(); window.mobileCloseSheet();">✕</button>
+      </div>
+      <div class="mobile-sheet-body" style="text-align: center;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; text-align: left; font-size: 0.775rem; margin-bottom: 12px;">
+          <div style="font-weight: 800; color: #0f172a;">Tujuan: ${t.destination || '-'}</div>
+          <div style="color: #475569; margin-top: 2px;">"${t.reason || 'Keperluan mendesak'}"</div>
+        </div>
+        <p style="font-size: 0.75rem; color: #64748b; line-height: 1.4; margin: 0 0 10px 0;">
+          Arahkan kamera ke <strong>QR Permohonan Darurat</strong> di layar HP Karyawan untuk langsung menyetujui izin:
+        </p>
+        <div id="mAtasanEmgQrReader" style="width: 100%; max-width: 280px; min-height: 220px; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 2px dashed #38bdf8; background: #0f172a;"></div>
+        <div id="mAtasanEmgQrStatusText" style="font-size: 0.775rem; font-weight: 700; color: #0f172a; margin-top: 8px; line-height: 1.4;">
+          Mempersiapkan kamera scanner QR...
+        </div>
+        <div style="margin-top: 12px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="mobile-btn-secondary" style="padding: 8px 14px; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;" onclick="if(typeof window.switchApproverEmergencyQrCamera==='function') window.switchApproverEmergencyQrCamera('mAtasanEmgQrReader', 'mAtasanEmgQrStatusText', '${t.id}');">
+            <span>Putar Kamera</span>
+          </button>
+          <button type="button" id="mBtnStopAtasanEmgCam" class="mobile-btn-danger mobile-btn-cancel-solid" style="background: #dc2626; color: #ffffff; border: 1.5px solid #dc2626; padding: 8px 14px; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;" onclick="window.mobileToggleAtasanEmgQrCamera();">
+            <span>Hentikan Kamera</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    backdrop.classList.add('open');
+    sheet.classList.add('open');
+
+    setTimeout(() => {
+      if (typeof window.startApproverEmergencyQrScanner === 'function') {
+        window.startApproverEmergencyQrScanner('mAtasanEmgQrReader', 'mAtasanEmgQrStatusText', t.id);
+      }
+    }, 80);
   };
 
   // Expose module function

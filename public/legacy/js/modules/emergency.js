@@ -61,7 +61,7 @@ function openEmergencyUnlockModal(ticketId, defaultMethod = null) {
   const emgUnlockMethodTitle = document.getElementById('emgUnlockMethodTitle');
   if (emgUnlockMethodTitle) {
     if (targetMethod === 'facescan') {
-      emgUnlockMethodTitle.innerHTML = '2. Verifikasi Wajah Atasan di Lokasi';
+      emgUnlockMethodTitle.innerHTML = '2. Tunjukkan QR ke Atasan';
     } else {
       emgUnlockMethodTitle.innerHTML = '1. Persetujuan Langsung via Aplikasi';
     }
@@ -153,7 +153,9 @@ function unlockEmergencyTicket(ticketId, method, authorizerName, extraNote, snap
   ticket.emergencyUnlockedBy = authorizerName;
   ticket.emergencyUnlockedAt = nowFormatted;
   let methodShort = method;
-  if (method.includes('Scan Wajah') || method.includes('Face Scan')) {
+  if (method.includes('Scan QR') || method.includes('QR Otorisasi')) {
+    methodShort = 'Scan QR Otorisasi Atasan';
+  } else if (method.includes('Scan Wajah') || method.includes('Face Scan')) {
     methodShort = 'Face Scan Biometrik';
   } else if (method.includes('Kode Sandi') || method.includes('OTP')) {
     methodShort = 'Kode Sandi / OTP';
@@ -203,9 +205,24 @@ function unlockEmergencyTicket(ticketId, method, authorizerName, extraNote, snap
   if (typeof window.renderApproverView === 'function') window.renderApproverView();
   if (typeof window.renderSecurityView === 'function') window.renderSecurityView();
   if (typeof window.renderKaryawanMobileDashboard === 'function') window.renderKaryawanMobileDashboard();
+  if (typeof window.renderMobileApprover === 'function') window.renderMobileApprover();
 
-  // Buka rincian tiket / QR yang sudah aktif (hanya karyawan yang langsung membuka QR)
-  if (isMobileSheetOpen && typeof window.mobileOpenQrModal === 'function') {
+  const mobileRole = sessionStorage.getItem('KUJANG_MOBILE_ACTIVE_ROLE') || localStorage.getItem('KUJANG_MOBILE_ACTIVE_ROLE') || window.currentActor;
+  const isUnlockedByApprover = Boolean(
+    method.includes('oleh Atasan') ||
+    window.currentActor === 'approver' ||
+    window.currentActor === 'approver2' ||
+    (isMobileSheetOpen && (mobileRole === 'approver' || mobileRole === 'approver2'))
+  );
+
+  // Buka rincian tiket untuk Atasan (Detail Pengajuan, BUKAN QR) atau QR Izin untuk Karyawan
+  if (isUnlockedByApprover) {
+    if (isMobileSheetOpen && typeof window.mobileOpenAtasanDetailModal === 'function') {
+      setTimeout(() => window.mobileOpenAtasanDetailModal(ticket.id), 350);
+    } else if (!isMobileSheetOpen && typeof window.openTicketDetail === 'function') {
+      window.openTicketDetail(ticket.id, 'detail');
+    }
+  } else if (isMobileSheetOpen && typeof window.mobileOpenQrModal === 'function') {
     setTimeout(() => window.mobileOpenQrModal(ticket.id), 350);
   } else if (typeof window.openTicketDetail === 'function') {
     window.openTicketDetail(ticket.id, window.currentActor === 'karyawan' ? 'qr' : 'detail');
@@ -331,14 +348,357 @@ function getEmgFaceEl(baseId) {
   return document.getElementById(baseId);
 }
 
-function startEmergencyFaceScanner() {
+// =========================================================================
+// METODE 2: Karyawan Tunjukkan QR -> Atasan Scan QR Karyawan (Web & Mobile)
+// =========================================================================
+let emgQrScannerInstance = null;
+let emgQrFacingMode = 'environment';
+let isEmgQrActive = false;
+let isEmgQrCompleting = false;
+let lastEmgQrInvalidAt = 0;
+let activeApproverScanOpts = { readerId: 'approverEmgQrReader', statusId: 'approverEmgQrStatusText', expectedTicketId: null };
+
+function renderKaryawanEmergencyRequestQr() {
+  const mobileSheet = document.getElementById('mobileActionSheet');
+  const isMobileOpen = Boolean(mobileSheet && mobileSheet.classList.contains('open') && document.getElementById('mEmgReqQrCanvas'));
+  const canvasWrap = document.getElementById(isMobileOpen ? 'mEmgReqQrCanvas' : 'emgReqQrCanvas');
+  const statusText = getEmgFaceEl('emgFaceStatusText');
+  const ticketId = window.currentEmergencyTicketId || window.currentMobileEmergencyTicketId;
+  const ticket = (window.ticketsList || []).find(t => t.id === ticketId);
+
+  if (!canvasWrap || !ticket) return;
+
+  const applicantNip = ticket.applicantNip || ticket.nip || '';
+  const approverNip = ticket.approverNip || '';
+  const qrPayload = `KUJANG-EMG-REQ|${ticket.id}|${applicantNip}|${approverNip}`;
+
+  canvasWrap.innerHTML = '';
+  if (typeof window.QRCode !== 'undefined') {
+    new window.QRCode(canvasWrap, {
+      text: qrPayload,
+      width: 200,
+      height: 200,
+      colorDark: '#0f172a',
+      colorLight: '#ffffff',
+      correctLevel: window.QRCode.CorrectLevel.M
+    });
+  } else {
+    canvasWrap.textContent = qrPayload;
+  }
+
+  if (statusText) {
+    statusText.style.color = '#059669';
+    statusText.textContent = `Menunggu Atasan (${ticket.approverName || 'Atasan Langsung'}) memindai QR Code ini...`;
+  }
+}
+
+function getActiveApproverActorInfoSafe() {
+  const ACTORS = window.ACTORS || {};
+  const isMobile = Boolean(document.getElementById('mobileActionSheet')?.classList.contains('open'));
+  if (isMobile) {
+    const role = sessionStorage.getItem('KUJANG_MOBILE_ACTIVE_ROLE') || localStorage.getItem('KUJANG_MOBILE_ACTIVE_ROLE') || window.currentActor || 'approver';
+    if (role === 'approver2' && ACTORS.approver2) return ACTORS.approver2;
+    if (ACTORS.approver) return ACTORS.approver;
+  }
+  if (window.currentActor === 'approver2' && ACTORS.approver2) return ACTORS.approver2;
+  return ACTORS.approver || { name: 'Ir. Hendra Gunawan, M.T.', nip: 'PK-2010-0012', title: 'Manager' };
+}
+
+function handleApproverEmergencyQrDecoded(decodedText, expectedTicketId) {
+  if (!isEmgQrActive || isEmgQrCompleting) return;
+  const raw = String(decodedText || '').trim();
+  const statusText = document.getElementById(activeApproverScanOpts.statusId);
+  const parts = raw.split('|');
+
+  if (parts[0] !== 'KUJANG-EMG-REQ' || !parts[1]) {
+    const now = Date.now();
+    if (now - lastEmgQrInvalidAt > 2000) {
+      lastEmgQrInvalidAt = now;
+      if (statusText) {
+        statusText.style.color = '#dc2626';
+        statusText.textContent = 'QR tidak dikenali. Pastikan memindai QR Permohonan Darurat dari layar Karyawan.';
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast('QR Code bukan QR Permohonan Darurat yang valid.', 'warning');
+      }
+    }
+    return;
+  }
+
+  const qrTicketId = parts[1].trim();
+  const targetId = expectedTicketId || activeApproverScanOpts.expectedTicketId;
+  if (targetId && qrTicketId !== targetId) {
+    const now = Date.now();
+    if (now - lastEmgQrInvalidAt > 2000) {
+      lastEmgQrInvalidAt = now;
+      if (statusText) {
+        statusText.style.color = '#dc2626';
+        statusText.textContent = `QR ini milik tiket ${qrTicketId}, bukan tiket ${targetId}.`;
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast(`QR tidak cocok! Tiket yang dipilih adalah ${targetId}.`, 'danger');
+      }
+    }
+    return;
+  }
+
+  const tickets = window.ticketsList || [];
+  const ticket = tickets.find(t => t.id === qrTicketId);
+  if (!ticket) {
+    if (statusText) {
+      statusText.style.color = '#dc2626';
+      statusText.textContent = `Tiket ${qrTicketId} tidak ditemukan di sistem.`;
+    }
+    return;
+  }
+
+  if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(ticket.status)) {
+    if (statusText) {
+      statusText.style.color = '#d97706';
+      statusText.textContent = `Tiket ${ticket.id} sudah berstatus "${ticket.status}".`;
+    }
+    return;
+  }
+
+  const approverInfo = getActiveApproverActorInfoSafe();
+  const myNip = String(approverInfo.nip || '').trim().toLowerCase();
+  const ticketApproverNip = String(ticket.approverNip || '').trim().toLowerCase();
+  if (ticketApproverNip && myNip && ticketApproverNip !== myNip) {
+    const now = Date.now();
+    if (now - lastEmgQrInvalidAt > 2000) {
+      lastEmgQrInvalidAt = now;
+      if (statusText) {
+        statusText.style.color = '#dc2626';
+        statusText.textContent = `Wewenang ditolak: Tiket ini ditujukan ke ${ticket.approverName || 'Atasan lain'}.`;
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast('Wewenang ditolak: Anda bukan atasan peninjau tiket darurat ini.', 'danger');
+      }
+    }
+    return;
+  }
+
+  isEmgQrCompleting = true;
+  if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+  if (typeof window.playScannerBeep === 'function') {
+    try { window.playScannerBeep(); } catch (e) {}
+  }
+  if (statusText) {
+    statusText.style.color = '#059669';
+    statusText.textContent = `✓ QR Karyawan (${ticket.applicantName || ticket.id}) valid! Menyetujui izin...`;
+  }
+
+  stopApproverEmergencyQrScanner();
+
+  const approverName = approverInfo.name || ticket.approverName || 'Atasan Langsung';
+  const approverNip = approverInfo.nip || ticket.approverNip || '';
+
+  // Sinkronkan persetujuan ke backend MySQL
+  try {
+    fetch('/api/tickets/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ticketId: ticket.id,
+        action: 'approve',
+        approverNip,
+        approverName,
+        approverTitle: approverInfo.title || ticket.approverTitle || 'Atasan Peninjau',
+        approverNote: `[Otorisasi Sah]: QR Darurat Karyawan dipindai oleh ${approverName}.`
+      })
+    }).catch(() => {});
+  } catch (e) {}
+
+  unlockEmergencyTicket(
+    ticket.id,
+    'Scan QR Karyawan oleh Atasan',
+    approverName,
+    `Atasan (${approverName}) telah memindai QR Permohonan Darurat milik ${ticket.applicantName || 'Karyawan'}.`
+  );
+
+  // Tutup modal Atasan (Web & Mobile) tanpa membuka QR Karyawan di sesi Atasan
+  const webModal = document.getElementById('modalApproverEmgQr');
+  if (webModal) webModal.classList.remove('open');
+  if (typeof window.mobileCloseSheet === 'function') {
+    window.mobileCloseSheet();
+  }
+}
+
+async function stopApproverEmergencyQrScanner() {
+  isEmgQrActive = false;
+  isEmgQrCompleting = false;
+  isFaceScanningActive = false;
+  isFaceScanCompleting = false;
+
+  if (emgQrScannerInstance) {
+    const inst = emgQrScannerInstance;
+    emgQrScannerInstance = null;
+    try { await inst.stop(); } catch (e) {}
+    try { await inst.clear(); } catch (e) {}
+  }
+
+  ['approverEmgQrReader', 'mAtasanEmgQrReader', 'emgQrReader', 'mEmgQrReader'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+}
+
+async function startApproverEmergencyQrScanner(readerId, statusId, expectedTicketId) {
   if (typeof window.mobileStopCameraScanner === 'function') {
     try { window.mobileStopCameraScanner(); } catch (e) {}
   }
   if (typeof window.stopSecurityScanner === 'function') {
     try { window.stopSecurityScanner(); } catch (e) {}
   }
+
+  await stopApproverEmergencyQrScanner();
+
+  activeApproverScanOpts = {
+    readerId: readerId || activeApproverScanOpts.readerId || 'approverEmgQrReader',
+    statusId: statusId || activeApproverScanOpts.statusId || 'approverEmgQrStatusText',
+    expectedTicketId: expectedTicketId !== undefined ? expectedTicketId : activeApproverScanOpts.expectedTicketId
+  };
+
+  isEmgQrActive = true;
+  isEmgQrCompleting = false;
   isFaceScanningActive = true;
+
+  const readerEl = document.getElementById(activeApproverScanOpts.readerId);
+  const statusText = document.getElementById(activeApproverScanOpts.statusId);
+
+  if (statusText) {
+    statusText.style.color = '';
+    statusText.textContent = 'Mempersiapkan kamera scanner QR...';
+  }
+
+  if (!readerEl) return;
+
+  if (typeof window.Html5Qrcode === 'undefined') {
+    if (statusText) {
+      statusText.style.color = '#dc2626';
+      statusText.textContent = 'Library scanner QR (Html5Qrcode) belum termuat. Refresh halaman dan coba lagi.';
+    }
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (statusText) {
+      statusText.style.color = '#dc2626';
+      statusText.textContent = 'Kamera tidak tersedia. Akses scanner QR memerlukan HTTPS atau localhost dengan izin kamera aktif.';
+    }
+    return;
+  }
+
+  const scanner = new window.Html5Qrcode(activeApproverScanOpts.readerId);
+  emgQrScannerInstance = scanner;
+
+  const qrConfig = {
+    fps: 12,
+    qrbox: { width: 210, height: 210 },
+    aspectRatio: 1.0
+  };
+
+  const onDecode = (txt) => handleApproverEmergencyQrDecoded(txt, activeApproverScanOpts.expectedTicketId);
+
+  try {
+    await scanner.start(
+      { facingMode: emgQrFacingMode },
+      qrConfig,
+      onDecode,
+      () => {}
+    );
+    if (!isEmgQrActive) {
+      await stopApproverEmergencyQrScanner();
+      return;
+    }
+    if (statusText) {
+      statusText.style.color = '';
+      statusText.textContent = 'Arahkan kamera ke QR Permohonan Darurat di layar Karyawan...';
+    }
+  } catch (err) {
+    try {
+      const devices = await window.Html5Qrcode.getCameras();
+      if (devices && devices.length > 0) {
+        const fallbackId = emgQrFacingMode === 'environment' && devices.length > 1
+          ? devices[devices.length - 1].id
+          : devices[0].id;
+        await scanner.start(fallbackId, qrConfig, onDecode, () => {});
+        if (!isEmgQrActive) {
+          await stopApproverEmergencyQrScanner();
+          return;
+        }
+        if (statusText) {
+          statusText.style.color = '';
+          statusText.textContent = 'Arahkan kamera ke QR Permohonan Darurat di layar Karyawan...';
+        }
+        return;
+      }
+      throw err;
+    } catch (finalErr) {
+      console.warn('Approver QR scanner error:', finalErr);
+      emgQrScannerInstance = null;
+      isEmgQrActive = false;
+      if (statusText) {
+        statusText.style.color = '#dc2626';
+        const msg = String((finalErr && (finalErr.name || finalErr.message)) || '');
+        if (msg.includes('NotAllowed') || msg.includes('Permission')) {
+          statusText.textContent = 'Izin kamera ditolak oleh browser. Klik ikon gembok/kamera di address bar lalu izinkan akses kamera.';
+        } else if (msg.includes('NotReadable') || msg.includes('TrackStart')) {
+          statusText.textContent = 'Kamera sedang digunakan oleh aplikasi atau tab lain. Tutup aplikasi kamera lain lalu coba lagi.';
+        } else {
+          statusText.textContent = 'Gagal membuka kamera scanner QR. Pastikan kamera aktif dan izin diberikan.';
+        }
+      }
+    }
+  }
+}
+
+function switchApproverEmergencyQrCamera(readerId, statusId, expectedTicketId) {
+  emgQrFacingMode = emgQrFacingMode === 'environment' ? 'user' : 'environment';
+  emgFaceFacingMode = emgQrFacingMode;
+  if (typeof window.showToast === 'function') {
+    window.showToast(
+      emgQrFacingMode === 'environment' ? 'Beralih ke Kamera Belakang' : 'Beralih ke Kamera Depan',
+      'info'
+    );
+  }
+  startApproverEmergencyQrScanner(
+    readerId || activeApproverScanOpts.readerId,
+    statusId || activeApproverScanOpts.statusId,
+    expectedTicketId !== undefined ? expectedTicketId : activeApproverScanOpts.expectedTicketId
+  );
+}
+
+// Karyawan Tab 2 now renders Request QR (no camera needed on Karyawan); Atasan uses startApproverEmergencyQrScanner
+window.renderKaryawanEmergencyRequestQr = renderKaryawanEmergencyRequestQr;
+window.startApproverEmergencyQrScanner = startApproverEmergencyQrScanner;
+window.stopApproverEmergencyQrScanner = stopApproverEmergencyQrScanner;
+window.switchApproverEmergencyQrCamera = switchApproverEmergencyQrCamera;
+window.handleApproverEmergencyQrDecoded = handleApproverEmergencyQrDecoded;
+
+window.startEmergencyFaceScanner = renderKaryawanEmergencyRequestQr;
+window.stopEmergencyFaceScanner = stopApproverEmergencyQrScanner;
+window.switchEmergencyFaceCamera = switchApproverEmergencyQrCamera;
+window.triggerEmergencyFaceScan = renderKaryawanEmergencyRequestQr;
+
+function startEmergencyFaceScanner() {
+  return renderKaryawanEmergencyRequestQr();
+}
+
+function stopEmergencyFaceScanner() {
+  return stopApproverEmergencyQrScanner();
+}
+
+function switchEmergencyFaceCamera() {
+  return switchApproverEmergencyQrCamera();
+}
+
+function triggerEmergencyFaceScan() {
+  return renderKaryawanEmergencyRequestQr();
+}
+
+// Legacy face-api helper kept below only for Admin profile photo descriptor extraction (untouched)
+async function _unusedLegacyFaceScannerPlaceholder() {
   isFaceScanCompleting = false;
   if (faceScanAutoInterval) {
     clearInterval(faceScanAutoInterval);
@@ -735,7 +1095,7 @@ function startAutoFaceScanLoop(refDescriptor, approverName) {
   }, 280);
 }
 
-function switchEmergencyFaceCamera() {
+function _legacySwitchEmergencyFaceCamera() {
   emgFaceFacingMode = emgFaceFacingMode === 'user' ? 'environment' : 'user';
   startEmergencyFaceScanner();
 }
@@ -863,7 +1223,7 @@ function captureEmergencyFaceSnapshot(video, ticket, approverName) {
   return canvas.toDataURL('image/jpeg', 0.76);
 }
 
-function triggerEmergencyFaceScan() {
+function _legacyTriggerEmergencyFaceScan() {
   const video = getEmgFaceEl('emgFaceVideo');
   const statusText = getEmgFaceEl('emgFaceStatusText');
   const progressBar = getEmgFaceEl('emgFaceProgressBar');
@@ -947,7 +1307,7 @@ function completeEmergencyFaceScan(snapshotDataUrl = null, matchPct = null, dist
   );
 }
 
-function stopEmergencyFaceScanner() {
+function _legacyStopEmergencyFaceScanner() {
   isFaceScanningActive = false;
   isFaceScanCompleting = false;
   if (faceScanAutoInterval) {
@@ -1057,8 +1417,12 @@ window.changeEmergencyMethod = changeEmergencyMethod;
 window.unlockEmergencyTicket = unlockEmergencyTicket;
 window.emergencyDirectApprove = emergencyDirectApprove;
 window.verifyEmergencyPasscode = verifyEmergencyPasscode;
-window.startEmergencyFaceScanner = startEmergencyFaceScanner;
-window.switchEmergencyFaceCamera = switchEmergencyFaceCamera;
-window.triggerEmergencyFaceScan = triggerEmergencyFaceScan;
+window.startEmergencyQrScanner = startEmergencyQrScanner;
+window.stopEmergencyQrScanner = stopEmergencyQrScanner;
+window.switchEmergencyQrCamera = switchEmergencyQrCamera;
+window.handleEmergencyQrDecoded = handleEmergencyQrDecoded;
+window.startEmergencyFaceScanner = startEmergencyQrScanner;
+window.switchEmergencyFaceCamera = switchEmergencyQrCamera;
+window.triggerEmergencyFaceScan = startEmergencyQrScanner;
 window.completeEmergencyFaceScan = completeEmergencyFaceScan;
-window.stopEmergencyFaceScanner = stopEmergencyFaceScanner;
+window.stopEmergencyFaceScanner = stopEmergencyQrScanner;

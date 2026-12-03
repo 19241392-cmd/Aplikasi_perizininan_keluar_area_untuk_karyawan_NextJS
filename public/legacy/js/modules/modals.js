@@ -2758,7 +2758,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
   }
 
   if (btnDetailRejectTicket && btnDetailApproveTicket) {
-    const isEmergFaceScan = Boolean(ticket.isEmergency || (ticket.id && ticket.id.includes('-EMG-'))) && (ticket.selectedMethod === 'facescan') && (ticket.status === 'Menunggu Otorisasi Darurat' || ticket.emergencyLocked);
+    const isEmergFaceScan = false;
     const isPendingExtDecision = Boolean(
       ticket.pendingExtension &&
       ticket.pendingExtension.status === 'Menunggu Persetujuan' &&
@@ -4600,7 +4600,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ticket.estimatedReturn = estimatedReturnVal;
           ticket.selectedMethod = selectedMethod;
           ticket.approverNote = selectedMethod === 'facescan'
-            ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon melakukan Scan Wajah Atasan (${newApprover}) di tempat.`
+            ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon menunjukkan QR Darurat kepada Atasan (${newApprover}) untuk dipindai.`
             : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${newApprover}) di App.`;
 
           const now = new Date();

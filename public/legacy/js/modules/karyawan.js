@@ -1542,7 +1542,7 @@ function renderKaryawanDashboard() {
         `;
       } else if (isEmergLocked) {
         const methodToOpen = (activeTicket.selectedMethod === 'app') ? 'app' : 'facescan';
-        const btnLabel = (activeTicket.selectedMethod === 'app') ? 'Otorisasi Izin Darurat' : 'Verifikasi Wajah Atasan';
+        const btnLabel = (activeTicket.selectedMethod === 'app') ? 'Otorisasi Izin Darurat' : 'Tunjukkan QR ke Atasan';
         actionButtonsHtml = `
           ${!isMemberOnly ? `
             <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">
@@ -2001,7 +2001,7 @@ function renderPengajuanSayaView() {
       `;
     } else if (isEmergLocked) {
       const methodToOpen = (activeTicket.selectedMethod === 'app') ? 'app' : 'facescan';
-      const btnLabel = (activeTicket.selectedMethod === 'app') ? 'Otorisasi Izin Darurat' : 'Verifikasi Wajah Atasan';
+      const btnLabel = (activeTicket.selectedMethod === 'app') ? 'Otorisasi Izin Darurat' : 'Tunjukkan QR ke Atasan';
       actionButtonsHtml = `
         ${!isMemberOnly ? `
           <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">
