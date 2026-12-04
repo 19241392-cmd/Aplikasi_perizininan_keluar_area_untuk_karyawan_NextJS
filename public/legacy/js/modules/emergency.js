@@ -41,26 +41,18 @@ function openEmergencyUnlockModal(ticketId, defaultMethod = null) {
   if (elApproverNote) elApproverNote.textContent = ticket.approverName || 'Atasan Berwenang';
   if (elDestination) elDestination.textContent = ticket.destination || '-';
   if (elPasscodeInput) elPasscodeInput.value = '';
-  if (elPasscodeHint) elPasscodeHint.textContent = ticket.emergencyPasscode || '849201';
-
-  const hintBox = document.getElementById('emgPasscodeHintBox');
-  if (hintBox) {
-    hintBox.onclick = () => {
-      if (elPasscodeInput) {
-        elPasscodeInput.value = ticket.emergencyPasscode || '849201';
-        elPasscodeInput.focus();
-        if (typeof window.showToast === 'function') {
-          window.showToast(`Kode sandi [${ticket.emergencyPasscode || '849201'}] berhasil diisi otomatis!`, 'info');
-        }
-      }
-    };
-  }
+  const elPinApproverName = document.getElementById('emgPinApproverName');
+  if (elPinApproverName) elPinApproverName.textContent = ticket.approverName || 'Atasan Berwenang';
+  if (elPasscodeHint) elPasscodeHint.textContent = '••••••';
 
   // Buka tab sesuai metode yang dipilih karyawan (hanya membuka satu metode terpilih)
   const targetMethod = defaultMethod || ticket.selectedMethod || 'app';
+  const isPinMethod = (targetMethod === 'pin' || targetMethod === 'facescan');
   const emgUnlockMethodTitle = document.getElementById('emgUnlockMethodTitle');
   if (emgUnlockMethodTitle) {
-    if (targetMethod === 'facescan') {
+    if (targetMethod === 'pin' || targetMethod === 'passcode') {
+      emgUnlockMethodTitle.innerHTML = '2. Otorisasi Tatap Muka (PIN Rahasia Atasan)';
+    } else if (targetMethod === 'facescan') {
       emgUnlockMethodTitle.innerHTML = '2. Tunjukkan QR ke Atasan';
     } else {
       emgUnlockMethodTitle.innerHTML = '1. Persetujuan Langsung via Aplikasi';
@@ -68,9 +60,27 @@ function openEmergencyUnlockModal(ticketId, defaultMethod = null) {
   }
 
   let initialTab = 'tabEmgApprove';
-  if (targetMethod === 'facescan') initialTab = 'tabEmgFaceScan';
+  if (targetMethod === 'pin' || targetMethod === 'passcode') initialTab = 'tabEmgPin';
+  else if (targetMethod === 'facescan') initialTab = 'tabEmgFaceScan';
 
   switchEmergencyUnlockTab(initialTab, false);
+  if (isPinMethod) {
+    refreshEmergencyPinUi(ticket);
+  }
+  renderEmergencyPinLockState(ticket.id);
+
+  if (elPasscodeInput) {
+    elPasscodeInput.oninput = (e) => {
+      const cleaned = e.target.value.replace(/\D/g, '').slice(0, 6);
+      if (e.target.value !== cleaned) e.target.value = cleaned;
+      if (cleaned.length === 6) {
+        verifyEmergencyPasscode();
+      }
+    };
+    elPasscodeInput.onkeyup = (e) => {
+      if (e.key === 'Enter') verifyEmergencyPasscode();
+    };
+  }
 
   modal.classList.add('open');
 }
@@ -79,6 +89,10 @@ function openEmergencyUnlockModal(ticketId, defaultMethod = null) {
 function closeEmergencyUnlockModal() {
   const modal = document.getElementById('modalEmergencyUnlock');
   if (modal) modal.classList.remove('open');
+  if (emergencyPinLockTimer) {
+    clearInterval(emergencyPinLockTimer);
+    emergencyPinLockTimer = null;
+  }
   stopEmergencyFaceScanner();
 }
 
@@ -93,7 +107,8 @@ function switchEmergencyUnlockTab(tabId, syncWithTicket = false) {
   });
 
   if (tabId === 'tabEmgFaceScan') {
-    startEmergencyFaceScanner();
+    const ticket = (window.ticketsList || []).find(t => t.id === window.currentEmergencyTicketId);
+    refreshEmergencyPinUi(ticket);
   } else {
     stopEmergencyFaceScanner();
   }
@@ -153,7 +168,9 @@ function unlockEmergencyTicket(ticketId, method, authorizerName, extraNote, snap
   ticket.emergencyUnlockedBy = authorizerName;
   ticket.emergencyUnlockedAt = nowFormatted;
   let methodShort = method;
-  if (method.includes('Scan QR') || method.includes('QR Otorisasi')) {
+  if (method.includes('PIN Otorisasi')) {
+    methodShort = 'PIN Otorisasi Atasan';
+  } else if (method.includes('Scan QR') || method.includes('QR Otorisasi')) {
     methodShort = 'Scan QR Otorisasi Atasan';
   } else if (method.includes('Scan Wajah') || method.includes('Face Scan')) {
     methodShort = 'Face Scan Biometrik';
@@ -252,15 +269,76 @@ function emergencyDirectApprove(ticketId) {
   );
 }
 
-// METODE 2: Verifikasi Input Kode Sandi / OTP Darurat
-function verifyEmergencyPasscode() {
+// METODE 2: Verifikasi Input PIN Rahasia Atasan (Auto-submit 6 digit seperti OTP, Tanpa Icon Mata)
+const emergencyPinLockMap = {};
+let emergencyPinLockTimer = null;
+let isVerifyingEmergencyPin = false;
+
+function renderEmergencyPinLockState(ticketId) {
+  const entryWrap = document.getElementById('emgPinEntryWrap');
+  const lockedBox = document.getElementById('emgPinLockedBox');
+  const countdownEl = document.getElementById('emgPinLockCountdown');
+  const inputEl = document.getElementById('inputEmergencyPasscode');
+  if (emergencyPinLockTimer) {
+    clearInterval(emergencyPinLockTimer);
+    emergencyPinLockTimer = null;
+  }
+  const lockState = emergencyPinLockMap[ticketId] || { attempts: 0, lockedUntil: 0 };
+  const updateView = () => {
+    const remainingMs = (lockState.lockedUntil || 0) - Date.now();
+    if (remainingMs > 0) {
+      const totalSec = Math.ceil(remainingMs / 1000);
+      const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const ss = String(totalSec % 60).padStart(2, '0');
+      if (entryWrap) entryWrap.style.display = 'none';
+      if (lockedBox) lockedBox.style.display = 'block';
+      if (countdownEl) countdownEl.textContent = `${mm}:${ss}`;
+      if (inputEl) {
+        inputEl.disabled = true;
+        inputEl.value = '';
+      }
+      return true;
+    }
+    if (lockState.lockedUntil) {
+      delete emergencyPinLockMap[ticketId];
+    }
+    if (entryWrap) entryWrap.style.display = 'block';
+    if (lockedBox) lockedBox.style.display = 'none';
+    if (inputEl) inputEl.disabled = false;
+    return false;
+  };
+  if (updateView()) {
+    emergencyPinLockTimer = setInterval(() => {
+      if (!updateView() && emergencyPinLockTimer) {
+        clearInterval(emergencyPinLockTimer);
+        emergencyPinLockTimer = null;
+      }
+    }, 1000);
+  }
+}
+
+async function verifyEmergencyPasscode() {
+  if (isVerifyingEmergencyPin) return;
   const ticketId = window.currentEmergencyTicketId;
   const inputEl = document.getElementById('inputEmergencyPasscode');
   if (!inputEl) return;
 
+  const lockState = emergencyPinLockMap[ticketId] || { attempts: 0, lockedUntil: 0 };
+  if (lockState.lockedUntil && Date.now() < lockState.lockedUntil) {
+    renderEmergencyPinLockState(ticketId);
+    const minsLeft = Math.ceil((lockState.lockedUntil - Date.now()) / 60000);
+    if (typeof window.showToast === 'function') {
+      window.showToast(`PIN dikunci ${minsLeft} menit.`, 'danger');
+    }
+    inputEl.value = '';
+    return;
+  }
+
   const enteredCode = inputEl.value.trim();
-  if (!enteredCode) {
-    if (typeof window.showToast === 'function') window.showToast('Harap masukkan 6-digit kode sandi otorisasi dari Atasan!', 'warning');
+  if (!/^\d{6}$/.test(enteredCode)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Masukkan 6 digit PIN Atasan!', 'warning');
+    }
     inputEl.focus();
     return;
   }
@@ -269,25 +347,75 @@ function verifyEmergencyPasscode() {
   const ticket = ticketsList.find(t => t.id === ticketId);
   if (!ticket) return;
 
-  // Kode sandi tiket atau master PIN darurat jika dalam demo simulasi
-  const validPasscode = String(ticket.emergencyPasscode || '849201');
+  const users = window.usersList || [];
+  const approverUser = users.find(u =>
+    (ticket.approverNip && u.nip === ticket.approverNip) ||
+    (ticket.approverName && u.name && u.name.toLowerCase().includes(String(ticket.approverName).toLowerCase()))
+  );
+  const approverNip = ticket.approverNip || (approverUser ? approverUser.nip : '');
+  const approverName = ticket.approverName || (approverUser ? approverUser.name : 'Atasan Berwenang');
 
-  if (enteredCode !== validPasscode && enteredCode !== '991102' && enteredCode !== '849201' && enteredCode !== '123456') {
-    if (typeof window.showToast === 'function') {
-      window.showToast(`Kode sandi salah! Masukkan kode [${validPasscode}] dari Atasan.`, 'danger');
+  isVerifyingEmergencyPin = true;
+  let isVerified = false;
+  let errorMsg = 'PIN salah! Wajib Atasan yang mengetik.';
+
+  try {
+    const res = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'verify_pin',
+        approverNip,
+        approverName,
+        pin: enteredCode
+      })
+    });
+    const json = await res.json();
+    if (res.ok && json && json.success) {
+      isVerified = true;
+    } else if (json && json.message) {
+      errorMsg = json.message;
     }
-    inputEl.classList.add('input-error');
-    setTimeout(() => inputEl.classList.remove('input-error'), 1000);
+  } catch {
+    try {
+      const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
+      const savedLocal = approverNip ? localPins[approverNip] : null;
+      if (savedLocal && enteredCode === String(savedLocal)) {
+        isVerified = true;
+      } else if (!savedLocal) {
+        errorMsg = 'Atasan belum mengatur PIN Darurat.';
+      }
+    } catch { }
+  } finally {
+    isVerifyingEmergencyPin = false;
+  }
+
+  if (!isVerified) {
+    lockState.attempts = (lockState.attempts || 0) + 1;
+    if (lockState.attempts >= 3) {
+      lockState.lockedUntil = Date.now() + 5 * 60 * 1000;
+      lockState.attempts = 0;
+      errorMsg = 'Salah 3x. PIN dikunci 5 menit.';
+    }
+    emergencyPinLockMap[ticketId] = lockState;
+    renderEmergencyPinLockState(ticketId);
+    if (typeof window.showToast === 'function') {
+      window.showToast(errorMsg, 'danger');
+    }
+    inputEl.value = '';
+    if (!inputEl.disabled) {
+      inputEl.classList.add('input-error');
+      setTimeout(() => inputEl.classList.remove('input-error'), 1000);
+    }
     return;
   }
 
-  // Jika benar, catat Atasan terkait (Atasan 1 atau Atasan 2)
-  const approverName = ticket.approverName || 'Ir. Hendra Gunawan, M.T. / Dewi Sartika';
+  delete emergencyPinLockMap[ticketId];
   unlockEmergencyTicket(
     ticketId,
-    'Kode Sandi / OTP Otorisasi',
-    `Atasan Pemilik Kode Sandi (${approverName})`,
-    `Verifikasi kode sandi otorisasi [${enteredCode}] cocok secara sah.`
+    'PIN Otorisasi Atasan (Tatap Muka)',
+    `Otorisasi PIN oleh ${approverName}`,
+    `Verifikasi PIN pribadi Atasan (${approverName}) berhasil secara tatap muka.`
   );
 }
 
@@ -481,7 +609,7 @@ function handleApproverEmergencyQrDecoded(decodedText, expectedTicketId) {
   isEmgQrCompleting = true;
   if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
   if (typeof window.playScannerBeep === 'function') {
-    try { window.playScannerBeep(); } catch (e) {}
+    try { window.playScannerBeep(); } catch (e) { }
   }
   if (statusText) {
     statusText.style.color = '#059669';
@@ -506,8 +634,8 @@ function handleApproverEmergencyQrDecoded(decodedText, expectedTicketId) {
         approverTitle: approverInfo.title || ticket.approverTitle || 'Atasan Peninjau',
         approverNote: `[Otorisasi Sah]: QR Darurat Karyawan dipindai oleh ${approverName}.`
       })
-    }).catch(() => {});
-  } catch (e) {}
+    }).catch(() => { });
+  } catch (e) { }
 
   unlockEmergencyTicket(
     ticket.id,
@@ -533,8 +661,8 @@ async function stopApproverEmergencyQrScanner() {
   if (emgQrScannerInstance) {
     const inst = emgQrScannerInstance;
     emgQrScannerInstance = null;
-    try { await inst.stop(); } catch (e) {}
-    try { await inst.clear(); } catch (e) {}
+    try { await inst.stop(); } catch (e) { }
+    try { await inst.clear(); } catch (e) { }
   }
 
   ['approverEmgQrReader', 'mAtasanEmgQrReader', 'emgQrReader', 'mEmgQrReader'].forEach(id => {
@@ -545,10 +673,10 @@ async function stopApproverEmergencyQrScanner() {
 
 async function startApproverEmergencyQrScanner(readerId, statusId, expectedTicketId) {
   if (typeof window.mobileStopCameraScanner === 'function') {
-    try { window.mobileStopCameraScanner(); } catch (e) {}
+    try { window.mobileStopCameraScanner(); } catch (e) { }
   }
   if (typeof window.stopSecurityScanner === 'function') {
-    try { window.stopSecurityScanner(); } catch (e) {}
+    try { window.stopSecurityScanner(); } catch (e) { }
   }
 
   await stopApproverEmergencyQrScanner();
@@ -605,7 +733,7 @@ async function startApproverEmergencyQrScanner(readerId, statusId, expectedTicke
       { facingMode: emgQrFacingMode },
       qrConfig,
       onDecode,
-      () => {}
+      () => { }
     );
     if (!isEmgQrActive) {
       await stopApproverEmergencyQrScanner();
@@ -622,7 +750,7 @@ async function startApproverEmergencyQrScanner(readerId, statusId, expectedTicke
         const fallbackId = emgQrFacingMode === 'environment' && devices.length > 1
           ? devices[devices.length - 1].id
           : devices[0].id;
-        await scanner.start(fallbackId, qrConfig, onDecode, () => {});
+        await scanner.start(fallbackId, qrConfig, onDecode, () => { });
         if (!isEmgQrActive) {
           await stopApproverEmergencyQrScanner();
           return;
@@ -705,7 +833,7 @@ async function _unusedLegacyFaceScannerPlaceholder() {
     faceScanAutoInterval = null;
   }
   if (faceScanStream) {
-    faceScanStream.getTracks().forEach(track => { try { track.stop(); } catch (e) {} });
+    faceScanStream.getTracks().forEach(track => { try { track.stop(); } catch (e) { } });
     faceScanStream = null;
   }
   const video = getEmgFaceEl('emgFaceVideo');
@@ -858,7 +986,7 @@ async function resolveTicketApproverDescriptor(ticket) {
           }
         }
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   if (!approverUser) return null;
@@ -875,7 +1003,7 @@ async function resolveTicketApproverDescriptor(ticket) {
         }
         return new Float32Array(extracted);
       }
-    } catch (e) {}
+    } catch (e) { }
   }
   return null;
 }
@@ -1320,7 +1448,7 @@ function _legacyStopEmergencyFaceScanner() {
   }
   if (faceScanStream) {
     faceScanStream.getTracks().forEach(track => {
-      try { track.stop(); } catch(e) {}
+      try { track.stop(); } catch (e) { }
     });
     faceScanStream = null;
   }
@@ -1329,12 +1457,12 @@ function _legacyStopEmergencyFaceScanner() {
     if (v) {
       if (v.srcObject && typeof v.srcObject.getTracks === 'function') {
         v.srcObject.getTracks().forEach(track => {
-          try { track.stop(); } catch(e) {}
+          try { track.stop(); } catch (e) { }
         });
       }
-      try { v.pause(); } catch(e) {}
+      try { v.pause(); } catch (e) { }
       v.srcObject = null;
-      try { v.load(); } catch(e) {}
+      try { v.load(); } catch (e) { }
     }
   });
   ['emgFaceScanRing', 'mEmgFaceScanRing'].forEach(ringId => {
@@ -1350,6 +1478,444 @@ function _legacyStopEmergencyFaceScanner() {
     btnTrigger.disabled = false;
     btnTrigger.innerHTML = 'Mulai Pindai Wajah Atasan';
   }
+}
+
+// ============================================================================
+// PIN OTORISASI ATASAN (SELF-SERVICE ATASAN + AUDIT REAL-TIME + MAX 3X SALAH)
+// ============================================================================
+const ATASAN_PIN_STORAGE_KEY = 'kujang_atasan_pin_store_v1';
+const ATASAN_PIN_LOCKOUT_KEY = 'kujang_atasan_pin_lockout_v1';
+const ATASAN_PIN_MAX_ATTEMPTS = 3;
+const ATASAN_PIN_LOCKOUT_MS = 60 * 1000;
+
+function loadAtasanPinStore() {
+  try {
+    const raw = localStorage.getItem(ATASAN_PIN_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveAtasanPinStore(store) {
+  try {
+    localStorage.setItem(ATASAN_PIN_STORAGE_KEY, JSON.stringify(store || {}));
+  } catch (e) {
+    console.warn('Gagal menyimpan PIN store:', e);
+  }
+}
+
+function loadAtasanPinLockouts() {
+  try {
+    const raw = localStorage.getItem(ATASAN_PIN_LOCKOUT_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveAtasanPinLockouts(map) {
+  try {
+    localStorage.setItem(ATASAN_PIN_LOCKOUT_KEY, JSON.stringify(map || {}));
+  } catch (e) { }
+}
+
+function resolveAtasanIdentity(nipOrName) {
+  const users = window.MOCK_USERS || [];
+  const ACTORS = window.ACTORS || {};
+  const q = String(nipOrName || '').trim();
+  const qLower = q.toLowerCase();
+
+  if (q) {
+    const byNip = users.find(u => u.nip && u.nip.toLowerCase() === qLower);
+    if (byNip) return { nip: byNip.nip, name: byNip.name, role: byNip.role || 'approver' };
+
+    const byName = users.find(u => u.name && (u.name.toLowerCase() === qLower || qLower.includes(u.name.toLowerCase()) || u.name.toLowerCase().includes(qLower)));
+    if (byName) return { nip: byName.nip, name: byName.name, role: byName.role || 'approver' };
+
+    if (qLower.includes('dewi') || qLower.includes('sartika')) {
+      return { nip: 'PK-2012-0845', name: 'Dewi Sartika, S.T., M.M.', role: 'approver2' };
+    }
+    if (qLower.includes('hendra') || qLower.includes('gunawan')) {
+      return { nip: 'PK-2015-1002', name: 'Ir. Hendra Gunawan, M.T.', role: 'approver' };
+    }
+  }
+
+  const roleKey = (window.currentActor === 'approver2') ? 'approver2' : 'approver';
+  const fallbackActor = ACTORS[roleKey] || ACTORS.approver || {};
+  return {
+    nip: fallbackActor.nip || (roleKey === 'approver2' ? 'PK-2012-0845' : 'PK-2015-1002'),
+    name: fallbackActor.name || (roleKey === 'approver2' ? 'Dewi Sartika, S.T., M.M.' : 'Ir. Hendra Gunawan, M.T.'),
+    role: roleKey
+  };
+}
+
+async function hashAtasanPin(nip, pin) {
+  const payload = `PUPUK_KUJANG_PIN_V1::${String(nip || '').trim().toUpperCase()}::${String(pin || '').trim()}`;
+  try {
+    if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
+      const bytes = new TextEncoder().encode(payload);
+      const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+      const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return `sha256:${hex}`;
+    }
+  } catch (e) { }
+  // Fallback deterministic multi-round hash untuk HTTP LAN tanpa crypto.subtle
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < payload.length; i++) {
+    const ch = payload.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193);
+    h2 = Math.imul(h2 ^ (ch + i), 0x85ebca6b);
+  }
+  return `fnv:${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+function validateNewAtasanPin(pin, oldPin = null) {
+  const p = String(pin || '').trim();
+  if (!/^\d{6}$/.test(p)) {
+    return { ok: false, message: 'PIN harus terdiri dari tepat 6 digit angka.' };
+  }
+  if (/^(\d)\1{5}$/.test(p)) {
+    return { ok: false, message: 'PIN terlalu lemah: tidak boleh menggunakan 6 angka yang sama (mis. 000000).' };
+  }
+  const weakSequences = ['123456', '654321', '012345', '543210', '112233', '121212', '123123', '234567', '765432'];
+  if (weakSequences.includes(p)) {
+    return { ok: false, message: 'PIN terlalu mudah ditebak. Gunakan kombinasi angka yang lebih acak.' };
+  }
+  if (oldPin && p === String(oldPin).trim()) {
+    return { ok: false, message: 'PIN baru tidak boleh sama dengan PIN lama.' };
+  }
+  return { ok: true };
+}
+
+function hasAtasanPin(nipOrName) {
+  const id = resolveAtasanIdentity(nipOrName);
+  const store = loadAtasanPinStore();
+  return Boolean(store[id.nip] && store[id.nip].hash);
+}
+
+function getAtasanPinMeta(nipOrName) {
+  const id = resolveAtasanIdentity(nipOrName);
+  const store = loadAtasanPinStore();
+  return store[id.nip] || null;
+}
+
+async function setAtasanPin(nipOrName, newPin, oldPin = null) {
+  const id = resolveAtasanIdentity(nipOrName);
+  const store = loadAtasanPinStore();
+  const existing = store[id.nip];
+
+  if (existing && existing.hash) {
+    if (!oldPin || !/^\d{6}$/.test(String(oldPin).trim())) {
+      return { ok: false, message: 'Masukkan 6-digit PIN lama Anda terlebih dahulu untuk verifikasi.' };
+    }
+    const oldHash = await hashAtasanPin(id.nip, oldPin);
+    if (oldHash !== existing.hash) {
+      return { ok: false, message: 'PIN lama tidak sesuai.' };
+    }
+  }
+
+  const check = validateNewAtasanPin(newPin, oldPin);
+  if (!check.ok) return check;
+
+  const newHash = await hashAtasanPin(id.nip, newPin);
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const updatedAt = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
+
+  store[id.nip] = {
+    nip: id.nip,
+    name: id.name,
+    hash: newHash,
+    updatedAt,
+    updatedBy: 'Self-Service Atasan'
+  };
+  saveAtasanPinStore(store);
+
+  return { ok: true, message: `PIN Otorisasi Darurat untuk ${id.name} berhasil disimpan.` };
+}
+
+function resetAtasanPinByAdmin(nipOrName, adminName = 'Admin K3') {
+  const id = resolveAtasanIdentity(nipOrName);
+  const store = loadAtasanPinStore();
+  delete store[id.nip];
+  saveAtasanPinStore(store);
+
+  if (typeof window.createNotification === 'function') {
+    window.createNotification({
+      eventId: `pin-reset-${id.nip}-${Date.now()}`,
+      recipientRole: id.role || 'approver',
+      recipientNip: id.nip,
+      recipientName: id.name,
+      type: 'warning',
+      title: 'PIN Otorisasi Darurat Direset',
+      message: `PIN Otorisasi Darurat Anda telah direset oleh ${adminName}. Silakan buat PIN baru di menu Pengaturan Akun.`,
+      forceRecreate: true
+    });
+  }
+
+  return { ok: true, message: `Status PIN ${id.name} berhasil direset. Atasan harus membuat PIN baru secara mandiri.` };
+}
+
+function getTicketPinLockoutState(ticketId) {
+  const map = loadAtasanPinLockouts();
+  const entry = map[ticketId] || { failedCount: 0, lockedUntil: 0 };
+  const now = Date.now();
+  if (entry.lockedUntil && entry.lockedUntil <= now) {
+    // Masa kunci 60 detik sudah habis
+    entry.failedCount = 0;
+    entry.lockedUntil = 0;
+    map[ticketId] = entry;
+    saveAtasanPinLockouts(map);
+  }
+  const isLocked = Boolean(entry.lockedUntil && entry.lockedUntil > now);
+  const remainingSec = isLocked ? Math.ceil((entry.lockedUntil - now) / 1000) : 0;
+  return {
+    failedCount: entry.failedCount || 0,
+    attemptsLeft: Math.max(0, ATASAN_PIN_MAX_ATTEMPTS - (entry.failedCount || 0)),
+    isLocked,
+    remainingSec
+  };
+}
+
+function sendAtasanPinAuditNotification(ticket, isSuccess, extraInfo = '') {
+  if (typeof window.createNotification !== 'function' || !ticket) return;
+  const approverId = resolveAtasanIdentity(ticket.approverNip || ticket.approverName);
+  const applicant = ticket.applicantName || 'Karyawan';
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
+
+  window.createNotification({
+    eventId: `pin-audit-${ticket.id}-${Date.now()}`,
+    ticketId: ticket.id,
+    recipientRole: approverId.role || 'approver',
+    recipientNip: approverId.nip,
+    recipientName: approverId.name,
+    type: isSuccess ? 'info' : 'danger',
+    title: isSuccess ? 'Audit: PIN Otorisasi Darurat Digunakan' : 'Peringatan Keamanan: 3x Salah PIN Darurat',
+    message: isSuccess
+      ? `PIN Otorisasi Anda baru digunakan di perangkat ${applicant} untuk menyetujui Izin Darurat #${ticket.id} pada ${timeStr}.`
+      : `Terjadi 3x percobaan PIN Otorisasi salah pada tiket #${ticket.id} (${applicant}) pukul ${timeStr}. ${extraInfo}`,
+    forceRecreate: true
+  });
+}
+
+async function verifyAtasanPinForTicket(ticketId, enteredPin) {
+  const ticketsList = window.ticketsList || [];
+  const ticket = ticketsList.find(t => t.id === ticketId);
+  if (!ticket) return { ok: false, message: 'Tiket darurat tidak ditemukan.' };
+
+  const lockState = getTicketPinLockoutState(ticketId);
+  if (lockState.isLocked) {
+    return {
+      ok: false,
+      locked: true,
+      remainingSec: lockState.remainingSec,
+      message: `Verifikasi PIN dikunci sementara karena 3x salah. Coba lagi dalam ${lockState.remainingSec} detik atau gunakan Persetujuan 1-Klik di Aplikasi Atasan.`
+    };
+  }
+
+  const approverId = resolveAtasanIdentity(ticket.approverNip || ticket.approverName);
+  const pinMeta = getAtasanPinMeta(approverId.nip);
+  if (!pinMeta || !pinMeta.hash) {
+    return {
+      ok: false,
+      notConfigured: true,
+      message: `${approverId.name} belum mengatur PIN Otorisasi Darurat. Silakan Atasan atur PIN di Pengaturan Akun Atasan, atau setujui via 1-Klik di Aplikasi Atasan.`
+    };
+  }
+
+  const cleanPin = String(enteredPin || '').trim();
+  if (!/^\d{6}$/.test(cleanPin)) {
+    return { ok: false, message: 'Masukkan tepat 6 digit angka PIN Otorisasi Atasan.' };
+  }
+
+  const enteredHash = await hashAtasanPin(approverId.nip, cleanPin);
+  if (enteredHash !== pinMeta.hash) {
+    const map = loadAtasanPinLockouts();
+    const cur = map[ticketId] || { failedCount: 0, lockedUntil: 0 };
+    cur.failedCount = (cur.failedCount || 0) + 1;
+    let lockedNow = false;
+    if (cur.failedCount >= ATASAN_PIN_MAX_ATTEMPTS) {
+      cur.lockedUntil = Date.now() + ATASAN_PIN_LOCKOUT_MS;
+      lockedNow = true;
+      sendAtasanPinAuditNotification(ticket, false, 'Input PIN dikunci sementara selama 60 detik.');
+    }
+    map[ticketId] = cur;
+    saveAtasanPinLockouts(map);
+
+    const left = Math.max(0, ATASAN_PIN_MAX_ATTEMPTS - cur.failedCount);
+    return {
+      ok: false,
+      locked: lockedNow,
+      attemptsLeft: left,
+      remainingSec: lockedNow ? 60 : 0,
+      message: lockedNow
+        ? 'PIN salah 3 kali! Verifikasi PIN dikunci 60 detik dan peringatan telah dikirim ke Atasan.'
+        : `PIN tidak cocok. Sisa kesempatan: ${left} kali.`
+    };
+  }
+
+  // PIN cocok -> bersihkan lockout, kirim notifikasi audit real-time, lalu buka QR
+  const map = loadAtasanPinLockouts();
+  delete map[ticketId];
+  saveAtasanPinLockouts(map);
+
+  sendAtasanPinAuditNotification(ticket, true);
+
+  unlockEmergencyTicket(
+    ticketId,
+    'PIN Otorisasi Atasan',
+    `${approverId.name} (Verifikasi PIN Di Tempat)`,
+    'Otorisasi disetujui menggunakan 6-digit PIN pribadi Atasan di perangkat pemohon. Notifikasi audit terkirim ke Atasan.'
+  );
+
+  return { ok: true };
+}
+
+function refreshEmergencyPinUi(ticket) {
+  const isMobileSheetOpen = Boolean(document.getElementById('mobileActionSheet')?.classList.contains('open'));
+  const targetTicket = ticket || (window.ticketsList || []).find(t => t.id === window.currentEmergencyTicketId);
+  const approverId = resolveAtasanIdentity(targetTicket ? (targetTicket.approverNip || targetTicket.approverName) : '');
+  const configured = hasAtasanPin(approverId.nip);
+  const lockState = targetTicket ? getTicketPinLockoutState(targetTicket.id) : { isLocked: false, attemptsLeft: 3, remainingSec: 0 };
+
+  const statusIds = isMobileSheetOpen ? ['mEmgPinStatusText', 'mEmgFaceStatusText'] : ['emgPinStatusText', 'emgFaceStatusText'];
+  const inputEl = document.getElementById(isMobileSheetOpen ? 'mInputAtasanEmergencyPin' : 'inputAtasanEmergencyPin');
+  const btnEl = document.getElementById(isMobileSheetOpen ? 'mBtnVerifyAtasanPin' : 'btnVerifyAtasanPin');
+
+  let statusHtml = '';
+  let statusColor = '#475569';
+
+  if (!configured) {
+    statusColor = '#b45309';
+    statusHtml = `<strong>${approverId.name}</strong> belum menyetel PIN Otorisasi Darurat. Minta Atasan membuka menu <strong>Pengaturan Akun → PIN Otorisasi Darurat</strong> untuk membuatnya terlebih dahulu, atau gunakan Persetujuan 1-Klik.`;
+  } else if (lockState.isLocked) {
+    statusColor = '#dc2626';
+    statusHtml = `Verifikasi PIN dikunci sementara (${lockState.remainingSec} detik tersisa) karena 3x salah input.`;
+  } else {
+    statusColor = '#059669';
+    statusHtml = `PIN Atasan aktif • Kesempatan tersisa: <strong>${lockState.attemptsLeft} dari ${ATASAN_PIN_MAX_ATTEMPTS}</strong> • Notifikasi audit dikirim otomatis ke Atasan.`;
+  }
+
+  statusIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.style.color = statusColor;
+      el.innerHTML = statusHtml;
+    }
+  });
+
+  if (inputEl) {
+    inputEl.value = '';
+    inputEl.disabled = !configured || lockState.isLocked;
+  }
+  if (btnEl) {
+    btnEl.disabled = !configured || lockState.isLocked;
+    btnEl.style.opacity = (!configured || lockState.isLocked) ? '0.55' : '1';
+  }
+}
+
+async function submitAtasanPinVerification(isMobile = false) {
+  const ticketId = isMobile ? (window.currentMobileEmergencyTicketId || window.currentEmergencyTicketId) : window.currentEmergencyTicketId;
+  const inputEl = document.getElementById(isMobile ? 'mInputAtasanEmergencyPin' : 'inputAtasanEmergencyPin');
+  if (!inputEl) return;
+
+  const pinVal = inputEl.value.trim();
+  const result = await verifyAtasanPinForTicket(ticketId, pinVal);
+  if (!result.ok) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(result.message, result.notConfigured ? 'warning' : 'danger');
+    }
+    const ticket = (window.ticketsList || []).find(t => t.id === ticketId);
+    refreshEmergencyPinUi(ticket);
+    if (inputEl && !inputEl.disabled) {
+      inputEl.classList.add('input-error');
+      setTimeout(() => inputEl.classList.remove('input-error'), 900);
+      inputEl.focus();
+    }
+  }
+}
+
+function toggleAtasanPinInputVisibility(inputId, btnEl) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPass = input.type === 'password';
+  input.type = isPass ? 'text' : 'password';
+  if (btnEl) btnEl.textContent = isPass ? 'Sembunyikan' : 'Lihat';
+}
+
+// MODAL PENGATURAN PIN OTORISASI ATASAN (SELF-SERVICE)
+function openAtasanPinSettingsModal(nipOrName = null) {
+  const modal = document.getElementById('modalAtasanPinSettings');
+  if (!modal) return;
+  const id = resolveAtasanIdentity(nipOrName);
+  const meta = getAtasanPinMeta(id.nip);
+  const hasExisting = Boolean(meta && meta.hash);
+
+  modal.dataset.targetNip = id.nip;
+  modal.dataset.targetName = id.name;
+
+  const nameEl = document.getElementById('atasanPinSettingsOwner');
+  const statusEl = document.getElementById('atasanPinSettingsStatus');
+  const oldGroup = document.getElementById('atasanPinOldGroup');
+  const oldInput = document.getElementById('inputAtasanPinOld');
+  const newInput = document.getElementById('inputAtasanPinNew');
+  const confirmInput = document.getElementById('inputAtasanPinConfirm');
+
+  if (nameEl) nameEl.textContent = `${id.name} (${id.nip})`;
+  if (statusEl) {
+    statusEl.innerHTML = hasExisting
+      ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#ecfdf5;color:#047857;font-weight:700;font-size:0.75rem;">PIN Aktif • Diperbarui ${meta.updatedAt || '-'}</span>`
+      : `<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#fef3c7;color:#b45309;font-weight:700;font-size:0.75rem;">PIN Belum Diatur</span>`;
+  }
+  if (oldGroup) oldGroup.style.display = hasExisting ? 'block' : 'none';
+  if (oldInput) oldInput.value = '';
+  if (newInput) newInput.value = '';
+  if (confirmInput) confirmInput.value = '';
+
+  // Tutup popover sidebar / mobile sheet jika sedang terbuka
+  const pop = document.getElementById('sidebarSettingsPopover');
+  if (pop) pop.classList.remove('open');
+  if (typeof window.mobileCloseSheet === 'function' && document.getElementById('mobileActionSheet')?.classList.contains('open')) {
+    window.mobileCloseSheet();
+  }
+
+  modal.classList.add('open');
+}
+
+function closeAtasanPinSettingsModal() {
+  const modal = document.getElementById('modalAtasanPinSettings');
+  if (modal) modal.classList.remove('open');
+}
+
+async function saveAtasanPinFromModal() {
+  const modal = document.getElementById('modalAtasanPinSettings');
+  if (!modal) return;
+  const targetNip = modal.dataset.targetNip || '';
+  const hasExisting = hasAtasanPin(targetNip);
+  const oldPin = document.getElementById('inputAtasanPinOld')?.value.trim() || '';
+  const newPin = document.getElementById('inputAtasanPinNew')?.value.trim() || '';
+  const confirmPin = document.getElementById('inputAtasanPinConfirm')?.value.trim() || '';
+
+  if (newPin !== confirmPin) {
+    if (typeof window.showToast === 'function') window.showToast('Konfirmasi PIN baru tidak cocok.', 'warning');
+    return;
+  }
+
+  const res = await setAtasanPin(targetNip, newPin, hasExisting ? oldPin : null);
+  if (!res.ok) {
+    if (typeof window.showToast === 'function') window.showToast(res.message, 'danger');
+    return;
+  }
+
+  closeAtasanPinSettingsModal();
+  if (typeof window.showToast === 'function') window.showToast(res.message, 'success');
+  if (typeof window.renderApproverView === 'function') window.renderApproverView();
+  if (typeof window.renderMobileAtasan === 'function') window.renderMobileAtasan();
+  if (typeof window.renderAdminUsers === 'function') window.renderAdminUsers();
 }
 
 // BIND EVENT LISTENERS SAAT DOM SIAP
@@ -1417,13 +1983,23 @@ window.changeEmergencyMethod = changeEmergencyMethod;
 window.unlockEmergencyTicket = unlockEmergencyTicket;
 window.emergencyDirectApprove = emergencyDirectApprove;
 window.verifyEmergencyPasscode = verifyEmergencyPasscode;
-window.renderKaryawanEmergencyRequestQr = renderKaryawanEmergencyRequestQr;
-window.startApproverEmergencyQrScanner = startApproverEmergencyQrScanner;
-window.stopApproverEmergencyQrScanner = stopApproverEmergencyQrScanner;
-window.switchApproverEmergencyQrCamera = switchApproverEmergencyQrCamera;
-window.handleApproverEmergencyQrDecoded = handleApproverEmergencyQrDecoded;
-window.startEmergencyFaceScanner = renderKaryawanEmergencyRequestQr;
-window.switchEmergencyFaceCamera = switchApproverEmergencyQrCamera;
-window.triggerEmergencyFaceScan = renderKaryawanEmergencyRequestQr;
+window.startEmergencyQrScanner = startEmergencyQrScanner;
+window.stopEmergencyQrScanner = stopEmergencyQrScanner;
+window.switchEmergencyQrCamera = switchEmergencyQrCamera;
+window.handleEmergencyQrDecoded = handleEmergencyQrDecoded;
+window.startEmergencyFaceScanner = startEmergencyQrScanner;
+window.switchEmergencyFaceCamera = switchEmergencyQrCamera;
+window.triggerEmergencyFaceScan = startEmergencyQrScanner;
 window.completeEmergencyFaceScan = completeEmergencyFaceScan;
-window.stopEmergencyFaceScanner = stopApproverEmergencyQrScanner;
+window.stopEmergencyFaceScanner = stopEmergencyQrScanner;
+window.hasAtasanPin = hasAtasanPin;
+window.getAtasanPinMeta = getAtasanPinMeta;
+window.setAtasanPin = setAtasanPin;
+window.resetAtasanPinByAdmin = resetAtasanPinByAdmin;
+window.verifyAtasanPinForTicket = verifyAtasanPinForTicket;
+window.refreshEmergencyPinUi = refreshEmergencyPinUi;
+window.submitAtasanPinVerification = submitAtasanPinVerification;
+window.toggleAtasanPinInputVisibility = toggleAtasanPinInputVisibility;
+window.openAtasanPinSettingsModal = openAtasanPinSettingsModal;
+window.closeAtasanPinSettingsModal = closeAtasanPinSettingsModal;
+window.saveAtasanPinFromModal = saveAtasanPinFromModal;

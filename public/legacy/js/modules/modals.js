@@ -101,7 +101,6 @@ function handleOpenNewRequest() {
   if (activeTicket) {
     const blockedTicketId = document.getElementById('blockedTicketId');
     const blockedContainer = document.getElementById('blockedTicketStatusContainer');
-    const btnBlockedViewTicket = document.getElementById('btnBlockedViewTicket');
     const btnBlockedEditTicket = document.getElementById('btnBlockedEditTicket');
     const btnBlockedCancelTicket = document.getElementById('btnBlockedCancelTicket');
     const modalBlockedTitle = modalActiveBlocked ? modalActiveBlocked.querySelector('.modal-header h3') : null;
@@ -112,17 +111,6 @@ function handleOpenNewRequest() {
     if (blockedTicketId) blockedTicketId.textContent = activeTicket.id;
     if (blockedContainer) {
       blockedContainer.innerHTML = window.getStatusPill(activeTicket.status);
-    }
-
-    if (btnBlockedViewTicket) {
-      btnBlockedViewTicket.onclick = () => {
-        if (modalActiveBlocked) modalActiveBlocked.classList.remove('open');
-        if (activeTicket.isEmergency && activeTicket.emergencyLocked) {
-          window.openEmergencyUnlockModal(activeTicket.id, activeTicket.selectedMethod || 'app');
-        } else {
-          openTicketDetail(activeTicket.id, 'detail');
-        }
-      };
     }
 
     const isEmergLocked = activeTicket.isEmergency && (activeTicket.emergencyLocked || activeTicket.status === 'Menunggu Otorisasi Darurat');
@@ -385,6 +373,8 @@ function openEditNormalModal(ticket) {
     }
     if (panelRegular) panelRegular.style.display = 'block';
     if (panelEmergency) panelEmergency.style.display = 'none';
+    const sopEmergencyPinNotice = document.getElementById('sopEmergencyPinNotice');
+    if (sopEmergencyPinNotice) sopEmergencyPinNotice.style.display = 'none';
   }
 
   const modalNewRequest = document.getElementById('modalNewRequest');
@@ -485,6 +475,8 @@ function openEditEmergencyModal(ticket) {
     }
     if (panelRegular) panelRegular.style.display = 'none';
     if (panelEmergency) panelEmergency.style.display = 'block';
+    const sopEmergencyPinNotice = document.getElementById('sopEmergencyPinNotice');
+    if (sopEmergencyPinNotice) sopEmergencyPinNotice.style.display = 'block';
   }
 
   const modalEmergency = document.getElementById('modalEmergency');
@@ -549,9 +541,12 @@ function openEditEmergencyModal(ticket) {
   // 7. Pilih Metode Otorisasi Buka Kunci QR (Tepat satu metode)
   const method = ticket.selectedMethod || 'app';
   const optEmergMethodApp = document.getElementById('optEmergMethodApp');
+  const optEmergMethodPin = document.getElementById('optEmergMethodPin');
   const optEmergMethodFaceScan = document.getElementById('optEmergMethodFaceScan');
-  [optEmergMethodApp, optEmergMethodFaceScan].forEach(c => c && c.classList.remove('selected'));
-  if (method === 'facescan' && optEmergMethodFaceScan) {
+  [optEmergMethodApp, optEmergMethodPin, optEmergMethodFaceScan].forEach(c => c && c.classList.remove('selected'));
+  if ((method === 'pin' || method === 'passcode') && optEmergMethodPin) {
+    optEmergMethodPin.click();
+  } else if (method === 'facescan' && optEmergMethodFaceScan) {
     optEmergMethodFaceScan.click();
   } else if (optEmergMethodApp) {
     optEmergMethodApp.click();
@@ -1692,7 +1687,7 @@ function openDigitalPassModal(ticketId) {
   if (elPurpose) {
     const typeLabel = typeof window.formatReturnTypeLabel === 'function'
       ? window.formatReturnTypeLabel(ticket.type)
-      : (ticket.type || 'Kembali ke Pabrik');
+      : (ticket.type || 'Kembali ke Area Kerja');
     elPurpose.textContent = `${ticket.category || 'Dinas Kantor'} (${typeLabel})`;
   }
 
@@ -2105,7 +2100,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
   if (infoType) {
     infoType.textContent = typeof window.formatReturnTypeLabel === 'function'
       ? window.formatReturnTypeLabel(ticket.type)
-      : (ticket.type || 'Kembali ke Pabrik');
+      : (ticket.type || 'Kembali ke Area Kerja');
   }
 
   const infoDestination = document.getElementById('infoDestination');
@@ -2654,7 +2649,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
     if (isEmergLockedInDetail) {
       topEmergencyAuthBanner.style.display = 'block';
       if (btnBannerOpenPasscode) {
-        btnBannerOpenPasscode.onclick = () => window.openEmergencyUnlockModal(ticket.id, 'passcode');
+        btnBannerOpenPasscode.onclick = () => window.openEmergencyUnlockModal(ticket.id, 'pin');
       }
       if (btnBannerOpenFaceScan) {
         btnBannerOpenFaceScan.onclick = () => window.openEmergencyUnlockModal(ticket.id, 'facescan');
@@ -3358,7 +3353,6 @@ function handleOpenEmergency() {
     const modalActiveBlocked = document.getElementById('modalActiveBlocked');
     const blockedTicketId = document.getElementById('blockedTicketId');
     const blockedContainer = document.getElementById('blockedTicketStatusContainer');
-    const btnBlockedViewTicket = document.getElementById('btnBlockedViewTicket');
     const btnBlockedEditTicket = document.getElementById('btnBlockedEditTicket');
     const btnBlockedCancelTicket = document.getElementById('btnBlockedCancelTicket');
     const modalBlockedTitle = modalActiveBlocked ? modalActiveBlocked.querySelector('.modal-header h3') : null;
@@ -3371,17 +3365,6 @@ function handleOpenEmergency() {
       blockedContainer.innerHTML = typeof window.getCleanEmpStatus === 'function'
         ? window.getCleanEmpStatus(activeTicket.status, activeTicket)
         : activeTicket.status;
-    }
-
-    if (btnBlockedViewTicket) {
-      btnBlockedViewTicket.onclick = () => {
-        if (modalActiveBlocked) modalActiveBlocked.classList.remove('open');
-        if (activeTicket.isEmergency && activeTicket.emergencyLocked) {
-          window.openEmergencyUnlockModal(activeTicket.id, activeTicket.selectedMethod || 'app');
-        } else {
-          openTicketDetail(activeTicket.id, 'detail');
-        }
-      };
     }
 
     const isEmergLocked = activeTicket.isEmergency && (activeTicket.emergencyLocked || activeTicket.status === 'Menunggu Otorisasi Darurat');
@@ -3472,10 +3455,12 @@ function handleOpenEmergency() {
 
   // Reset emergency authorization method to default (app)
   const optEmergMethodApp = document.getElementById('optEmergMethodApp');
+  const optEmergMethodPin = document.getElementById('optEmergMethodPin');
   const optEmergMethodFaceScan = document.getElementById('optEmergMethodFaceScan');
-  if (optEmergMethodApp && optEmergMethodFaceScan) {
+  if (optEmergMethodApp) {
     optEmergMethodApp.classList.add('selected');
-    optEmergMethodFaceScan.classList.remove('selected');
+    if (optEmergMethodPin) optEmergMethodPin.classList.remove('selected');
+    if (optEmergMethodFaceScan) optEmergMethodFaceScan.classList.remove('selected');
     const input = optEmergMethodApp.querySelector('input[type="radio"]');
     if (input) input.checked = true;
   }
@@ -4406,17 +4391,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Setup toggle cards for emergency method selection
   const optEmergMethodApp = document.getElementById('optEmergMethodApp');
-  const optEmergMethodPasscode = document.getElementById('optEmergMethodPasscode');
+  const optEmergMethodPin = document.getElementById('optEmergMethodPin');
   const optEmergMethodFaceScan = document.getElementById('optEmergMethodFaceScan');
-  [optEmergMethodApp, optEmergMethodFaceScan].forEach(card => {
-    if (card) {
-      card.addEventListener('click', () => {
-        [optEmergMethodApp, optEmergMethodFaceScan].forEach(c => c && c.classList.remove('selected'));
-        card.classList.add('selected');
-        const r = card.querySelector('input[type="radio"]');
-        if (r) r.checked = true;
-      });
-    }
+  const emergMethodCards = [optEmergMethodApp, optEmergMethodPin, optEmergMethodFaceScan].filter(Boolean);
+  emergMethodCards.forEach(card => {
+    card.addEventListener('click', () => {
+      emergMethodCards.forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      const r = card.querySelector('input[type="radio"]');
+      if (r) r.checked = true;
+    });
   });
 
   if (btnSubmitEmergency) {
@@ -4627,9 +4611,11 @@ document.addEventListener('DOMContentLoaded', () => {
           ticket.plannedExit = plannedExitVal;
           ticket.estimatedReturn = estimatedReturnVal;
           ticket.selectedMethod = selectedMethod;
-          ticket.approverNote = selectedMethod === 'facescan'
-            ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon menunjukkan QR Darurat kepada Atasan (${newApprover}) untuk dipindai.`
-            : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${newApprover}) di App.`;
+          ticket.approverNote = (selectedMethod === 'pin' || selectedMethod === 'passcode')
+            ? `[Izin Darurat - QR Terkunci]: Menunggu otorisasi PIN pribadi Atasan (${newApprover}) secara tatap muka.`
+            : selectedMethod === 'facescan'
+              ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon menunjukkan QR Darurat kepada Atasan (${newApprover}) untuk dipindai.`
+              : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${newApprover}) di App.`;
 
           const now = new Date();
           const pad = (n) => String(n).padStart(2, '0');
@@ -4768,9 +4754,11 @@ document.addEventListener('DOMContentLoaded', () => {
         createdAt: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
         approverName: chosenEmergApprover,
         approverNip: emergApproverNip,
-        approverNote: selectedMethod === 'facescan'
-          ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon menunjukkan QR Darurat kepada Atasan (${chosenEmergApprover}) untuk dipindai.`
-          : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${chosenEmergApprover}) di App.`,
+        approverNote: (selectedMethod === 'pin' || selectedMethod === 'passcode')
+          ? `[Izin Darurat - QR Terkunci]: Menunggu otorisasi PIN pribadi Atasan (${chosenEmergApprover}) secara tatap muka.`
+          : selectedMethod === 'facescan'
+            ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon menunjukkan QR Darurat kepada Atasan (${chosenEmergApprover}) untuk dipindai.`
+            : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${chosenEmergApprover}) di App.`,
         reassignedFrom: isEmergReassigned ? emergDirectSup : null,
         reassignedFromNip: isEmergReassigned ? emergDirectSupNip : null,
         reassignedTo: isEmergReassigned ? chosenEmergApprover : null,

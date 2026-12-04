@@ -284,13 +284,13 @@
   function getTDept(t) { return t.department || 'Departemen Rekayasa & Pemeliharaan'; }
 
   function formatTipeKepulanganDisplay(type) {
-    if (!type) return 'Kembali ke Pabrik';
+    if (!type) return 'Kembali ke Area Kerja';
     const s = String(type).trim();
-    if (s === 'Pulang Mendahului' || s.includes('Pulang Mendahului') || s.includes('Pulang Lebih Awal') || s.includes('Tidak Kembali')) {
-      return 'Langsung Pulang (Tidak Kembali)';
+    if (s === 'Pulang Mendahului' || s.includes('Pulang Mendahului') || s.includes('Pulang Lebih Awal') || s.includes('Tidak Kembali') || s === 'Langsung Pulang') {
+      return 'Langsung Pulang';
     }
-    if (s === 'Kembali ke Area' || s.includes('Kembali ke Area')) {
-      return 'Kembali ke Pabrik';
+    if (s === 'Kembali ke Area' || s.includes('Kembali ke Area') || s === 'Keluar Sementara') {
+      return 'Kembali ke Area Kerja';
     }
     return s;
   }
@@ -813,7 +813,6 @@
 
         <div class="mobile-hero-divider" style="background: rgba(212, 175, 55, 0.22); margin: 12px 0;"></div>
 
-       
       </section>
 
       <!-- Switcher Segment: Ringkasan perizinan | Volume pengajuan tim (Di Atas Dashboard) -->
@@ -4371,6 +4370,188 @@
       showMobileToast('Tap In atasan berhasil. Tiket resmi Selesai.', 'success');
     }
     renderMobileAtasan(null, currentAtasanTab);
+  };
+
+  let mobileAtasanHasPin = false;
+
+  window.mobileOpenAtasanPinSheet = async function () {
+    const sheet = document.getElementById('mobileActionSheet');
+    const backdrop = document.getElementById('mobileModalBackdrop');
+    if (!sheet || !backdrop) return;
+
+    const approver = getActiveApprover();
+    const nip = approver.nip || '';
+    const kujangId = approver.kujangId || '';
+    mobileAtasanHasPin = false;
+
+    sheet.innerHTML = `
+      <div class="mobile-sheet-handle-bar"></div>
+      <div class="mobile-sheet-header" style="border-bottom: 1px solid #f1f5f9;">
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0;">PIN Otorisasi Darurat</h3>
+          <p style="font-size: 0.725rem; color: #64748b; margin: 2px 0 0 0;">Buat atau ubah 6 digit PIN pribadi Anda</p>
+        </div>
+        <button type="button" class="mobile-sheet-close" onclick="window.mobileCloseSheet()">✕</button>
+      </div>
+      <div class="mobile-sheet-body" style="display: flex; flex-direction: column; gap: 12px;">
+        <div style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 10px; padding: 10px 12px; font-size: 0.75rem; color: #7f1d1d; line-height: 1.45; text-align: justify; text-justify: inter-word;">
+          <strong style="color: #991b1b; display: block; margin-bottom: 3px;">Ketentuan &amp; Imbauan Keamanan PIN:</strong>
+          PIN ini bersifat rahasia pribadi untuk menyetujui izin darurat secara tatap muka. <strong>Anda diimbau keras untuk tidak menyebarluaskan atau memberitahukan PIN ini kepada siapa pun</strong> guna mencegah penyebaran dan penyalahgunaan otorisasi.
+        </div>
+        <div id="mGroupAtasanOldPin" style="display: none;">
+          <label class="mobile-form-label" for="mInputAtasanOldPin" style="font-weight: 700;">PIN Lama (6 Digit Angka)</label>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input type="password" id="mInputAtasanOldPin" class="mobile-filter-input" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" style="padding-right: 42px; font-size: 1.1rem; letter-spacing: 0.35rem; font-weight: 800;">
+            <button type="button" onclick="window.mobileToggleAtasanPinVisibility('old')" title="Lihat / Sembunyikan PIN Lama" style="position: absolute; right: 10px; background: transparent; border: none; color: #64748b; cursor: pointer; display: inline-flex; align-items: center; padding: 4px;">
+              <svg id="mIconAtasanOldPinEye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="mobile-form-label" id="mLblAtasanCustomPin" for="mInputAtasanCustomPin" style="font-weight: 700;">PIN Pribadi Atasan (6 Digit Angka)</label>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input type="password" id="mInputAtasanCustomPin" class="mobile-filter-input" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" style="padding-right: 42px; font-size: 1.1rem; letter-spacing: 0.35rem; font-weight: 800;">
+            <button type="button" onclick="window.mobileToggleAtasanPinVisibility('new')" title="Lihat / Sembunyikan PIN" style="position: absolute; right: 10px; background: transparent; border: none; color: #64748b; cursor: pointer; display: inline-flex; align-items: center; padding: 4px;">
+              <svg id="mIconAtasanPinEye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+          <div id="mAtasanPinStatusText" style="font-size: 0.7rem; color: #64748b; margin-top: 4px;">Memuat status PIN...</div>
+        </div>
+        <div style="display: flex; justify-content: center; padding-top: 4px;">
+          <button type="button" class="mobile-btn-primary" style="width: auto; min-width: 210px; display: inline-flex; justify-content: center; align-items: center; background: #059669; border-color: #059669; font-weight: 800; padding: 11px 22px;" onclick="window.mobileSaveAtasanPin()">
+            Simpan PIN
+          </button>
+        </div>
+      </div>
+    `;
+
+    backdrop.classList.add('open');
+    sheet.classList.add('open');
+
+    const oldGroup = document.getElementById('mGroupAtasanOldPin');
+    const newLabel = document.getElementById('mLblAtasanCustomPin');
+    const statusEl = document.getElementById('mAtasanPinStatusText');
+    let hasPin = false;
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'get_pin', nip, kujangId })
+      });
+      const json = await res.json();
+      if (res.ok && json && json.success && json.data) {
+        hasPin = Boolean(json.data.hasPin);
+      }
+    } catch {
+      try {
+        const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
+        hasPin = Boolean(nip && localPins[nip]);
+      } catch { }
+    }
+
+    mobileAtasanHasPin = hasPin;
+    if (hasPin) {
+      if (oldGroup) oldGroup.style.display = 'block';
+      if (newLabel) newLabel.textContent = 'PIN Baru (6 Digit Angka)';
+      if (statusEl) {
+        statusEl.style.color = '#059669';
+        statusEl.textContent = 'PIN sudah aktif. Masukkan PIN lama terlebih dahulu untuk membuat PIN baru.';
+      }
+    } else {
+      if (oldGroup) oldGroup.style.display = 'none';
+      if (newLabel) newLabel.textContent = 'Buat PIN Pribadi Atasan (6 Digit Angka)';
+      if (statusEl) {
+        statusEl.style.color = '#d97706';
+        statusEl.textContent = 'Belum ada PIN. Buat 6 digit angka PIN rahasia Anda sekarang.';
+      }
+    }
+  };
+
+  window.mobileToggleAtasanPinVisibility = function (which = 'new') {
+    const isOld = which === 'old';
+    const inputEl = document.getElementById(isOld ? 'mInputAtasanOldPin' : 'mInputAtasanCustomPin');
+    const eyeIcon = document.getElementById(isOld ? 'mIconAtasanOldPinEye' : 'mIconAtasanPinEye');
+    if (!inputEl) return;
+    const show = inputEl.type === 'password';
+    inputEl.type = show ? 'text' : 'password';
+    if (eyeIcon) {
+      eyeIcon.innerHTML = show
+        ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
+        : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+    }
+  };
+
+  window.mobileSaveAtasanPin = async function () {
+    const oldEl = document.getElementById('mInputAtasanOldPin');
+    const inputEl = document.getElementById('mInputAtasanCustomPin');
+    if (!inputEl) return;
+    const oldPin = oldEl ? oldEl.value.trim() : '';
+    const pin = inputEl.value.trim();
+
+    if (mobileAtasanHasPin && !/^\d{6}$/.test(oldPin)) {
+      if (typeof showMobileToast === 'function') showMobileToast('Masukkan 6 digit PIN lama Anda terlebih dahulu!', 'warning');
+      if (oldEl) oldEl.focus();
+      return;
+    }
+    if (!/^\d{6}$/.test(pin)) {
+      if (typeof showMobileToast === 'function') showMobileToast('PIN baru wajib terdiri dari tepat 6 digit angka!', 'warning');
+      inputEl.focus();
+      return;
+    }
+    if (mobileAtasanHasPin && oldPin === pin) {
+      if (typeof showMobileToast === 'function') showMobileToast('PIN baru tidak boleh sama dengan PIN lama!', 'warning');
+      inputEl.focus();
+      return;
+    }
+
+    const approver = getActiveApprover();
+    const nip = approver.nip || '';
+    const kujangId = approver.kujangId || '';
+
+    let apiOk = false;
+    let apiErr = '';
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update_pin', nip, kujangId, oldPin, pin })
+      });
+      const json = await res.json();
+      if (res.ok && json && json.success) {
+        apiOk = true;
+      } else if (json && json.message) {
+        apiErr = json.message;
+      }
+    } catch {
+      try {
+        const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
+        const existingLocal = nip ? localPins[nip] : '';
+        if (existingLocal && oldPin !== String(existingLocal)) {
+          apiErr = 'PIN lama yang Anda masukkan tidak sesuai!';
+        } else {
+          apiOk = true;
+        }
+      } catch {
+        apiOk = true;
+      }
+    }
+
+    if (!apiOk && apiErr) {
+      if (typeof showMobileToast === 'function') showMobileToast(apiErr, 'danger');
+      if (oldEl) { oldEl.value = ''; oldEl.focus(); }
+      return;
+    }
+
+    try {
+      const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
+      if (nip) localPins[nip] = pin;
+      localStorage.setItem('KUJANG_APPROVER_PINS', JSON.stringify(localPins));
+    } catch { }
+
+    if (typeof showMobileToast === 'function') {
+      showMobileToast('PIN Otorisasi Darurat berhasil disimpan! Jaga kerahasiaan PIN Anda.', 'success');
+    }
+    if (typeof window.mobileCloseSheet === 'function') window.mobileCloseSheet();
   };
 
 })();

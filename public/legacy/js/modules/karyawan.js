@@ -1541,8 +1541,10 @@ function renderKaryawanDashboard() {
           `}
         `;
       } else if (isEmergLocked) {
-        const methodToOpen = (activeTicket.selectedMethod === 'app') ? 'app' : 'facescan';
-        const btnLabel = (activeTicket.selectedMethod === 'app') ? 'Otorisasi Izin Darurat' : 'Tunjukkan QR ke Atasan';
+        const methodToOpen = activeTicket.selectedMethod || 'app';
+        const btnLabel = (methodToOpen === 'pin' || methodToOpen === 'passcode')
+          ? 'Masukkan PIN Atasan'
+          : (methodToOpen === 'facescan' ? 'Tunjukkan QR ke Atasan' : 'Otorisasi Izin Darurat');
         actionButtonsHtml = `
           ${!isMemberOnly ? `
             <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">
@@ -1552,7 +1554,7 @@ function renderKaryawanDashboard() {
               <span>Edit Pengajuan</span>
             </button>
           ` : ''}
-          <button class="btn-figma-secondary" style="border: 1px solid var(--border-color, #cbd5e1); font-weight: 700; color: var(--text-primary, #334155);" onclick="openCancelModal('${activeTicket.id}')">
+          <button class="btn-figma-danger" onclick="openCancelModal('${activeTicket.id}')">
             <span>${isMemberOnly ? 'Batalkan Keikutsertaan' : 'Batalkan Izin'}</span>
           </button>
         `;
@@ -1779,12 +1781,15 @@ window.switchFullPermitTab = function(tab) {
   const panelRegular = document.getElementById('panelFullRegular');
   const panelEmergency = document.getElementById('panelFullEmergency');
 
+  const sopEmergencyPinNotice = document.getElementById('sopEmergencyPinNotice');
+
   if (tab === 'emergency') {
     const isAlreadyEmergency = panelEmergency && panelEmergency.style.display === 'block';
     if (btnEmergency) btnEmergency.classList.add('active', 'emergency');
     if (btnRegular) btnRegular.classList.remove('active');
     if (panelRegular) panelRegular.style.display = 'none';
     if (panelEmergency) panelEmergency.style.display = 'block';
+    if (sopEmergencyPinNotice) sopEmergencyPinNotice.style.display = 'block';
     if (!isAlreadyEmergency && typeof window.handleOpenEmergency === 'function') {
       window.handleOpenEmergency();
     }
@@ -1794,6 +1799,7 @@ window.switchFullPermitTab = function(tab) {
     if (btnEmergency) btnEmergency.classList.remove('active', 'emergency');
     if (panelRegular) panelRegular.style.display = 'block';
     if (panelEmergency) panelEmergency.style.display = 'none';
+    if (sopEmergencyPinNotice) sopEmergencyPinNotice.style.display = 'none';
     if (!isAlreadyRegular && typeof window.handleOpenNewRequest === 'function') {
       window.handleOpenNewRequest();
     }
@@ -2003,8 +2009,10 @@ function renderPengajuanSayaView() {
         `}
       `;
     } else if (isEmergLocked) {
-      const methodToOpen = (activeTicket.selectedMethod === 'app') ? 'app' : 'facescan';
-      const btnLabel = (activeTicket.selectedMethod === 'app') ? 'Otorisasi Izin Darurat' : 'Tunjukkan QR ke Atasan';
+      const methodToOpen = activeTicket.selectedMethod || 'app';
+      const btnLabel = (methodToOpen === 'pin' || methodToOpen === 'passcode')
+        ? 'Masukkan PIN Atasan'
+        : (methodToOpen === 'facescan' ? 'Tunjukkan QR ke Atasan' : 'Otorisasi Izin Darurat');
       actionButtonsHtml = `
         ${!isMemberOnly ? `
           <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">

@@ -3,14 +3,31 @@ import { sendResponse, getWibParts } from '@/lib/formatters';
 
 export const dynamic = 'force-dynamic';
 
+let hasCheckedPinColumn = false;
+async function ensureEmergencyPinColumn() {
+  if (hasCheckedPinColumn) return;
+  try {
+    await query('SELECT emergency_pin FROM users LIMIT 1');
+    hasCheckedPinColumn = true;
+  } catch {
+    try {
+      await query('ALTER TABLE users ADD COLUMN emergency_pin VARCHAR(20) NULL');
+      hasCheckedPinColumn = true;
+    } catch {
+      // Ignore if column already exists or user lacks ALTER privilege
+    }
+  }
+}
+
 export async function GET(request) {
   try {
+    await ensureEmergencyPinColumn();
     const { searchParams } = new URL(request.url);
     const roleKey = searchParams.get('roleKey')?.trim() || null;
     const status = searchParams.get('status')?.trim() || null;
 
     let sql =
-      'SELECT id, kujang_id, nip, username, name, email, phone, department, title, role, role_key, approver_level, direct_supervisor, supervisor, status, avatar, badge_color, registered_at, last_login FROM users';
+      'SELECT id, kujang_id, nip, username, name, email, phone, department, title, role, role_key, approver_level, direct_supervisor, supervisor, status, avatar, badge_color, registered_at, last_login, emergency_pin FROM users';
     const clauses = [];
     const params = [];
 
@@ -48,6 +65,7 @@ export async function GET(request) {
       badgeColor: u.badge_color,
       registeredAt: u.registered_at,
       lastLogin: u.last_login,
+      hasEmergencyPin: Boolean(u.emergency_pin && String(u.emergency_pin).trim() !== ''),
     }));
 
     return sendResponse(true, formatted, 'Data master pengguna berhasil dimuat');
@@ -140,6 +158,92 @@ export async function POST(request) {
         [avatar, kujangId, nip]
       );
       return sendResponse(true, { kujangId, nip, avatar }, 'Foto profil berhasil diperbarui');
+    }
+
+    if (action === 'get_pin') {
+      await ensureEmergencyPinColumn();
+      const kujangId = String(input.kujangId || '').trim();
+      const nip = String(input.nip || '').trim();
+      if (!kujangId && !nip) {
+        return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
+      }
+      const rows = await query(
+        'SELECT nip, kujang_id, name, emergency_pin FROM users WHERE nip = ? OR kujang_id = ? LIMIT 1',
+        [nip, kujangId]
+      );
+      const user = rows[0];
+      if (!user) {
+        return sendResponse(false, null, 'Akun atasan tidak ditemukan', 404);
+      }
+      const pinVal = user.emergency_pin ? String(user.emergency_pin).trim() : '';
+      return sendResponse(true, { hasPin: Boolean(pinVal) }, 'Status PIN atasan dimuat');
+    }
+
+    if (action === 'update_pin') {
+      await ensureEmergencyPinColumn();
+      const kujangId = String(input.kujangId || '').trim();
+      const nip = String(input.nip || '').trim();
+      const oldPin = String(input.oldPin || '').trim();
+      const pin = String(input.pin || '').trim();
+      if (!kujangId && !nip) {
+        return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
+      }
+      if (!/^\d{6}$/.test(pin)) {
+        return sendResponse(false, null, 'PIN Otorisasi Atasan wajib terdiri dari 6 digit angka', 400);
+      }
+      const existingRows = await query(
+        'SELECT emergency_pin FROM users WHERE nip = ? OR kujang_id = ? LIMIT 1',
+        [nip, kujangId]
+      );
+      const currentPin = existingRows[0]?.emergency_pin ? String(existingRows[0].emergency_pin).trim() : '';
+      if (currentPin) {
+        if (!oldPin) {
+          return sendResponse(false, null, 'Masukkan PIN lama Anda terlebih dahulu untuk mengganti PIN', 400);
+        }
+        if (oldPin !== currentPin) {
+          return sendResponse(false, null, 'PIN lama yang Anda masukkan tidak sesuai!', 401);
+        }
+        if (pin === currentPin) {
+          return sendResponse(false, null, 'PIN baru tidak boleh sama dengan PIN lama', 400);
+        }
+      }
+      await query(
+        'UPDATE users SET emergency_pin = ? WHERE nip = ? OR kujang_id = ?',
+        [pin, nip, kujangId]
+      );
+      return sendResponse(true, { nip, kujangId, hasPin: true }, 'PIN Otorisasi Atasan berhasil disimpan');
+    }
+
+    if (action === 'verify_pin') {
+      await ensureEmergencyPinColumn();
+      const approverNip = String(input.approverNip || '').trim();
+      const approverName = String(input.approverName || '').trim();
+      const pin = String(input.pin || '').trim();
+      if (!/^\d{6}$/.test(pin)) {
+        return sendResponse(false, null, 'Masukkan 6 digit angka PIN Atasan yang valid', 400);
+      }
+      let rows = [];
+      if (approverNip) {
+        rows = await query('SELECT id, nip, name, emergency_pin FROM users WHERE nip = ? LIMIT 1', [approverNip]);
+      }
+      if (!rows.length && approverName) {
+        rows = await query(
+          'SELECT id, nip, name, emergency_pin FROM users WHERE name LIKE ? AND (role_key = "approver" OR role_key = "approver2") LIMIT 1',
+          [`%${approverName}%`]
+        );
+      }
+      const user = rows[0];
+      if (!user) {
+        return sendResponse(false, null, 'Data atasan peninjau tidak ditemukan', 404);
+      }
+      const savedPin = user.emergency_pin ? String(user.emergency_pin).trim() : '';
+      if (!savedPin) {
+        return sendResponse(false, null, 'Atasan belum membuat PIN Otorisasi Darurat di akunnya', 400);
+      }
+      if (pin !== savedPin) {
+        return sendResponse(false, null, 'PIN Otorisasi Atasan salah! Pastikan Atasan sendiri yang mengetikkan PIN.', 401);
+      }
+      return sendResponse(true, { verified: true, approverNip: user.nip, approverName: user.name }, 'PIN Otorisasi Atasan terverifikasi');
     }
 
     return sendResponse(false, null, `Aksi '${action}' tidak dikenal`, 400);

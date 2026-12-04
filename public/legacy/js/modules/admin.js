@@ -2063,7 +2063,7 @@ window.handleAdminUserAvatarSelect = function (event) {
   const reader = new FileReader();
   reader.onload = function (loadEv) {
     const img = new Image();
-    img.onload = async function () {
+    img.onload = function () {
       const size = 256;
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -2075,23 +2075,6 @@ window.handleAdminUserAvatarSelect = function (event) {
       ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
       setAdminUserAvatarPreview(dataUrl, null);
-      if (typeof window.extractFaceDescriptorFromImageSrc === 'function') {
-        try {
-          const descriptor = await window.extractFaceDescriptorFromImageSrc(dataUrl);
-          if (descriptor && descriptor.length === 128) {
-            const hidden = document.getElementById('adminInputAvatar');
-            if (hidden) hidden.dataset.faceDescriptor = JSON.stringify(descriptor);
-            if (typeof window.showToast === 'function') {
-              window.showToast('Foto profil & biometrik wajah (128-dim) berhasil diekstrak.', 'success');
-            }
-            return;
-          }
-          if (typeof window.showToast === 'function') {
-            window.showToast('Foto profil dipilih, namun wajah belum terdeteksi jelas untuk Face Recognition.', 'warning');
-          }
-          return;
-        } catch (e) {}
-      }
       if (typeof window.showToast === 'function') {
         window.showToast('Foto profil berhasil dipilih.', 'success');
       }

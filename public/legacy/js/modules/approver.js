@@ -1464,6 +1464,33 @@ function renderApproverView() {
     const group3All = Array.from(group3Map.values());
     group3All.sort(priorityEmergencyComparator);
 
+    const searchAntrianInput = document.getElementById('searchApproverAntrianInput');
+    const antrianSearchRaw = searchAntrianInput ? searchAntrianInput.value.trim() : '';
+    const antrianSearchVal = antrianSearchRaw.toLowerCase();
+    const matchesAntrianSearch = (t) => {
+      if (!antrianSearchVal) return true;
+      const memberNames = Array.isArray(t.members)
+        ? t.members.map(m => `${m.name || ''} ${m.nip || ''}`).join(' ')
+        : '';
+      const matcher = typeof window.matchSearchTokens === 'function' ? window.matchSearchTokens : null;
+      if (matcher) {
+        return matcher(antrianSearchVal, t.id, t.applicantName, t.applicantNip, t.destination, t.reason, t.department, t.approverName, t.category, t.type, memberNames);
+      }
+      return (
+        (t.id && t.id.toLowerCase().includes(antrianSearchVal)) ||
+        (t.applicantName && t.applicantName.toLowerCase().includes(antrianSearchVal)) ||
+        (t.applicantNip && t.applicantNip.toLowerCase().includes(antrianSearchVal)) ||
+        (t.destination && t.destination.toLowerCase().includes(antrianSearchVal)) ||
+        (t.reason && t.reason.toLowerCase().includes(antrianSearchVal)) ||
+        (t.department && t.department.toLowerCase().includes(antrianSearchVal)) ||
+        (memberNames && memberNames.toLowerCase().includes(antrianSearchVal))
+      );
+    };
+
+    const group1Filtered = group1All.filter(matchesAntrianSearch);
+    const group2Filtered = group2All.filter(matchesAntrianSearch);
+    const group3Filtered = group3All.filter(matchesAntrianSearch);
+
     // Tab 3 Kelompok Antrean: 'direct' (Reguler & Darurat), 'incoming' (Persetujuan Pengalihan), 'outgoing' (Pantau Pengalihan)
     const validAntrianTabs = ['direct', 'incoming', 'outgoing'];
     const activeTab = validAntrianTabs.includes(window.currentApproverAntrianFilter) ? window.currentApproverAntrianFilter : 'direct';
@@ -1477,16 +1504,15 @@ function renderApproverView() {
     if (btnIncoming) btnIncoming.classList.toggle('active', activeTab === 'incoming');
     if (btnOutgoing) btnOutgoing.classList.toggle('active', activeTab === 'outgoing');
 
-    const totalCount = group1All.length + group2All.length + group3All.length;
     const countDirect = document.getElementById('countAntrianDirect');
     const countIncoming = document.getElementById('countAntrianIncoming');
     const countOutgoing = document.getElementById('countAntrianOutgoing');
     const headingPendingBadge = document.getElementById('headingPendingBadge');
     const approverSectionHeading = document.getElementById('approverSectionHeading');
 
-    if (countDirect) countDirect.textContent = group1All.length;
-    if (countIncoming) countIncoming.textContent = group2All.length;
-    if (countOutgoing) countOutgoing.textContent = group3All.length;
+    if (countDirect) countDirect.textContent = group1Filtered.length;
+    if (countIncoming) countIncoming.textContent = group2Filtered.length;
+    if (countOutgoing) countOutgoing.textContent = group3Filtered.length;
 
     updateAntrianScanOutBalloon(group1All, group2All, group3All, activeTab);
 
@@ -1496,36 +1522,42 @@ function renderApproverView() {
         headingTitle: 'Daftar Antrean Reguler & Darurat',
         title: 'Daftar antrean pengajuan (regular dan darurat)',
         subtitle: 'Pengajuan langsung di bawah naungan kerja Anda (Wajib Anda putuskan)',
-        items: group1All,
+        items: group1Filtered,
         badgeColor: '#047857',
         badgeBg: '#d1fae5',
         badgeText: '#065f46',
         isReadOnly: false,
-        emptyText: 'Tidak ada antrean pengajuan reguler & darurat langsung saat ini.'
+        emptyText: antrianSearchRaw
+          ? `Tidak ada antrean yang cocok dengan pencarian "${antrianSearchRaw}".`
+          : 'Tidak ada antrean pengajuan reguler & darurat langsung saat ini.'
       },
       incoming: {
         num: 2,
         headingTitle: 'Daftar Antrean Persetujuan Pengalihan',
         title: 'Daftar antrean pengajuan yang dialihkan',
         subtitle: 'Karyawan memilih Anda sebagai peninjau pengganti (Wajib Anda setujui atau tolak)',
-        items: group2All,
+        items: group2Filtered,
         badgeColor: '#0284c7',
         badgeBg: '#e0f2fe',
         badgeText: '#0369a1',
         isReadOnly: false,
-        emptyText: 'Tidak ada antrean pengajuan yang dialihkan ke Anda saat ini.'
+        emptyText: antrianSearchRaw
+          ? `Tidak ada antrean yang cocok dengan pencarian "${antrianSearchRaw}".`
+          : 'Tidak ada antrean pengajuan yang dialihkan ke Anda saat ini.'
       },
       outgoing: {
         num: 3,
         headingTitle: 'Daftar Pengajuan Bawahan Dialihkan',
         title: 'Daftar pengajuan bawahan yang dialihkan ke atasan lain',
         subtitle: 'Karyawan memilih atasan lain — Atasan langsung hanya bisa melihat detail pengajuannya',
-        items: group3All,
+        items: group3Filtered,
         badgeColor: '#d97706',
         badgeBg: '#fef3c7',
         badgeText: '#92400e',
         isReadOnly: true,
-        emptyText: 'Tidak ada pengajuan bawahan yang dialihkan ke atasan lain saat ini.'
+        emptyText: antrianSearchRaw
+          ? `Tidak ada antrean yang cocok dengan pencarian "${antrianSearchRaw}".`
+          : 'Tidak ada pengajuan bawahan yang dialihkan ke atasan lain saat ini.'
       }
     };
 
@@ -2805,6 +2837,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // 2B. Antrian Persetujuan Search Listener
+  const searchApproverAntrianInput = document.getElementById('searchApproverAntrianInput');
+  if (searchApproverAntrianInput) {
+    searchApproverAntrianInput.addEventListener('input', () => {
+      renderApproverView();
+    });
+    searchApproverAntrianInput.addEventListener('change', () => {
+      renderApproverView();
+    });
+  }
+
   // 3. Pelacakan Filter Listeners
   const searchApproverInput = document.getElementById('searchApproverInput');
   const filterApproverPeriod = document.getElementById('filterApproverPeriod');
@@ -3215,4 +3258,190 @@ window.openApproverEmergencyQrModal = function (ticketId) {
   if (typeof window.startApproverEmergencyQrScanner === 'function') {
     window.startApproverEmergencyQrScanner('approverEmgQrReader', 'approverEmgQrStatusText', ticket.id);
   }
+};
+
+// ==========================================
+// PENGATURAN PIN OTORISASI DARURAT ATASAN
+// ==========================================
+let approverHasExistingPin = false;
+
+window.openApproverPinModal = async function () {
+  const modal = document.getElementById('modalApproverPinSetting');
+  const oldGroup = document.getElementById('groupApproverOldPin');
+  const oldInput = document.getElementById('inputApproverOldPin');
+  const newLabel = document.getElementById('lblApproverCustomPin');
+  const input = document.getElementById('inputApproverCustomPin');
+  const statusEl = document.getElementById('approverPinStatusText');
+  const eyeIcon = document.getElementById('iconApproverPinEye');
+  const oldEyeIcon = document.getElementById('iconApproverOldPinEye');
+  if (!modal || !input) return;
+
+  approverHasExistingPin = false;
+  if (oldGroup) oldGroup.style.display = 'none';
+  if (oldInput) {
+    oldInput.type = 'password';
+    oldInput.value = '';
+  }
+  input.type = 'password';
+  input.value = '';
+  const closedEyePath = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+  if (eyeIcon) eyeIcon.innerHTML = closedEyePath;
+  if (oldEyeIcon) oldEyeIcon.innerHTML = closedEyePath;
+  if (newLabel) newLabel.textContent = 'PIN Pribadi Atasan (6 Digit Angka)';
+  if (statusEl) {
+    statusEl.style.color = 'var(--text-secondary, #64748b)';
+    statusEl.textContent = 'Memuat status PIN...';
+  }
+  modal.classList.add('open');
+
+  const actor = typeof getCurrentApproverActor === 'function' ? getCurrentApproverActor() : {};
+  const nip = actor.nip || '';
+  const kujangId = actor.kujangId || '';
+
+  let hasPin = false;
+  try {
+    const res = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'get_pin', nip, kujangId })
+    });
+    const json = await res.json();
+    if (res.ok && json && json.success && json.data) {
+      hasPin = Boolean(json.data.hasPin);
+    }
+  } catch {
+    try {
+      const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
+      hasPin = Boolean(nip && localPins[nip]);
+    } catch { }
+  }
+
+  approverHasExistingPin = hasPin;
+  if (hasPin) {
+    if (oldGroup) oldGroup.style.display = 'block';
+    if (newLabel) newLabel.textContent = 'PIN Baru (6 Digit Angka)';
+    if (statusEl) {
+      statusEl.style.color = '#059669';
+      statusEl.textContent = 'PIN sudah aktif. Untuk mengganti, masukkan PIN lama terlebih dahulu lalu buat PIN baru.';
+    }
+  } else {
+    if (oldGroup) oldGroup.style.display = 'none';
+    if (newLabel) newLabel.textContent = 'Buat PIN Pribadi Atasan (6 Digit Angka)';
+    if (statusEl) {
+      statusEl.style.color = '#d97706';
+      statusEl.textContent = 'Belum ada PIN. Buat 6 digit angka PIN rahasia Anda sekarang.';
+    }
+  }
+};
+
+window.closeApproverPinModal = function () {
+  const modal = document.getElementById('modalApproverPinSetting');
+  if (modal) modal.classList.remove('open');
+};
+
+window.toggleApproverPinVisibility = function (which = 'new') {
+  const isOld = which === 'old';
+  const input = document.getElementById(isOld ? 'inputApproverOldPin' : 'inputApproverCustomPin');
+  const eyeIcon = document.getElementById(isOld ? 'iconApproverOldPinEye' : 'iconApproverPinEye');
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  if (eyeIcon) {
+    eyeIcon.innerHTML = show
+      ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
+      : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+  }
+};
+
+window.saveApproverPin = async function () {
+  const oldInput = document.getElementById('inputApproverOldPin');
+  const input = document.getElementById('inputApproverCustomPin');
+  const statusEl = document.getElementById('approverPinStatusText');
+  if (!input) return;
+
+  const oldPin = oldInput ? oldInput.value.trim() : '';
+  const pin = input.value.trim();
+
+  if (approverHasExistingPin && !/^\d{6}$/.test(oldPin)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Masukkan 6 digit PIN lama Anda terlebih dahulu!', 'warning');
+    }
+    if (oldInput) oldInput.focus();
+    return;
+  }
+
+  if (!/^\d{6}$/.test(pin)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('PIN baru wajib terdiri dari tepat 6 digit angka!', 'warning');
+    }
+    input.focus();
+    return;
+  }
+
+  if (approverHasExistingPin && oldPin === pin) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('PIN baru tidak boleh sama dengan PIN lama!', 'warning');
+    }
+    input.focus();
+    return;
+  }
+
+  const actor = typeof getCurrentApproverActor === 'function' ? getCurrentApproverActor() : {};
+  const nip = actor.nip || '';
+  const kujangId = actor.kujangId || '';
+
+  let apiOk = false;
+  let apiErrorMsg = '';
+  try {
+    const res = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update_pin', nip, kujangId, oldPin, pin })
+    });
+    const json = await res.json();
+    if (res.ok && json && json.success) {
+      apiOk = true;
+    } else if (json && json.message) {
+      apiErrorMsg = json.message;
+    }
+  } catch {
+    // Offline fallback check
+    try {
+      const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
+      const existingLocal = nip ? localPins[nip] : '';
+      if (existingLocal && oldPin !== String(existingLocal)) {
+        apiErrorMsg = 'PIN lama yang Anda masukkan tidak sesuai!';
+      } else {
+        apiOk = true;
+      }
+    } catch {
+      apiOk = true;
+    }
+  }
+
+  if (!apiOk && apiErrorMsg) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(apiErrorMsg, 'danger');
+    }
+    if (oldInput) {
+      oldInput.value = '';
+      oldInput.focus();
+    }
+    return;
+  }
+
+  try {
+    const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
+    if (nip) localPins[nip] = pin;
+    localStorage.setItem('KUJANG_APPROVER_PINS', JSON.stringify(localPins));
+  } catch { }
+
+  if (statusEl) {
+    statusEl.style.color = '#059669';
+    statusEl.textContent = 'PIN Otorisasi Atasan tersimpan aman.';
+  }
+  if (typeof window.showToast === 'function') {
+    window.showToast('PIN Otorisasi Darurat berhasil disimpan! Jaga kerahasiaan PIN Anda.', 'success');
+  }
+  window.closeApproverPinModal();
 };

@@ -59,13 +59,13 @@
   function getTType(t) { return formatTipeKepulanganDisplay(t.type || t.returnType || 'Kembali ke Area'); }
   function getTTransport(t) { return t.transportMode || t.transportation || 'Kendaraan dinas'; }
   function formatTipeKepulanganDisplay(type) {
-    if (!type) return 'Kembali ke Pabrik';
+    if (!type) return 'Kembali ke Area Kerja';
     const s = String(type).trim();
-    if (s === 'Pulang Mendahului' || s.includes('Pulang Mendahului') || s.includes('Pulang Lebih Awal') || s.includes('Tidak Kembali')) {
-      return 'Langsung Pulang (Tidak Kembali)';
+    if (s === 'Pulang Mendahului' || s.includes('Pulang Mendahului') || s.includes('Pulang Lebih Awal') || s.includes('Tidak Kembali') || s === 'Langsung Pulang') {
+      return 'Langsung Pulang';
     }
-    if (s === 'Kembali ke Area' || s.includes('Kembali ke Area')) {
-      return 'Kembali ke Pabrik';
+    if (s === 'Kembali ke Area' || s.includes('Kembali ke Area') || s === 'Keluar Sementara') {
+      return 'Kembali ke Area Kerja';
     }
     return s;
   }
@@ -2084,11 +2084,11 @@
 
             <!-- 2A. Tipe Kepulangan (Hanya muncul setelah Kategori dipilih) -->
             <div class="mobile-form-group" id="mWrapReturnType" style="display: ${initialCat ? 'block' : 'none'}; margin-bottom: 12px;">
-              <label class="mobile-form-label" for="mFormReturnType">Kembali ke Pabrik atau Langsung Pulang? <span class="req">*</span></label>
+              <label class="mobile-form-label" for="mFormReturnType">Kembali ke Area Kerja atau Langsung Pulang? <span class="req">*</span></label>
               <select class="mobile-select" id="mFormReturnType" required onchange="window.mobileToggleReturnType(this.value)">
                 <option value="" ${!initialType ? 'selected' : ''}>-- Pilih Salah Satu --</option>
-                <option value="Kembali ke Area" ${initialType === 'Kembali ke Area' ? 'selected' : ''}>Keluar Sebentar, Kembali ke Pabrik</option>
-                <option value="Pulang Mendahului" ${initialType === 'Pulang Mendahului' ? 'selected' : ''}>Langsung Pulang (Tidak Kembali ke Pabrik)</option>
+                <option value="Kembali ke Area" ${initialType === 'Kembali ke Area' ? 'selected' : ''}>Kembali ke Area Kerja</option>
+                <option value="Pulang Mendahului" ${initialType === 'Pulang Mendahului' ? 'selected' : ''}>Langsung Pulang</option>
               </select>
             </div>
 
@@ -2214,10 +2214,10 @@
                   </label>
                   
                   <label style="display: flex; align-items: center; gap: 8px; font-size: 0.775rem; color: #1e293b; cursor: pointer;">
-                    <input type="radio" name="mEmgMethod" value="facescan">
+                    <input type="radio" name="mEmgMethod" value="pin">
                     <div>
-                      <strong>Tunjukkan QR ke Atasan</strong>
-                      <div style="color: #64748b; font-size: 0.675rem;">Tunjukkan QR permohonan darurat ke Atasan untuk dipindai</div>
+                      <strong>Otorisasi Tatap Muka (PIN Rahasia Atasan)</strong>
+                      <div style="color: #64748b; font-size: 0.675rem;">Atasan mengetikkan langsung PIN pribadinya di HP Anda (tanpa perlu HP/internet Atasan)</div>
                     </div>
                   </label>
                 </div>
@@ -2254,6 +2254,22 @@
           Pastikan barang lengkap sebelum Scan Out. Jika ada barang tertinggal setelah keluar, jangan gunakan kartu akses pribadi karena otomatis tercatat Tap In (Selesai). Lapor ke Pos Jaga terdekat untuk meminjam kartu akses sementara.
         </div>
       </div>
+      ${isEmergency ? `
+        <div class="mobile-sop-notice" role="note" aria-label="Ketentuan Pengajuan Darurat dan PIN Atasan" style="margin-top: 10px; border-color: #fecaca; background: #fef2f2;">
+          <div class="mobile-sop-notice-header" style="color: #991b1b;">
+            <span class="mobile-sop-notice-icon" aria-hidden="true" style="background: #fee2e2; color: #dc2626;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </span>
+            <span>Ketentuan Pengajuan Darurat &amp; PIN Atasan</span>
+          </div>
+          <div class="mobile-sop-notice-body" style="color: #7f1d1d; text-align: justify; text-justify: inter-word;">
+            Pengajuan darurat menjadi <strong>prioritas utama</strong> pada antrean persetujuan Atasan. Jika memilih metode <strong>PIN Atasan</strong>, otorisasi memerlukan PIN pribadi dari Atasan dan <strong>wajib Atasan sendiri yang mengetikkan PIN tersebut</strong> secara langsung — dilarang meminta atau menyebarluaskan PIN Atasan.
+          </div>
+        </div>
+      ` : ''}
     `;
 
     if (typeof window.mobileRenderSelectedGroupMembers === 'function') window.mobileRenderSelectedGroupMembers();
@@ -3830,6 +3846,7 @@
         qrLocked: !!data.isEmergency,
         emergencyPasscode: data.isEmergency ? String(Math.floor(100000 + Math.random() * 900000)) : undefined,
         emergencyMethod: data.emergencyMethod || 'app',
+        selectedMethod: data.emergencyMethod || 'app',
         createdAt: nowFormatted,
         timeline: [
           {
@@ -4103,6 +4120,8 @@
 
     window.currentMobileEmergencyTicketId = t.id;
 
+    const initEmgTab = (t.selectedMethod === 'pin' || t.selectedMethod === 'passcode' || t.selectedMethod === 'facescan') ? 'pin' : 'app';
+
     sheet.innerHTML = `
       <div class="mobile-sheet-handle-bar"></div>
       <div class="mobile-sheet-header" style="border-bottom: 1.5px solid #fee2e2; background: #fff5f5; padding: 14px 18px 10px 18px;">
@@ -4111,23 +4130,23 @@
           <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 2px 0 0 0;">Otorisasi Buka Kunci QR</h3>
           <p style="font-size: 0.725rem; color: #64748b; margin: 2px 0 0 0;">Tiket ${t.id} • Atasan: ${t.approverName}</p>
         </div>
-        <button type="button" class="mobile-sheet-close" onclick="if(typeof window.stopEmergencyFaceScanner==='function') window.stopEmergencyFaceScanner(); window.mobileCloseSheet();">✕</button>
+        <button type="button" class="mobile-sheet-close" onclick="window.mobileCloseSheet();">✕</button>
       </div>
 
       <div class="mobile-sheet-body">
-        <!-- 2 Pilihan Metode Otorisasi Darurat: App Atasan & Scan Wajah -->
-        <div class="mobile-segment-toggle" id="mSegToggleEmg" data-active="1" style="margin-bottom: 14px;">
+        <!-- 2 Pilihan Metode Otorisasi Darurat: App Atasan & PIN Rahasia Atasan -->
+        <div class="mobile-segment-toggle" id="mSegToggleEmg" data-active="${initEmgTab === 'app' ? '1' : '2'}" style="margin-bottom: 14px;">
           <div class="mobile-segment-glider"></div>
-          <button type="button" id="mTabBtnEmgApp" class="mobile-seg-btn active" style="flex:1; padding: 7px 4px; font-size: 0.725rem; font-weight: 700;" onclick="window.mobileSwitchEmgTab('app')">
+          <button type="button" id="mTabBtnEmgApp" class="mobile-seg-btn ${initEmgTab === 'app' ? 'active' : ''}" style="flex:1; padding: 7px 4px; font-size: 0.725rem; font-weight: 700;" onclick="window.mobileSwitchEmgTab('app')">
             App Atasan (1-Klik)
           </button>
-          <button type="button" id="mTabBtnEmgFace" class="mobile-seg-btn" style="flex:1; padding: 7px 4px; font-size: 0.725rem; font-weight: 700;" onclick="window.mobileSwitchEmgTab('facescan')">
-            Tunjukkan QR
+          <button type="button" id="mTabBtnEmgPin" class="mobile-seg-btn ${initEmgTab === 'pin' ? 'active' : ''}" style="flex:1; padding: 7px 4px; font-size: 0.725rem; font-weight: 700;" onclick="window.mobileSwitchEmgTab('pin')">
+            PIN Atasan
           </button>
         </div>
 
         <!-- Tab 1: Persetujuan App Atasan -->
-        <div id="mPaneEmgApp" style="display: block; text-align: center; padding: 6px 0;">
+        <div id="mPaneEmgApp" style="display: ${initEmgTab === 'app' ? 'block' : 'none'}; text-align: center; padding: 6px 0;">
           <div style="margin-bottom: 6px; color: #64748b;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></div>
           <div style="font-size: 0.9rem; font-weight: 800; color: #0f172a;">Persetujuan 1-Click di Aplikasi Atasan</div>
           <p style="font-size: 0.75rem; color: #64748b; line-height: 1.45; margin: 6px 0 14px 0;">
@@ -4138,21 +4157,33 @@
           </button>
         </div>
 
-        <!-- Tab 2: Tunjukkan QR Permohonan ke Atasan -->
-        <div id="mPaneEmgFace" style="display: none; text-align: center; padding: 6px 0;">
+        <!-- Tab 2: Input PIN Rahasia Atasan (Tanpa Icon Mata) -->
+        <div id="mPaneEmgPin" style="display: ${initEmgTab === 'pin' ? 'block' : 'none'}; text-align: center; padding: 6px 0;">
           <div style="font-size: 0.9rem; font-weight: 800; color: #0f172a; margin-bottom: 4px;">
-            Tunjukkan QR Permohonan ke Atasan
+            Masukkan PIN Otorisasi Atasan
           </div>
           <p style="font-size: 0.75rem; color: #64748b; line-height: 1.45; margin: 0 0 12px 0;">
-            Tunjukkan <strong>QR Code</strong> ini kepada Atasan Anda (<strong>${escapeHtml(t.approverName || 'Atasan Langsung')}</strong>) agar Atasan memindainya melalui menu <strong>Scan QR Karyawan</strong>:
+            Serahkan HP ini kepada Atasan (<strong>${escapeHtml(t.approverName || 'Atasan Langsung')}</strong>) untuk mengetikkan <strong>6 digit PIN pribadinya</strong>. Wajib Atasan sendiri yang mengetikkan PIN.
           </p>
-
-          <div style="background: #ffffff; border: 2px solid #cbd5e1; border-radius: 14px; padding: 14px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;">
-            <div id="mEmgReqQrCanvas"></div>
+          <div id="mEmgPinEntryWrap">
+            <div style="max-width: 220px; margin: 0 auto 10px auto;">
+              <input type="password" id="mInputEmergencyPin" class="mobile-filter-input" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" placeholder="••••••" oninput="window.mobileHandleEmergencyPinInput && window.mobileHandleEmergencyPinInput(this, '${t.id}')" style="text-align: center; font-size: 1.35rem; letter-spacing: 0.45rem; font-weight: 800; padding: 10px 12px;">
+            </div>
+            <div style="font-size: 0.725rem; font-weight: 600; color: #64748b; margin-bottom: 4px;">
+              Otomatis diproses setelah 6 digit PIN dimasukkan.
+            </div>
           </div>
-
-          <div id="mEmgFaceStatusText" style="font-size: 0.775rem; font-weight: 700; color: #059669; margin-top: 4px; line-height: 1.4;">
-            Menunggu Atasan memindai QR Code ini...
+          <div id="mEmgPinLockedBox" style="display: none; background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 10px; padding: 14px; margin: 4px auto 8px auto; max-width: 300px;">
+            <div style="width: 44px; height: 44px; border-radius: 50%; background: #fee2e2; border: 2px solid #fca5a5; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 8px;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #991b1b; margin-bottom: 4px;">PIN Terkunci Sementara</div>
+            <div style="font-size: 0.74rem; color: #7f1d1d; line-height: 1.4;">
+              Salah memasukkan PIN 3 kali. Coba lagi dalam <strong id="mEmgPinLockCountdown" style="font-family: monospace;">05:00</strong>.
+            </div>
+          </div>
+          <div style="font-size: 0.675rem; color: #991b1b; margin-top: 6px; line-height: 1.35;">
+            Demi keamanan, PIN disembunyikan dan dilarang keras untuk disebarluaskan.
           </div>
         </div>
       </div>
@@ -4160,50 +4191,172 @@
 
     backdrop.classList.add('open');
     sheet.classList.add('open');
+    if (typeof window.mobileRenderEmergencyPinLockState === 'function') {
+      window.mobileRenderEmergencyPinLockState(t.id);
+    }
+  };
+
+  const mobilePinLockMap = {};
+  let mobilePinLockTimer = null;
+  let isVerifyingMobilePin = false;
+
+  window.mobileRenderEmergencyPinLockState = function (ticketId) {
+    const entryWrap = document.getElementById('mEmgPinEntryWrap');
+    const lockedBox = document.getElementById('mEmgPinLockedBox');
+    const countdownEl = document.getElementById('mEmgPinLockCountdown');
+    const inputEl = document.getElementById('mInputEmergencyPin');
+    if (mobilePinLockTimer) {
+      clearInterval(mobilePinLockTimer);
+      mobilePinLockTimer = null;
+    }
+    const lockState = mobilePinLockMap[ticketId] || { attempts: 0, lockedUntil: 0 };
+    const updateView = () => {
+      const remainingMs = (lockState.lockedUntil || 0) - Date.now();
+      if (remainingMs > 0) {
+        const totalSec = Math.ceil(remainingMs / 1000);
+        const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        if (entryWrap) entryWrap.style.display = 'none';
+        if (lockedBox) lockedBox.style.display = 'block';
+        if (countdownEl) countdownEl.textContent = `${mm}:${ss}`;
+        if (inputEl) {
+          inputEl.disabled = true;
+          inputEl.value = '';
+        }
+        return true;
+      }
+      if (lockState.lockedUntil) delete mobilePinLockMap[ticketId];
+      if (entryWrap) entryWrap.style.display = 'block';
+      if (lockedBox) lockedBox.style.display = 'none';
+      if (inputEl) inputEl.disabled = false;
+      return false;
+    };
+    if (updateView()) {
+      mobilePinLockTimer = setInterval(() => {
+        if (!updateView() && mobilePinLockTimer) {
+          clearInterval(mobilePinLockTimer);
+          mobilePinLockTimer = null;
+        }
+      }, 1000);
+    }
+  };
+
+  window.mobileHandleEmergencyPinInput = function (el, ticketId) {
+    if (!el) return;
+    const cleaned = el.value.replace(/\D/g, '').slice(0, 6);
+    if (el.value !== cleaned) el.value = cleaned;
+    if (cleaned.length === 6) {
+      window.mobileVerifyEmergencyPin(ticketId);
+    }
+  };
+
+  window.mobileVerifyEmergencyPin = async function (ticketId) {
+    if (isVerifyingMobilePin) return;
+    const inputEl = document.getElementById('mInputEmergencyPin');
+    if (!inputEl) return;
+
+    const lockState = mobilePinLockMap[ticketId] || { attempts: 0, lockedUntil: 0 };
+    if (lockState.lockedUntil && Date.now() < lockState.lockedUntil) {
+      window.mobileRenderEmergencyPinLockState(ticketId);
+      const minsLeft = Math.ceil((lockState.lockedUntil - Date.now()) / 60000);
+      if (typeof window.showToast === 'function') window.showToast(`PIN dikunci ${minsLeft} menit.`, 'danger');
+      inputEl.value = '';
+      return;
+    }
+
+    const enteredPin = inputEl.value.trim();
+    if (!/^\d{6}$/.test(enteredPin)) {
+      if (typeof window.showToast === 'function') window.showToast('Masukkan 6 digit PIN Atasan!', 'warning');
+      inputEl.focus();
+      return;
+    }
+
+    const tickets = window.ticketsList || [];
+    const t = tickets.find(x => x.id === ticketId) || getActiveTicket();
+    if (!t) return;
+
+    const users = window.usersList || [];
+    const approverUser = users.find(u =>
+      (t.approverNip && u.nip === t.approverNip) ||
+      (t.approverName && u.name && u.name.toLowerCase().includes(String(t.approverName).toLowerCase()))
+    );
+    const approverNip = t.approverNip || (approverUser ? approverUser.nip : '');
+    const approverName = t.approverName || (approverUser ? approverUser.name : 'Atasan Berwenang');
+
+    isVerifyingMobilePin = true;
+    let isVerified = false;
+    let errorMsg = 'PIN salah! Wajib Atasan yang mengetik.';
+
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify_pin', approverNip, approverName, pin: enteredPin })
+      });
+      const json = await res.json();
+      if (res.ok && json && json.success) {
+        isVerified = true;
+      } else if (json && json.message) {
+        errorMsg = json.message;
+      }
+    } catch {
+      try {
+        const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
+        if (approverNip && localPins[approverNip] && enteredPin === String(localPins[approverNip])) {
+          isVerified = true;
+        } else if (!approverNip || !localPins[approverNip]) {
+          errorMsg = 'Atasan belum mengatur PIN Darurat.';
+        }
+      } catch { }
+    } finally {
+      isVerifyingMobilePin = false;
+    }
+
+    if (!isVerified) {
+      lockState.attempts = (lockState.attempts || 0) + 1;
+      if (lockState.attempts >= 3) {
+        lockState.lockedUntil = Date.now() + 5 * 60 * 1000;
+        lockState.attempts = 0;
+        errorMsg = 'Salah 3x. PIN dikunci 5 menit.';
+      }
+      mobilePinLockMap[ticketId] = lockState;
+      window.mobileRenderEmergencyPinLockState(ticketId);
+      inputEl.value = '';
+      if (typeof window.showToast === 'function') window.showToast(errorMsg, 'danger');
+      return;
+    }
+
+    delete mobilePinLockMap[ticketId];
+    completeEmergencyUnlock(t.id, 'PIN Otorisasi Atasan (Tatap Muka)');
   };
 
   window.mobileSwitchEmgTab = function (tab) {
     const btnApp = document.getElementById('mTabBtnEmgApp');
-    const btnFace = document.getElementById('mTabBtnEmgFace');
+    const btnPin = document.getElementById('mTabBtnEmgPin');
     const paneApp = document.getElementById('mPaneEmgApp');
-    const paneFace = document.getElementById('mPaneEmgFace');
+    const panePin = document.getElementById('mPaneEmgPin');
     const toggle = document.getElementById('mSegToggleEmg') || (btnApp ? btnApp.closest('.mobile-segment-toggle') : null);
 
-    if (btnApp) btnApp.classList.toggle('active', tab === 'app');
-    if (btnFace) btnFace.classList.toggle('active', tab === 'facescan');
-    if (toggle) toggle.setAttribute('data-active', tab === 'app' ? '1' : '2');
+    const normalized = (tab === 'pin' || tab === 'passcode' || tab === 'facescan') ? 'pin' : 'app';
+    if (btnApp) btnApp.classList.toggle('active', normalized === 'app');
+    if (btnPin) btnPin.classList.toggle('active', normalized === 'pin');
+    if (toggle) toggle.setAttribute('data-active', normalized === 'app' ? '1' : '2');
 
-    if (paneApp) paneApp.style.display = tab === 'app' ? 'block' : 'none';
-    if (paneFace) paneFace.style.display = tab === 'facescan' ? 'block' : 'none';
+    if (paneApp) paneApp.style.display = normalized === 'app' ? 'block' : 'none';
+    if (panePin) panePin.style.display = normalized === 'pin' ? 'block' : 'none';
 
     if (window.currentMobileEmergencyTicketId) {
       window.currentEmergencyTicketId = window.currentMobileEmergencyTicketId;
       const tickets = window.ticketsList || [];
       const activeEmgT = tickets.find(x => x.id === window.currentMobileEmergencyTicketId);
-      if (activeEmgT && activeEmgT.status === 'Menunggu Otorisasi Darurat' && activeEmgT.selectedMethod !== tab) {
-        activeEmgT.selectedMethod = tab;
-        activeEmgT.approverNote = tab === 'facescan'
-          ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon menunjukkan QR Darurat kepada Atasan (${activeEmgT.approverName || 'Atasan'}) untuk dipindai.`
+      if (activeEmgT && activeEmgT.status === 'Menunggu Otorisasi Darurat' && activeEmgT.selectedMethod !== normalized) {
+        activeEmgT.selectedMethod = normalized;
+        activeEmgT.approverNote = normalized === 'pin'
+          ? `[Izin Darurat - QR Terkunci]: Menunggu otorisasi PIN pribadi Atasan (${activeEmgT.approverName || 'Atasan'}) secara tatap muka.`
           : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${activeEmgT.approverName || 'Atasan'}) di App.`;
         if (typeof window.saveTickets === 'function') window.saveTickets(tickets);
         if (typeof window.renderMobileApprover === 'function') window.renderMobileApprover();
         if (typeof window.renderApproverView === 'function') window.renderApproverView();
-      }
-    }
-    if (tab === 'facescan') {
-      const stopBtn = document.getElementById('mBtnStopEmgCam');
-      if (stopBtn) {
-        stopBtn.dataset.stopped = '0';
-        stopBtn.style.background = '#dc2626';
-        stopBtn.style.borderColor = '#dc2626';
-        stopBtn.innerHTML = '<span>Hentikan Kamera</span>';
-      }
-      if (typeof window.startEmergencyFaceScanner === 'function') {
-        window.startEmergencyFaceScanner();
-      }
-    } else {
-      if (typeof window.stopEmergencyFaceScanner === 'function') {
-        window.stopEmergencyFaceScanner();
       }
     }
   };

@@ -1680,6 +1680,11 @@ function toggleSidebarSettingsPopover(e) {
   const btn = document.getElementById('btnSidebarSettings');
   if (!popover) return;
   const nextOpen = !popover.classList.contains('open');
+  const pinItem = document.getElementById('btnSidebarPopoverApproverPin');
+  if (pinItem) {
+    const isApprover = (window.currentActor === 'approver' || window.currentActor === 'approver2');
+    pinItem.style.display = isApprover ? 'flex' : 'none';
+  }
   if (nextOpen && btn) {
     const rect = btn.getBoundingClientRect();
     popover.style.left = `${Math.round(rect.left)}px`;

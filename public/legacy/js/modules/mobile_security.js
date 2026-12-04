@@ -108,13 +108,13 @@
   function getTNip(t) { return t.applicantNip || t.employeeNip || 'PK-2024-8841'; }
 
   function formatTipeKepulanganDisplay(type) {
-    if (!type) return 'Kembali ke Pabrik';
+    if (!type) return 'Kembali ke Area Kerja';
     const s = String(type).trim();
-    if (s === 'Pulang Mendahului' || s.includes('Pulang Mendahului') || s.includes('Pulang Lebih Awal') || s.includes('Tidak Kembali')) {
-      return 'Langsung Pulang (Tidak Kembali)';
+    if (s === 'Pulang Mendahului' || s.includes('Pulang Mendahului') || s.includes('Pulang Lebih Awal') || s.includes('Tidak Kembali') || s === 'Langsung Pulang') {
+      return 'Langsung Pulang';
     }
-    if (s === 'Kembali ke Area' || s.includes('Kembali ke Area')) {
-      return 'Kembali ke Pabrik';
+    if (s === 'Kembali ke Area' || s.includes('Kembali ke Area') || s === 'Keluar Sementara') {
+      return 'Kembali ke Area Kerja';
     }
     return s;
   }
