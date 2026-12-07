@@ -2198,8 +2198,8 @@
 
   function getFilteredAtasanRiwayatData() {
     const tickets = getTeamTickets().filter(t => {
-      // Riwayat Atasan strictly berstatus final (Selesai, Ditolak, Dibatalkan, Kedaluwarsa)
-      return t.status === 'Selesai' || t.status === 'Selesai (Terlambat)' || (typeof t.status === 'string' && t.status.startsWith('Selesai')) || t.status === 'Ditolak' || t.status === 'Dibatalkan' || t.status === 'Kedaluwarsa';
+      // Riwayat Atasan strictly berstatus final (Selesai, Ditolak, Kedaluwarsa — tidak termasuk Dibatalkan)
+      return t.status === 'Selesai' || t.status === 'Selesai (Terlambat)' || (typeof t.status === 'string' && t.status.startsWith('Selesai')) || t.status === 'Ditolak' || t.status === 'Kedaluwarsa';
     });
     const hasDeletableTickets = tickets.length > 0;
 
@@ -3137,7 +3137,7 @@
   window.mobileAtasanExportCsv = function () {
     const approver = getActiveApprover();
     let tickets = getTeamTickets().filter(t => {
-      return t.status === 'Selesai' || t.status === 'Ditolak' || t.status === 'Dibatalkan' || t.status === 'Kedaluwarsa';
+      return t.status === 'Selesai' || t.status === 'Ditolak' || t.status === 'Kedaluwarsa';
     });
 
     if (atasanRiwayatSearch) {
@@ -4121,7 +4121,7 @@
     const isDewi = approver.name.toLowerCase().includes('dewi');
     const finishedTickets = tickets.filter(t => {
       const isMyTicket = isTicketUnderMobileSupervision(t) || isTicketAssignedToMobileApprover(t);
-      const isFinished = (t.status === 'Selesai' || t.status === 'Selesai (Terlambat)' || (typeof t.status === 'string' && t.status.startsWith('Selesai')) || t.status === 'Ditolak' || t.status === 'Dibatalkan' || t.status === 'Kedaluwarsa');
+      const isFinished = (t.status === 'Selesai' || t.status === 'Selesai (Terlambat)' || (typeof t.status === 'string' && t.status.startsWith('Selesai')) || t.status === 'Ditolak' || t.status === 'Kedaluwarsa');
       const isDel = isDeletedByCurrentMobileApprover(t);
       return isMyTicket && isFinished && !isDel;
     });
@@ -4172,7 +4172,7 @@
     const isDewi = approver.name.toLowerCase().includes('dewi');
     const finishedTickets = tickets.filter(t => {
       const isMyTicket = isTicketUnderMobileSupervision(t) || isTicketAssignedToMobileApprover(t);
-      const isFinished = (t.status === 'Selesai' || t.status === 'Selesai (Terlambat)' || (typeof t.status === 'string' && t.status.startsWith('Selesai')) || t.status === 'Ditolak' || t.status === 'Dibatalkan' || t.status === 'Kedaluwarsa');
+      const isFinished = (t.status === 'Selesai' || t.status === 'Selesai (Terlambat)' || (typeof t.status === 'string' && t.status.startsWith('Selesai')) || t.status === 'Ditolak' || t.status === 'Kedaluwarsa');
       const isDel = isDeletedByCurrentMobileApprover(t);
       return isMyTicket && isFinished && !isDel;
     });

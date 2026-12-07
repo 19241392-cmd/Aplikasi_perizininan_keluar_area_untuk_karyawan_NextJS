@@ -3777,10 +3777,41 @@ window.startArrivalProofCamera = async function() {
     const isDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
     showArrivalProofCameraAlert(
       isDenied
-        ? 'Izin kamera ditolak oleh browser. Aktifkan izin kamera pada pengaturan situs, atau gunakan "Buka Kamera Perangkat (Native)" di bawah.'
-        : 'Kamera langsung tidak tersedia pada perangkat/koneksi ini. Gunakan "Buka Kamera Perangkat (Native)" atau "Upload dari Galeri" di bawah.'
+        ? 'Izin kamera ditolak oleh browser. Aktifkan izin kamera pada pengaturan situs, atau gunakan "Pilih Foto / Galeri" / "Gunakan Foto Simulasi" di bawah.'
+        : 'Kamera tidak dapat diakses (mungkin sedang dipakai aplikasi lain seperti Zoom/Meet). Gunakan "Pilih Foto / Galeri" atau "Gunakan Foto Simulasi" di bawah.'
     );
   }
+};
+
+window.captureSimulatedArrivalProof = function() {
+  window.stopArrivalProofCamera(false);
+  const canvas = document.createElement('canvas');
+  canvas.width = 960;
+  canvas.height = 540;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 960, 540);
+  grad.addColorStop(0, '#0f172a');
+  grad.addColorStop(1, '#1e293b');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 960, 540);
+
+  ctx.strokeStyle = 'rgba(16, 185, 129, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, 904, 380);
+
+  ctx.fillStyle = '#34d399';
+  ctx.font = '800 28px "Inter", "Segoe UI", Arial, sans-serif';
+  ctx.fillText('SIMULASI FOTO BUKTI KEDATANGAN (DEMO MODE)', 56, 110);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '600 20px "Inter", "Segoe UI", Arial, sans-serif';
+  ctx.fillText('Area Kerja PT Pupuk Kujang Cikampek', 56, 155);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '500 16px "Inter", "Segoe UI", Arial, sans-serif';
+  ctx.fillText('Digunakan saat kamera fisik sedang dipakai aplikasi lain (mis. Zoom).', 56, 195);
+
+  stampAndPreviewArrivalProof(canvas, 960, 540);
 };
 
 window.switchArrivalProofCamera = function() {

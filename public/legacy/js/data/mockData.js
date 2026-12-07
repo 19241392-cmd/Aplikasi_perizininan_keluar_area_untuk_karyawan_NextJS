@@ -662,17 +662,49 @@ function loadTickets() {
 }
 
 function resetAllTicketsToDefault() {
+  const existingIds = Array.from(new Set([
+    ...((window.ticketsList || []).map(t => t && t.id).filter(Boolean)),
+    ...((loadTickets() || []).map(t => t && t.id).filter(Boolean)),
+  ]));
+  const idsToPurge = existingIds.filter(id => !String(id).startsWith('IZ-'));
+
+  const keysToReset = [
+    STORAGE_KEY,
+    USERS_STORAGE_KEY,
+    'kujang_notifications',
+    'KUJANG_NOTIFICATIONS_V1',
+    'KUJANG_DISMISSED_NOTIF_EVENTS',
+    'KUJANG_GATEPASS_DELETED_USERS',
+    'KUJANG_DELETED_USERS',
+  ];
+  keysToReset.forEach((k) => {
+    try { localStorage.removeItem(k); } catch (e) {}
+  });
+
+  // Pertahankan 8 data dummy riwayat selesai (IZ-*) agar grafik & riwayat tetap terisi, namun 0 tiket aktif
+  const cleanDummyHistory = JSON.parse(JSON.stringify(
+    DEFAULT_TICKETS.filter(t => t && t.id && String(t.id).startsWith('IZ-'))
+  ));
+  window.ticketsList = cleanDummyHistory;
   try {
-    localStorage.clear();
-  } catch (e) { }
-  window.ticketsList = JSON.parse(JSON.stringify(DEFAULT_TICKETS));
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(window.ticketsList));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanDummyHistory));
     localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(DEFAULT_USERS));
   } catch (e) { }
   window.MOCK_USERS = JSON.parse(JSON.stringify(DEFAULT_USERS));
   if (typeof window.resetAllNotifications === 'function') {
     window.resetAllNotifications();
+  }
+  const syncAfterPurge = async () => {
+    if (window.SyncEngine && typeof window.SyncEngine.purgeTickets === 'function' && idsToPurge.length > 0) {
+      await window.SyncEngine.purgeTickets(idsToPurge);
+    }
+    if (window.SyncEngine && typeof window.SyncEngine.pushToMySQL === 'function') {
+      await window.SyncEngine.pushToMySQL(cleanDummyHistory);
+    }
+  };
+  syncAfterPurge();
+  if (typeof window.resetAllPermitForms === 'function') {
+    window.resetAllPermitForms();
   }
   if (typeof window.syncActorsFromUsers === 'function') window.syncActorsFromUsers(window.MOCK_USERS);
   if (typeof window.switchRole === 'function') window.switchRole('karyawan');
@@ -683,7 +715,7 @@ function resetAllTicketsToDefault() {
   if (typeof window.updateKaryawanMetrics === 'function') window.updateKaryawanMetrics();
   if (typeof window.updateApproverMetrics === 'function') window.updateApproverMetrics();
   if (typeof window.updateSecurityMetrics === 'function') window.updateSecurityMetrics();
-  if (typeof window.showToast === 'function') window.showToast('✅ Seluruh proses simulasi berhasil direset ke 0! Anda kini dapat mulai mengajukan izin baru.', 'success');
+  if (typeof window.showToast === 'function') window.showToast('✅ Simulasi berhasil direset (0 tiket aktif, data riwayat dummy tetap terjaga).', 'success');
 }
 window.resetAllTicketsToDefault = resetAllTicketsToDefault;
 
@@ -1184,6 +1216,47 @@ const MOCK_USERS = loadUsers();
 syncActorsFromUsers(MOCK_USERS);
 
 // Fungsi sentral untuk mendapatkan seluruh Atasan yang HAK AKSESNYA AKTIF
+function getTodayWibDateStr() {
+  const now = new Date();
+  const wibMs = now.getTime() + (7 * 60 * 60 * 1000);
+  const wib = new Date(wibMs);
+  const y = wib.getUTCFullYear();
+  const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(wib.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getApproverReassignOptOutMap() {
+  try {
+    const raw = localStorage.getItem('KUJANG_APPROVER_REASSIGN_OPT_OUT');
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    const today = getTodayWibDateStr();
+    let changed = false;
+    const clean = {};
+    Object.keys(parsed || {}).forEach((nip) => {
+      const entry = parsed[nip];
+      if (entry && entry.blockedDate === today) {
+        clean[nip] = entry;
+      } else {
+        changed = true;
+      }
+    });
+    if (changed) {
+      localStorage.setItem('KUJANG_APPROVER_REASSIGN_OPT_OUT', JSON.stringify(clean));
+    }
+    return clean;
+  } catch (e) {
+    return {};
+  }
+}
+
+function isApproverReassignBlocked(nip) {
+  if (!nip) return false;
+  const map = getApproverReassignOptOutMap();
+  return Boolean(map[String(nip).trim()]);
+}
+
 function getActiveApprovers() {
   const users = (typeof loadUsers === 'function' ? loadUsers() : window.MOCK_USERS) || [];
   let deletedList = [];
@@ -1241,23 +1314,28 @@ function getActiveApprovers() {
     const isApprover1 = u.roleKey === 'approver' || (u.name && u.name.includes('Hendra Gunawan'));
     const isApprover2 = u.roleKey === 'approver2' || (u.name && u.name.includes('Dewi Sartika'));
     const isRevoked = u.status === 'Dicabut' || u.status === 'Nonaktif';
+    const isDirect = Boolean(
+      currentEmpApprover && (
+        u.name.toLowerCase() === currentEmpApprover.toLowerCase() ||
+        u.name.toLowerCase().includes(currentEmpApprover.toLowerCase()) ||
+        currentEmpApprover.toLowerCase().includes(u.name.toLowerCase())
+      )
+    );
+    const isReassignBlocked = !isDirect && isApproverReassignBlocked(u.nip);
+    const isUnavailable = isRevoked || isReassignBlocked;
 
     return {
       nip: u.nip || '',
       name: u.name,
       displayName: u.name,
       status: u.status || 'Aktif',
-      isUnavailable: isRevoked,
-      statusLabel: isRevoked ? 'Tidak tersedia' : 'Aktif',
+      isUnavailable: isUnavailable,
+      isRevoked: isRevoked,
+      isReassignBlocked: isReassignBlocked,
+      statusLabel: isRevoked ? 'Tidak tersedia' : (isReassignBlocked ? 'Tutup Pengalihan' : 'Aktif'),
       title: u.role || (isApprover1 ? 'Atasan 1 (Manager)' : 'Atasan 2 (Supervisor / Plt)'),
       department: u.department || 'Departemen Rekayasa & Pemeliharaan',
-      isDirectSupervisor: Boolean(
-        currentEmpApprover && (
-          u.name.toLowerCase() === currentEmpApprover.toLowerCase() ||
-          u.name.toLowerCase().includes(currentEmpApprover.toLowerCase()) ||
-          currentEmpApprover.toLowerCase().includes(u.name.toLowerCase())
-        )
-      ),
+      isDirectSupervisor: isDirect,
       avatarBg: avatarPalettes[idx % avatarPalettes.length]
     };
   });
@@ -1343,6 +1421,9 @@ window.loadUsers = loadUsers;
 window.saveUsers = saveUsers;
 window.MOCK_USERS = MOCK_USERS;
 window.getActiveApprovers = getActiveApprovers;
+window.getTodayWibDateStr = getTodayWibDateStr;
+window.getApproverReassignOptOutMap = getApproverReassignOptOutMap;
+window.isApproverReassignBlocked = isApproverReassignBlocked;
 window.loadTickets = loadTickets;
 window.saveTickets = saveTickets;
 window.ticketsList = ticketsList;

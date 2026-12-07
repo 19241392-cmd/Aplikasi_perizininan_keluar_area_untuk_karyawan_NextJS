@@ -1,0 +1,297 @@
+================================================================================
+NASKAH LENGKAP & ALUR DEMO PRESENTASI
+MODUL SISTEM PERIZINAN KELUAR AREA KERJA - PT PUPUK KUJANG CIKAMPEK
+================================================================================
+
+CATATAN PEMBAWAAN:
+- Pakai gaya bicara santai tapi rapi, seperti menjelaskan cara kerja alat ke
+  rekan kerja atau pimpinan. Tidak perlu menghafal kata per kata, cukup ikuti
+  urutan poin dan kalimat contohnya.
+- Jangan bilang "web di dalam web". Sebut saja: "salah satu modul layanan di
+  dalam Portal SAKTI PT Pupuk Kujang yang login-nya lewat Kujang ID".
+
+--------------------------------------------------------------------------------
+0. PERSIAPAN 1 MENIT SEBELUM PRESENTASI MULAI
+--------------------------------------------------------------------------------
+1. Pastikan MySQL dan server Next.js sudah hidup (buka http://localhost:3000).
+2. Tekan F5 (Refresh) di browser supaya data yang tampil benar-benar bersih
+   dari database (10 data riwayat rapi, tidak ada tiket uji coba).
+3. Ingat batas jam operasional di form: Senin-Kamis 07.00-16.00 WIB dan Jumat
+   07.00-16.30 WIB. Kalau presentasi dilakukan di atas jam tersebut, sampaikan
+   memang sistem membatasi jam pengajuan agar tidak dipakai di luar jam kerja,
+   lalu fokuskan demo ke tiket yang sudah disiapkan / mode pengecekan.
+4. Untuk pindah peran dengan cepat di depan audiens, pakai tombol Role Switcher
+   di bar paling atas: [Karyawan] -> [Atasan] -> [Pos Jaga] -> [Admin K3].
+
+--------------------------------------------------------------------------------
+1. PEMBUKAAN & KONSEP PORTAL SAKTI / KUJANG ID (HALAMAN LOGIN)
+--------------------------------------------------------------------------------
+[Posisi layar: Halaman Login KUJANG ID]
+
+Apa yang diklik:
+- Tahan dulu di halaman login awal (jangan langsung masuk).
+- Klik salah satu metode SSO (misalnya "Identik / PI Smart") untuk menunjukkan
+  form login, lalu tunjukkan tombol ikon mata di password dan fitur
+  "Isi Otomatis Akun Demo" -> klik "Lanjutkan ke Verifikasi OTP" -> tunjukkan
+  popup WhatsApp OTP -> masukkan kode (atau klik "Gunakan Kode Ini Otomatis")
+  sampai masuk ke aplikasi.
+  *(Kalau waktu mepet, dari halaman awal tinggal klik 1x di kotak
+  "Akses Cepat Demo -> Karyawan").*
+
+Kalimat yang bisa diucapkan:
+"Selamat pagi/siang Bapak/Ibu. Hari ini saya mau mendemokan Sistem Perizinan
+Keluar Area Kerja untuk PT Pupuk Kujang.
+
+Pertama dari halaman login dulu. Sistem izin keluar ini bukan aplikasi yang
+berdiri sendiri pakai akun baru, tapi posisinya sebagai salah satu modul
+layanan di dalam Portal SAKTI PT Pupuk Kujang. Jadi gerbang masuknya tetap
+lewat Kujang ID—bisa pakai Identik / PI Smart, ESS, atau DOF. Begitu karyawan
+login dan verifikasi OTP WhatsApp, sistem otomatis tahu siapa dia, NIP-nya
+berapa, departemennya apa, dan siapa atasan langsungnya.
+
+Untuk keamanan juga sudah kami pasang batas: kalau salah password tiga kali,
+tombol login otomatis terkunci sementara 30 detik. Dan untuk kebutuhan demo hari
+ini, di bawah ada tombol akses cepat supaya kita bisa langsung simulasi."
+
+--------------------------------------------------------------------------------
+2. ROLE KARYAWAN - DASHBOARD & PENGAJUAN IZIN REGULER
+--------------------------------------------------------------------------------
+[Posisi layar: Role Karyawan -> Dashboard -> lalu klik "Pengajuan Saya"]
+
+Apa yang diklik:
+1. Tunjukkan sekilas **Dashboard Karyawan** (ringkasan kuota, status izin aktif,
+   dan daftar riwayat terbaru).
+2. Di sidebar kiri, klik **Pengajuan Saya** -> klik **Buat Pengajuan** ->
+   pastikan berada di tab **Izin Reguler**.
+3. Klik kolom **Atasan Peninjau**:
+   - Tunjukkan nama Atasan Langsung sudah terpilih otomatis.
+   - Coba klik atasan lain untuk menunjukkan munculnya kolom wajib
+     **Alasan Memilih Atasan Lain**. (Sekalian jelaskan kalau ada atasan yang
+     sedang mengaktifkan *Tutup Pengalihan*, namanya otomatis redup dan tidak
+     bisa dipilih).
+   - Kembalikan lagi ke atasan yang mau dipakai untuk demo.
+4. Pilih Kategori: **Dinas Kantor**.
+   - Tunjukkan dua kotak yang muncul khusus Dinas Kantor: **Unggah Surat
+     Perintah / Surat Tugas Dinas** dan **Tambah Anggota Tim** (maksimal 5
+     orang).
+   - Coba unggah 1 file contoh Surat Tugas -> tunjukkan bahwa begitu surat
+     diunggah, label **Alasan Keperluan Izin** berubah jadi **Opsional**.
+   - *(Sampaikan juga kalau pilih kategori **Urusan Pribadi**, tanggal keluar
+     otomatis dikunci hanya untuk hari ini saja).*
+5. Pilih Tipe Kepulangan: **Kembali ke Area** (atau **Pulang Mendahului** kalau
+   tidak kembali lagi).
+6. Isi **Lokasi / Tujuan Keluar** (misal: *Balai Besar Uji Bahan Bandung*), isi
+   **Rencana Waktu Keluar** dan **Perkiraan Kembali**.
+7. Tunjukkan kotak **Ketentuan Izin Keluar Pabrik (SOP Resmi)** di sebelah kanan
+   (poin 1 sampai 4).
+8. Klik **Review Pengajuan** -> cek ringkasan data -> klik **Konfirmasi & Kirim**.
+9. Tunjukkan bahwa sebelum disetujui Atasan, karyawan masih bisa klik **Edit
+   Pengajuan** (misal ada salah ketik tujuan/jam) atau **Batalkan Izin**.
+
+Kalimat yang bisa diucapkan:
+"Sekarang kita masuk sebagai Karyawan. Prinsip utama sistem ini adalah 'No
+Approval, No Exit'—karyawan tidak bisa keluar gerbang sebelum izinnya disetujui.
+
+Di menu Pengajuan Saya, saat buat pengajuan baru, Atasan Langsung sebenarnya
+sudah otomatis terpilih. Tapi kalau atasan langsung lagi cuti atau dinas luar,
+karyawan boleh mengalihkan ke atasan lain, dengan syarat wajib menulis alasan
+pengalihannya supaya tetap jelas pertanggungjawabannya.
+
+Kalau keperluannya Dinas Kantor, karyawan bisa melampirkan Surat Tugas dan
+mengajak rekan tim sampai 5 orang dalam satu pengajuan—jadi tidak perlu buat
+lima tiket terpisah. Menariknya lagi, begitu Surat Tugas sudah diunggah,
+karyawan cukup mengisi Lokasi Tujuan saja; kolom alasan otomatis jadi opsional
+supaya tidak perlu mengetik ulang isi surat tugas.
+
+Di sebelah kanan juga selalu kami tampilkan 4 aturan SOP resmi, termasuk aturan
+kalau ada barang tertinggal setelah scan keluar: karyawan jangan memakai kartu
+akses pribadinya lagi karena nanti dianggap sudah kembali (selesai), cukup
+lapor ke Pos Jaga untuk pinjam kartu akses sementara."
+
+--------------------------------------------------------------------------------
+3. ROLE ATASAN - DASHBOARD, ANTREAN PERSETUJUAN & PENGATURAN RODA GIGI
+--------------------------------------------------------------------------------
+[Posisi layar: Klik [Atasan] di bar atas]
+
+Apa yang diklik:
+1. Tunjukkan **Dashboard Atasan**: angka pengajuan yang butuh keputusan segera
+   dan ikon **Lonceng Notifikasi** di kanan atas.
+2. Di sidebar kiri, klik **Antrean Persetujuan**.
+3. Tunjukkan 3 tab kelompok antrean:
+   - **Reguler & Darurat**: pengajuan dari bawahan langsung.
+   - **Persetujuan Pengalihan**: pengajuan dari unit lain yang dialihkan ke dia.
+   - **Pantau Pengalihan**: pengajuan bawahannya sendiri yang dialihkan ke
+     atasan lain (atasan langsung tetap bisa memantau, tapi tidak bisa ikut
+     memutus supaya tidak dobel keputusan).
+4. Coba ketik di kotak **Search** (cari nama atau nomor tiket), lalu coba klik
+   tombol pindah tampilan **Card** dan **List**.
+   - Tunjukkan di mode List urutan tombol aksinya rapi: **Detail -> Tolak ->
+     Setujui**.
+5. Klik ikon **Detail** pada tiket yang baru dibuat tadi -> lihat rincian
+   lengkap dan lampiran Surat Tugasnya -> klik **Setujui**.
+   *(Jelaskan juga kalau Atasan memilih **Tolak**, wajib mengisi alasan
+   penolakan supaya karyawan tahu alasannya).*
+6. Tunjukkan sekilas menu **Pelacakan Izin Karyawan** dan **Riwayat Izin
+   Karyawan** di sidebar.
+7. Klik ikon **Roda Gigi** di pojok kiri bawah sidebar:
+   - Tunjukkan **Mode Gelap / Mode Terang**.
+   - Tunjukkan **Pengalihan: Aktif / Ditutup**.
+
+Kalimat yang bisa diucapkan:
+"Sekarang kita pindah ke sisi Atasan. Begitu ada pengajuan masuk, Atasan
+langsung dapat notifikasi di pojok kanan atas dan muncul di Dashboard.
+
+Di menu Antrean Persetujuan, kami pisahkan tiga kelompok biar Atasan tidak
+pusing: antrean bawahan langsung, antrean pengalihan dari unit lain, dan tab
+Pantau Pengalihan—di mana kalau bawahannya mengalihkan izin ke atasan lain,
+atasan langsungnya tetap tahu progresnya tanpa ikut campur memutus.
+
+Kalau antrean lagi ramai, Atasan tinggal ketik nama atau NIP di kolom pencarian,
+atau pindah ke tampilan List. Urutan tombolnya juga kami atur Detail dulu, baru
+Tolak, lalu Setujui di paling kanan biar nggak gampang salah pencet. Sekarang
+coba kita buka detailnya, cek lampiran suratnya, lalu kita Setujui.
+
+Tambahan lagi di pojok kiri bawah pada menu Roda Gigi: Atasan bisa ganti Mode
+Gelap, dan ada pengaturan 'Pengalihan: Aktif / Ditutup'. Kalau hari ini Atasan
+lagi rapat penuh atau cuti dan nggak mau menerima pengalihan dari unit lain,
+tinggal klik tutup—besok otomatis aktif lagi, dan sistem menjaga minimal harus
+ada satu atasan yang tetap aktif supaya karyawan nggak pernah kehabisan pilihan."
+
+--------------------------------------------------------------------------------
+4. ROLE POS JAGA - SCAN OUT, PELACAKAN, PERPANJANGAN & TAP IN
+--------------------------------------------------------------------------------
+[Posisi layar: Sebentar ke [Karyawan], lalu ke [Pos Jaga]]
+
+Apa yang diklik:
+1. Pindah sebentar ke **[Karyawan]** -> tunjukkan status tiket sudah berubah jadi
+   **Disetujui** dan tombol **Buka QR Izin** kini menyala (sebutkan ada batas
+   toleransi 10 menit untuk Scan Out di gerbang).
+2. Pindah ke **[Pos Jaga]** di bar atas.
+3. Klik menu **Pemindai QR & Input Manual** di sidebar.
+4. Lakukan **Scan Out** untuk tiket tadi (lewat pemindai QR atau Input Manual
+   kode tiket).
+5. Klik menu **Pelacakan Karyawan di Luar** -> tunjukkan nama karyawan kini
+   muncul aktif di luar area lengkap dengan jam keluar dan batas jam kembali.
+6. *(Opsional jika ingin tunjukkan Perpanjangan Waktu)*:
+   - Pindah ke **[Karyawan]** -> klik **Ajukan Perpanjangan** -> isi perkiraan
+     jam baru dan alasannya -> kirim. (Tunjukkan tombol **Batalkan
+     Perpanjangan** jika ternyata tidak jadi).
+   - Pindah ke **[Atasan]** -> setujui perpanjangan di Antrean Persetujuan.
+7. Terakhir, lakukan **Tap In Kartu Akses** (bisa dari simulasi Karyawan atau Pos
+   Jaga) -> status tiket resmi berubah jadi **Selesai** dan masuk ke arsip
+   **Riwayat**.
+
+Kalimat yang bisa diucapkan:
+"Begitu disetujui Atasan, di layar Karyawan tiketnya langsung berubah jadi
+Disetujui dan QR Code aktif. Karyawan punya batas waktu 10 menit dari rencana
+keluar untuk melapor ke gerbang.
+
+Di sisi Pos Jaga, petugas tinggal memindai QR Code lewat kamera—atau kalau
+kameranya terkendala, bisa ketik kode tiket di Input Manual. Begitu di-Scan Out,
+petugas dan atasan langsung bisa melihat di menu Pelacakan siapa saja yang
+sedang berada di luar dan jam berapa harus kembali.
+
+Misalkan di jalan macet atau urusan dinasnya molor, karyawan tidak perlu
+panik—di aplikasi ada tombol Ajukan Perpanjangan maksimal satu kali sebelum
+batas waktu habis, dan keputusannya tetap lewat Atasan. Begitu karyawan balik
+ke area kerja dan Tap In kartu akses, statusnya otomatis Selesai dan tercatat
+di riwayat."
+
+--------------------------------------------------------------------------------
+5. JALUR IZIN DARURAT (EMERGENCY PASS)
+--------------------------------------------------------------------------------
+[Posisi layar: Role Karyawan -> Buat Pengajuan -> tab "Izin Darurat"]
+
+Apa yang diklik:
+1. Pindah ke **[Karyawan]** -> buka **Buat Pengajuan** -> klik tab **Izin
+   Darurat**.
+2. Jelaskan alurnya (bisa sambil mengisi contoh darurat singkat atau cukup
+   menunjukkan form & modal otorisasinya):
+   - Tunjukkan 2 metode otorisasi cepat:
+     1) **Persetujuan Langsung Atasan di Aplikasi (1-Klik)**
+     2) **Tunjukkan QR ke Atasan** (Atasan memindai QR permohonan langsung dari
+        menu Scan QR Karyawan).
+3. Jika mengajukan, tunjukkan bahwa di sisi **[Atasan]** tiket darurat langsung
+   ditempatkan di urutan paling atas antrean dengan penanda merah **Darurat**.
+
+Kalimat yang bisa diucapkan:
+"Lalu bagaimana kalau ada kondisi darurat, misalnya urusan medis mendadak atau
+evakuasi? Karyawan tidak perlu antre di jalur reguler—ada tab Izin Darurat.
+
+Pengajuan darurat otomatis naik ke posisi paling atas di antrean Atasan dan
+mengirim notifikasi prioritas. Tapi prinsip 'No Approval, No Exit' tetap jalan:
+QR keluar tetap terkunci sampai Atasan memberikan otorisasi, baik lewat 1-klik
+persetujuan di aplikasi maupun dengan memindai QR permohonan secara langsung di
+tempat."
+
+--------------------------------------------------------------------------------
+6. ROLE ADMIN K3 - AUDIT LOG, LAPORAN & MANAJEMEN PENGGUNA
+--------------------------------------------------------------------------------
+[Posisi layar: Klik [Admin K3] di bar atas]
+
+Apa yang diklik:
+1. Klik menu **Log Audit** / **Laporan** di sidebar:
+   - Tunjukkan seluruh riwayat aktivitas dari semua karyawan (siapa mengajukan,
+     siapa menyetujui/menolak, alasan pengalihan, jam Scan Out & Tap In).
+   - Tunjukkan filter periode/status dan kolom Search.
+   - Tunjukkan tombol **Export PDF** dan **Export Excel**.
+2. Klik menu **Manajemen Pengguna** di sidebar:
+   - Tunjukkan daftar seluruh akun (Karyawan, Atasan, Pos Jaga, Admin K3).
+   - Klik edit salah satu user untuk menunjukkan pengaturan **Atasan Langsung**,
+     unggah foto profil, serta status hak akses (**Aktif / Dicabut**).
+
+Kalimat yang bisa diucapkan:
+"Terakhir di sisi Admin K3. Semua jejak pergerakan dari awal pengajuan sampai
+kembali ke area kerja tersimpan rapi di Log Audit lengkap dengan waktunya.
+Meskipun karyawan atau atasan menghapus tampilan riwayat di akun pribadinya,
+catatan audit di Admin tetap utuh. Admin juga bisa langsung mengunduh laporan
+bulanan ke format PDF atau Excel.
+
+Selain itu, di Manajemen Pengguna Admin bisa mengatur struktur atasan langsung
+tiap karyawan atau mencabut sementara hak akses akun kalau diperlukan."
+
+--------------------------------------------------------------------------------
+7. PENUTUP & TAMPILAN MOBILE (20 DETIK)
+--------------------------------------------------------------------------------
+Apa yang diklik:
+- Klik ikon Roda Gigi -> aktifkan **Mode Gelap** sebentar untuk menunjukkan
+  tampilan tetap nyaman dilihat.
+- (Opsional) Perkecil jendela browser / buka mode Mobile di DevTools untuk
+  menunjukkan versi tampilan HP.
+
+Kalimat penutup:
+"Aplikasi ini juga sudah menyesuaikan tampilan desktop maupun layar HP karyawan,
+serta mendukung Mode Terang dan Mode Gelap. Jadi ringkasnya, mulai dari
+pengajuan di Karyawan, persetujuan Atasan, verifikasi gerbang di Pos Jaga,
+sampai rekap laporan Admin K3 semuanya sudah terhubung dalam satu modul layanan
+di Portal SAKTI. Sekian demo dari saya, silakan Bapak/Ibu kalau ada masukan
+atau pertanyaan."
+
+================================================================================
+CONTEKAN JAWABAN SINGKAT JIKA ADA PERTANYAAN (Q&A)
+================================================================================
+1. Q: Kalau karyawan telat kembali melewati batas waktu, gimana sistem tahunya?
+   A: Status tiket otomatis berubah jadi "Terlambat", muncul tanda peringatan
+      merah di layar Karyawan, Atasan, maupun Pos Jaga, dan langsung tercatat di
+      Log Audit Admin.
+
+2. Q: Kalau Atasan utama sedang cuti atau tidak di tempat, pengajuannya macet?
+   A: Tidak. Karyawan bisa mengalihkan ke Atasan pengganti yang statusnya aktif
+      dengan mengisi "Alasan Memilih Atasan Lain". Atasan utamanya tetap bisa
+      memantau di tab "Pantau Pengalihan".
+
+3. Q: Kalau semua atasan mematikan pengalihan sekaligus gimana?
+   A: Sistem sudah punya pengaman anti-deadlock: kalau tinggal tersisa satu
+      atasan yang aktif menerima pengalihan, sistem menolak penutupan dan
+      mengharuskan minimal 1 atasan tetap tersedia. Status tutup pengalihan juga
+      otomatis reset keesokan harinya.
+
+4. Q: Kalau kamera di Pos Jaga bermasalah atau karyawan lupa bawa HP?
+   A: Di menu Pos Jaga sudah ada fitur "Input Manual" kode tiket, jadi petugas
+      tetap bisa memverifikasi keluar-masuk tanpa harus bergantung ke kamera.
+
+5. Q: Kenapa kolom alasan jadi opsional saat Dinas Kantor?
+   A: Karena karyawan sudah melampirkan Surat Perintah/Tugas resmi dan tetap
+      wajib mengisi Tujuan Keluar. Jadi tidak perlu mengetik ulang isi surat,
+      tapi informasi tujuan tetap terbaca di notifikasi, pencarian, dan laporan.
+================================================================================

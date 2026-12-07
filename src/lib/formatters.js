@@ -13,6 +13,7 @@ export function sendResponse(success, data = null, message = '', status = 200, e
       headers: {
         'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
         Pragma: 'no-cache',
+        'X-Server-Time': String(Date.now()),
         ...extraHeaders,
       },
     }

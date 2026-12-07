@@ -984,8 +984,9 @@ function setupSingleApproverCombobox(cfg) {
       const avatarBg = approver.avatarBg || 'linear-gradient(135deg, #059669 0%, #0d9488 100%)';
 
       const isUnavailable = Boolean(approver.isUnavailable);
+      const isReassignBlocked = Boolean(approver.isReassignBlocked);
       const statusTag = isUnavailable
-        ? `<span class="approver-item-tag" style="background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; font-weight: 700; font-size: 0.675rem; padding: 2px 8px; border-radius: 9999px;">Tidak tersedia</span>`
+        ? `<span class="approver-item-tag" style="background: ${isReassignBlocked ? '#fef3c7' : '#fee2e2'}; color: ${isReassignBlocked ? '#b45309' : '#dc2626'}; border: 1px solid ${isReassignBlocked ? '#fcd34d' : '#fca5a5'}; font-weight: 700; font-size: 0.675rem; padding: 2px 8px; border-radius: 9999px;">${isReassignBlocked ? 'Tutup Pengalihan' : 'Tidak tersedia'}</span>`
         : `<span class="approver-item-tag" style="background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; font-weight: 700; font-size: 0.675rem; padding: 2px 8px; border-radius: 9999px;">Aktif</span>`;
       let directTag = '';
       if (approver.isDirectSupervisor && !isUnavailable) {
@@ -1020,7 +1021,10 @@ function setupSingleApproverCombobox(cfg) {
         e.stopPropagation();
         if (approver.isUnavailable) {
           if (typeof window.showToast === 'function') {
-            window.showToast(`Atasan ${approver.name} saat ini Tidak Tersedia karena hak aksesnya sedang dicabut oleh Administrator.`, 'warning');
+            const msg = approver.isReassignBlocked
+              ? `Atasan ${approver.name} sedang menutup penerimaan pengalihan izin untuk hari ini.`
+              : `Atasan ${approver.name} saat ini Tidak Tersedia karena hak aksesnya sedang dicabut oleh Administrator.`;
+            window.showToast(msg, 'warning');
           }
           return;
         }
@@ -5468,7 +5472,97 @@ function executeCancelPendingExtension(targetTicketId) {
   }
 }
 
+function resetAllPermitForms() {
+  window.pendingFormData = null;
+  window.editingTicketId = null;
+  window.editingEmergencyTicketId = null;
+  window._selectedGroupMembers = [];
+  window._selectedEmergGroupMembers = [];
+
+  const formNewRequest = document.getElementById('formNewRequest');
+  if (formNewRequest) formNewRequest.reset();
+
+  const bReg = document.getElementById('btnFullTypeRegular');
+  const bEmg = document.getElementById('btnFullTypeEmergency');
+  if (bReg) { bReg.style.opacity = ''; bReg.style.cursor = ''; bReg.removeAttribute('title'); }
+  if (bEmg) { bEmg.style.opacity = ''; bEmg.style.cursor = ''; bEmg.removeAttribute('title'); }
+  const btnCancelFormRegular = document.getElementById('btnCancelFormRegular');
+  if (btnCancelFormRegular) btnCancelFormRegular.style.display = 'none';
+  const btnCancelFormEmergency = document.getElementById('btnCancelFormEmergency');
+  if (btnCancelFormEmergency) btnCancelFormEmergency.style.display = 'none';
+  const btnSubmitNewRequest = document.getElementById('btnSubmitNewRequest');
+  if (btnSubmitNewRequest) btnSubmitNewRequest.textContent = 'Kirim Pengajuan Izin';
+  const btnSubmitEmergency = document.getElementById('btnSubmitEmergency');
+  if (btnSubmitEmergency) btnSubmitEmergency.textContent = 'Terbitkan QR Darurat';
+
+  const selectReqCategory = document.getElementById('selectReqCategory');
+  const selectReqType = document.getElementById('selectReqType');
+  const inputDestination = document.getElementById('inputDestination');
+  const inputReason = document.getElementById('inputReason');
+  const inputReassignReason = document.getElementById('inputReassignReason');
+  const groupEstimatedReturn = document.getElementById('groupEstimatedReturn');
+  const groupDinasWrapper = document.getElementById('groupDinasMembersWrapper');
+  if (groupDinasWrapper) groupDinasWrapper.style.display = 'none';
+  if (selectReqCategory) selectReqCategory.value = '';
+  if (selectReqType) {
+    selectReqType.value = '';
+    selectReqType.dispatchEvent(new Event('change'));
+  }
+  if (inputDestination) {
+    inputDestination.value = '';
+    const c = document.getElementById('countInputDestination');
+    if (c) c.textContent = '0';
+  }
+  if (inputReason) inputReason.value = '';
+  if (inputReassignReason) inputReassignReason.value = '';
+  if (groupEstimatedReturn) groupEstimatedReturn.style.display = 'block';
+
+  const emergDest = document.getElementById('emergDest');
+  const emergReason = document.getElementById('emergReason');
+  const selectEmergCategory = document.getElementById('selectEmergCategory');
+  const selectEmergType = document.getElementById('selectEmergType');
+  const emergPlannedExit = document.getElementById('emergPlannedExit');
+  const emergEstimatedReturn = document.getElementById('emergEstimatedReturn');
+  const emergGroupEstimatedReturn = document.getElementById('emergGroupEstimatedReturn');
+  const emergGroupDinasWrapper = document.getElementById('emergGroupDinasMembersWrapper');
+  const inputEmergReassignReason = document.getElementById('inputEmergReassignReason');
+  if (emergDest) {
+    emergDest.value = '';
+    const c = document.getElementById('countEmergDest');
+    if (c) c.textContent = '0';
+  }
+  if (emergReason) emergReason.value = '';
+  if (inputEmergReassignReason) inputEmergReassignReason.value = '';
+  if (selectEmergCategory) selectEmergCategory.value = '';
+  if (selectEmergType) {
+    selectEmergType.value = '';
+    selectEmergType.dispatchEvent(new Event('change'));
+  }
+  if (emergGroupEstimatedReturn) emergGroupEstimatedReturn.style.display = 'block';
+  if (emergGroupDinasWrapper) emergGroupDinasWrapper.style.display = 'none';
+  if (emergPlannedExit) { emergPlannedExit.value = ''; emergPlannedExit.removeAttribute('max'); }
+  if (emergEstimatedReturn) { emergEstimatedReturn.value = ''; emergEstimatedReturn.removeAttribute('max'); }
+
+  const optEmergMethodApp = document.getElementById('optEmergMethodApp');
+  const optEmergMethodPin = document.getElementById('optEmergMethodPin');
+  const optEmergMethodFaceScan = document.getElementById('optEmergMethodFaceScan');
+  if (optEmergMethodApp) {
+    optEmergMethodApp.classList.add('selected');
+    if (optEmergMethodPin) optEmergMethodPin.classList.remove('selected');
+    if (optEmergMethodFaceScan) optEmergMethodFaceScan.classList.remove('selected');
+    const input = optEmergMethodApp.querySelector('input[type="radio"]');
+    if (input) input.checked = true;
+  }
+
+  if (typeof window.resetAllDinasUploadState === 'function') window.resetAllDinasUploadState();
+  if (typeof window.resetApproverSearch === 'function') window.resetApproverSearch();
+  if (typeof window.resetEmergApproverSearch === 'function') window.resetEmergApproverSearch();
+  if (typeof initFormDates === 'function') initFormDates();
+  if (typeof window.switchFullPermitTab === 'function') window.switchFullPermitTab('regular');
+}
+
 // Expose globally
+window.resetAllPermitForms = resetAllPermitForms;
 window.handleOpenNewRequest = handleOpenNewRequest;
 window.setupRadioToggles = setupRadioToggles;
 window.initFormDates = initFormDates;

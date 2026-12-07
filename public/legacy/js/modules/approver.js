@@ -1817,9 +1817,9 @@ function renderApproverView() {
     return;
   }
 
-  // 4. RIWAYAT IZIN KARYAWAN (HANYA STATUS FINAL: SELESAI, DITOLAK, DIBATALKAN, KEDALUWARSA)
+  // 4. RIWAYAT IZIN KARYAWAN (HANYA STATUS FINAL: SELESAI, DITOLAK, KEDALUWARSA — TIDAK TERMASUK DIBATALKAN)
   if (currentApproverNav === 'riwayat') {
-    const finalStatuses = ['Selesai', 'Ditolak', 'Dibatalkan', 'Kedaluwarsa'];
+    const finalStatuses = ['Selesai', 'Ditolak', 'Kedaluwarsa'];
     let list = ticketsList.filter(t =>
       !isDeletedByCurrentApprover(t) &&
       isTicketUnderMySupervision(t) &&
@@ -2701,7 +2701,7 @@ function deleteApproverTicket(ticketId) {
 function clearApproverTrackingHistory() {
   let tickets = window.ticketsList || [];
   const isApprover2 = (window.currentActor === 'approver2');
-  const finishedTickets = tickets.filter(t => !isDeletedByCurrentApprover(t) && isTicketUnderMySupervision(t) && (t.status === 'Selesai' || t.status === 'Dibatalkan' || t.status === 'Ditolak' || t.status === 'Kedaluwarsa'));
+  const finishedTickets = tickets.filter(t => !isDeletedByCurrentApprover(t) && isTicketUnderMySupervision(t) && (t.status === 'Selesai' || t.status === 'Ditolak' || t.status === 'Kedaluwarsa'));
   if (finishedTickets.length === 0) {
     if (typeof window.showToast === 'function') {
       window.showToast('Tidak ada riwayat permohonan selesai atau ditolak untuk dibersihkan.', 'warning');
@@ -3451,4 +3451,73 @@ window.saveApproverPin = async function () {
     window.showToast('PIN Otorisasi Darurat berhasil disimpan! Jaga kerahasiaan PIN Anda.', 'success');
   }
   window.closeApproverPinModal();
+};
+
+// ==========================================
+// STATUS PENERIMAAN PENGALIHAN IZIN ATASAN (HARIAN + ANTI-DEADLOCK)
+// ==========================================
+window.syncApproverReassignPopoverUI = function () {
+  const lbl = document.getElementById('sidebarPopoverReassignLabel');
+  const btn = document.getElementById('btnSidebarPopoverReassignToggle');
+  if (!lbl || !btn) return;
+  const actor = typeof getCurrentApproverActor === 'function' ? getCurrentApproverActor() : {};
+  const isBlocked = typeof window.isApproverReassignBlocked === 'function' && window.isApproverReassignBlocked(actor.nip);
+  if (isBlocked) {
+    lbl.textContent = 'Pengalihan: Ditutup';
+    btn.style.color = '#d97706';
+    btn.title = 'Anda sedang menutup penerimaan pengalihan izin untuk hari ini (otomatis aktif kembali besok)';
+  } else {
+    lbl.textContent = 'Pengalihan: Aktif';
+    btn.style.color = '';
+    btn.title = 'Klik untuk menutup sementara penerimaan pengalihan izin hari ini';
+  }
+};
+
+window.toggleApproverReassignOptOut = function () {
+  const actor = typeof getCurrentApproverActor === 'function' ? getCurrentApproverActor() : {};
+  const nip = String(actor.nip || '').trim();
+  if (!nip) return;
+
+  const map = typeof window.getApproverReassignOptOutMap === 'function' ? window.getApproverReassignOptOutMap() : {};
+  const currentlyBlocked = Boolean(map[nip]);
+
+  if (!currentlyBlocked) {
+    // Anti-deadlock guard: pastikan minimal masih ada 1 atasan aktif lain yang menerima pengalihan
+    const allApps = typeof window.getActiveApprovers === 'function' ? window.getActiveApprovers() : [];
+    const otherAvailableCount = allApps.filter(a => {
+      const aNip = String(a.nip || '').trim();
+      if (!aNip || aNip === nip) return false;
+      const isRevoked = a.isRevoked || a.status === 'Dicabut' || a.status === 'Nonaktif';
+      const otherBlocked = typeof window.isApproverReassignBlocked === 'function' && window.isApproverReassignBlocked(aNip);
+      return !isRevoked && !otherBlocked;
+    }).length;
+
+    if (otherAvailableCount === 0) {
+      if (typeof window.showToast === 'function') {
+        window.showToast('Tidak dapat menutup pengalihan: minimal 1 Atasan harus tetap tersedia menerima pengalihan.', 'warning');
+      }
+      return;
+    }
+
+    const today = typeof window.getTodayWibDateStr === 'function' ? window.getTodayWibDateStr() : new Date().toISOString().slice(0, 10);
+    map[nip] = { blockedDate: today, updatedAt: new Date().toISOString() };
+    try { localStorage.setItem('KUJANG_APPROVER_REASSIGN_OPT_OUT', JSON.stringify(map)); } catch { }
+    if (typeof window.showToast === 'function') {
+      window.showToast('Pengalihan izin ditutup untuk hari ini (otomatis aktif kembali besok).', 'info');
+    }
+  } else {
+    delete map[nip];
+    try { localStorage.setItem('KUJANG_APPROVER_REASSIGN_OPT_OUT', JSON.stringify(map)); } catch { }
+    if (typeof window.showToast === 'function') {
+      window.showToast('Penerimaan pengalihan izin kembali diaktifkan.', 'success');
+    }
+  }
+
+  window.syncApproverReassignPopoverUI();
+  if (typeof window.syncApproversToForms === 'function') {
+    window.syncApproversToForms();
+  }
+  if (typeof window.closeSidebarSettingsPopover === 'function') {
+    window.closeSidebarSettingsPopover();
+  }
 };

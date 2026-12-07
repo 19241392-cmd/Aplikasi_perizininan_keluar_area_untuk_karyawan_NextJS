@@ -480,6 +480,9 @@
    * Selesaikan Login: Buka SAKTI sesuai Role Aktor
    */
   function completeLogin(account) {
+    if (typeof window.resetNavigationStateToDashboard === 'function') {
+      window.resetNavigationStateToDashboard();
+    }
     if (typeof window.__kujangSetAuthVisible === 'function') {
       window.__kujangSetAuthVisible(false);
     } else {
@@ -524,6 +527,16 @@
       sessionStorage.clear();
     } catch (e) {}
     pendingAccount = null;
+
+    if (typeof window.resetNavigationStateToDashboard === 'function') {
+      window.resetNavigationStateToDashboard();
+    }
+    if (typeof window.resetAllPermitForms === 'function') {
+      window.resetAllPermitForms();
+    }
+    if (typeof window.resetMobileKaryawanSession === 'function') {
+      window.resetMobileKaryawanSession();
+    }
 
     // Tutup seluruh modal atau scanner yang mungkin sedang aktif
     try {

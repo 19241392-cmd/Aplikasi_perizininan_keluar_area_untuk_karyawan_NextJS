@@ -2739,14 +2739,14 @@
     }
 
     dd.innerHTML = filtered.map(a => `
-      <div class="mobile-approver-item" style="${a.isUnavailable ? 'opacity: 0.6; cursor: not-allowed;' : ''}" onclick="${a.isUnavailable ? `window.showToast('Atasan ${a.name.replace(/'/g, "\\\'")} saat ini Tidak Tersedia karena hak aksesnya dicabut.', 'warning');` : `window.mobileSelectApprover('${a.name.replace(/'/g, "\\'")}', '${(a.title || '').replace(/'/g, "\\'")}', '${(a.initials || 'HG')}', '${(a.nip || '')}')`}">
+      <div class="mobile-approver-item" style="${a.isUnavailable ? 'opacity: 0.6; cursor: not-allowed;' : ''}" onclick="${a.isUnavailable ? `window.showToast('${a.isReassignBlocked ? `Atasan ${a.name.replace(/'/g, "\\'")} sedang menutup penerimaan pengalihan izin untuk hari ini.` : `Atasan ${a.name.replace(/'/g, "\\'")} saat ini Tidak Tersedia karena hak aksesnya dicabut.`}', 'warning');` : `window.mobileSelectApprover('${a.name.replace(/'/g, "\\'")}', '${(a.title || '').replace(/'/g, "\\'")}', '${(a.initials || 'HG')}', '${(a.nip || '')}')`}">
         <div class="mobile-approver-item-avatar" style="background: ${a.avatarBg || 'linear-gradient(135deg, #059669 0%, #0d9488 100%)'}; overflow: hidden; padding: 0;">
           <img src="${typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl(a.nip || a.name) : '/img/avatars/default.svg'}" alt="${(a.name || '').replace(/"/g, '&quot;')}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block;">
         </div>
         <div class="mobile-approver-item-info">
           <div class="mobile-approver-item-name" style="display: flex; align-items: center; gap: 6px;">
             <span>${a.name}</span>
-            <span style="${a.isUnavailable ? 'background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5;' : 'background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;'} font-size: 0.625rem; font-weight: 700; padding: 1px 6px; border-radius: 9999px;">${a.isUnavailable ? 'Tidak tersedia' : 'Aktif'}</span>
+            <span style="${a.isUnavailable ? (a.isReassignBlocked ? 'background: #fef3c7; color: #b45309; border: 1px solid #fcd34d;' : 'background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5;') : 'background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0;'} font-size: 0.625rem; font-weight: 700; padding: 1px 6px; border-radius: 9999px;">${a.isUnavailable ? (a.isReassignBlocked ? 'Tutup Pengalihan' : 'Tidak tersedia') : 'Aktif'}</span>
           </div>
           <div class="mobile-approver-item-role">${a.title || 'Manajer'} • ${a.department || 'Rekayasa'}</div>
         </div>
@@ -5558,6 +5558,16 @@
   };
 
   // Expose module function
+  window.resetMobileKaryawanSession = function () {
+    currentKaryawanTab = 'dashboard';
+    currentFormIsEmergency = false;
+    currentFormPrefill = null;
+    formPreviousTab = 'pengajuan';
+    pendingMobileFormData = null;
+    window.pendingMobileFormData = null;
+    window.currentMobileFormStep = 1;
+    isSubmittingMobilePermit = false;
+  };
   window.renderMobileKaryawan = renderMobileKaryawan;
   window.getAllEmpTickets = getAllEmpTickets;
 

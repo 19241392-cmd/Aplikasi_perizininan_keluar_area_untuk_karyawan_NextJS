@@ -1740,7 +1740,14 @@ async function startCameraScanner(selectedCameraId = null) {
     if (cameraScanStatus) cameraScanStatus.textContent = 'Sedang membuka kamera, mohon tunggu...';
 
     if (!html5QrScannerInstance) {
-      html5QrScannerInstance = new Html5Qrcode('cameraReaderView');
+      const scannerOptions = {
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+        verbose: false
+      };
+      if (typeof Html5QrcodeSupportedFormats !== 'undefined') {
+        scannerOptions.formatsToSupport = [Html5QrcodeSupportedFormats.QR_CODE];
+      }
+      html5QrScannerInstance = new Html5Qrcode('cameraReaderView', scannerOptions);
     }
 
     if (cameraDevicesList.length === 0) {
@@ -1760,8 +1767,12 @@ async function startCameraScanner(selectedCameraId = null) {
 
     const config = {
       fps: 15,
-      qrbox: { width: 220, height: 220 },
-      aspectRatio: 1.0
+      qrbox: (viewfinderWidth, viewfinderHeight) => {
+        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+        const boxSize = Math.max(180, Math.min(300, Math.floor(minEdge * 0.8)));
+        return { width: boxSize, height: boxSize };
+      },
+      disableFlip: false
     };
 
     const targetCamera = selectedCameraId || ((cameraDeviceSelect && cameraDeviceSelect.value) ? cameraDeviceSelect.value : { facingMode: 'environment' });

@@ -14,6 +14,11 @@
 
   const API_BASE = resolveApiBaseUrl();
   let isApiOnline = false;
+  if (typeof window.getSyncedNow !== 'function') {
+    window.getSyncedNow = function () {
+      return new Date(Date.now() + (window.__kujangServerClockOffsetMs || 0));
+    };
+  }
   let isSyncing = false;
   let hasInitialFetchCompleted = false;
   let lastTicketsJson = '';
@@ -81,6 +86,16 @@
       if (!response.ok) {
         throw new Error(`HTTP error ${response.status}`);
       }
+
+      try {
+        const srvHdr = response.headers.get('x-server-time') || response.headers.get('date');
+        if (srvHdr) {
+          const srvMs = /^\d+$/.test(srvHdr) ? Number(srvHdr) : new Date(srvHdr).getTime();
+          if (!isNaN(srvMs) && srvMs > 0) {
+            window.__kujangServerClockOffsetMs = srvMs - Date.now();
+          }
+        }
+      } catch (e) {}
 
       if (softDeleteInFlight > 0 || mutationInFlight > 0) return;
 
@@ -500,7 +515,7 @@
           .then(resJson => {
             if (resJson && resJson.success) {
               pendingCreateIds.delete(t.id);
-              if (resJson.data && resJson.data.skippedDeleted) {
+              if (resJson.data && (resJson.data.skippedDeleted || resJson.data.skippedPrematureExpire)) {
                 knownServerTicketHashes.delete(t.id);
                 knownServerStatuses.delete(t.id);
                 knownServerPendingExt.delete(t.id);
@@ -672,11 +687,38 @@
     }
   }
 
+  async function purgeTickets(ticketIds) {
+    const ids = Array.isArray(ticketIds) ? ticketIds.filter(Boolean) : (ticketIds ? [ticketIds] : []);
+    softDeleteInFlight++;
+    try {
+      knownServerTicketHashes.clear();
+      knownServerStatuses.clear();
+      knownServerPendingExt.clear();
+      pendingCreateIds.clear();
+      lastLocalSnapshotIds.clear();
+      if (ids.length === 0) return true;
+      const res = await fetch(`${API_BASE}/delete_ticket.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticketIds: ids, action: 'purge', role: 'admin' })
+      });
+      return res.ok;
+    } catch (e) {
+      console.warn('[SyncEngine] Gagal purge tiket simulasi ke MySQL:', e);
+      return false;
+    } finally {
+      setTimeout(() => {
+        softDeleteInFlight = Math.max(0, softDeleteInFlight - 1);
+      }, 1000);
+    }
+  }
+
   // Expose untuk kontrol manual / debugging jika diperlukan
   window.SyncEngine = {
     fetchFromMySQL: fetchTicketsFromMySQL,
     pushToMySQL: pushTicketChangesToMySQL,
     softDeleteTickets: softDeleteTickets,
+    purgeTickets: purgeTickets,
     callUpdateTicket: callUpdateTicket,
     getApiUrl: () => API_BASE,
     isOnline: () => isApiOnline,

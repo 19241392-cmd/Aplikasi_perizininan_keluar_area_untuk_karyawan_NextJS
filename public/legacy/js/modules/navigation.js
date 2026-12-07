@@ -1681,9 +1681,16 @@ function toggleSidebarSettingsPopover(e) {
   if (!popover) return;
   const nextOpen = !popover.classList.contains('open');
   const pinItem = document.getElementById('btnSidebarPopoverApproverPin');
+  const reassignItem = document.getElementById('btnSidebarPopoverReassignToggle');
+  const isApprover = (window.currentActor === 'approver' || window.currentActor === 'approver2');
   if (pinItem) {
-    const isApprover = (window.currentActor === 'approver' || window.currentActor === 'approver2');
     pinItem.style.display = isApprover ? 'flex' : 'none';
+  }
+  if (reassignItem) {
+    reassignItem.style.display = isApprover ? 'flex' : 'none';
+    if (isApprover && typeof window.syncApproverReassignPopoverUI === 'function') {
+      window.syncApproverReassignPopoverUI();
+    }
   }
   if (nextOpen && btn) {
     const rect = btn.getBoundingClientRect();
@@ -1722,7 +1729,40 @@ document.addEventListener('click', (e) => {
   }
 });
 
+function resetNavigationStateToDashboard() {
+  currentKaryawanNav = 'dashboard';
+  currentApproverNav = 'dashboard';
+  currentSecurityNav = 'dashboard';
+  currentAdminNav = 'dashboard';
+
+  window.currentKaryawanNav = 'dashboard';
+  window.currentApproverNav = 'dashboard';
+  window.currentSecurityNav = 'dashboard';
+  window.currentAdminNav = 'dashboard';
+  window.currentMobileTab = 'dashboard';
+  window.activeEmployeeUser = null;
+  window.activeApproverUser = null;
+
+  const keysToClear = [
+    'KUJANG_KARYAWAN_NAV',
+    'KUJANG_APPROVER_NAV',
+    'KUJANG_SEC_NAV',
+    'KUJANG_ADMIN_NAV',
+    'KUJANG_ACTIVE_ROLE',
+    'KUJANG_ACTIVE_EMP_NIP',
+    'KUJANG_ACTIVE_APPROVER_NIP',
+    'KUJANG_MOBILE_ACTIVE_TAB',
+    'KUJANG_MOBILE_ACTIVE_ROLE',
+    'KUJANG_FORM_IS_EMERGENCY',
+  ];
+  keysToClear.forEach((k) => {
+    try { localStorage.removeItem(k); } catch (e) {}
+    try { sessionStorage.removeItem(k); } catch (e) {}
+  });
+}
+
 // Expose globally
+window.resetNavigationStateToDashboard = resetNavigationStateToDashboard;
 window.updateClock = updateClock;
 window.toggleSidebar = toggleSidebar;
 window.closeMobileSidebar = closeMobileSidebar;

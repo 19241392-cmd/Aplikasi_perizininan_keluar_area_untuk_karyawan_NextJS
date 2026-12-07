@@ -644,6 +644,43 @@
 
       </div>
 
+      ${(() => {
+        const readyTickets = getTickets().filter(t => t.status === 'Disetujui' && !t.scanOutTime);
+        return `
+          <div class="mobile-card" style="margin-top: 12px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+              <span style="font-size: 0.825rem; font-weight: 800; color: #0f172a;">Tiket Siap Scan Out</span>
+              <span style="font-size: 0.725rem; font-weight: 800; background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 9999px;">${readyTickets.length} Siap</span>
+            </div>
+            ${readyTickets.length === 0 ? `
+              <div style="font-size: 0.75rem; color: #64748b; text-align: center; padding: 12px 6px; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1;">
+                Belum ada tiket berstatus <strong>Disetujui</strong> yang siap Scan Out.
+              </div>
+            ` : `
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                ${readyTickets.map(t => `
+                  <div style="padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+                      <div>
+                        <div style="font-size: 0.825rem; font-weight: 800; color: #0f172a;">${escapeHtml(getTName(t))}</div>
+                        <div style="font-size: 0.7rem; color: #64748b;">#${escapeHtml(t.id)} • ${escapeHtml(t.category || '-')}</div>
+                      </div>
+                      <span style="font-size: 0.675rem; font-weight: 700; color: #059669; background: #ecfdf5; padding: 2px 8px; border-radius: 9999px;">Disetujui</span>
+                    </div>
+                    <div style="font-size: 0.725rem; color: #475569; margin-bottom: 8px;">
+                      Tujuan: <strong>${escapeHtml(t.destination || '-')}</strong>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                      <button type="button" class="mobile-btn-secondary" style="flex: 1; padding: 8px 10px; font-size: 0.75rem; font-weight: 700;" onclick="window.mobileOpenTicketDetail('${escapeHtml(t.id)}')">Detail</button>
+                      <button type="button" class="mobile-btn-primary" style="flex: 2; padding: 8px 10px; font-size: 0.75rem; font-weight: 800; background: #059669; border-color: #059669;" onclick="window.mobileSecurityDirectScanOut('${escapeHtml(t.id)}')">Scan Out Sekarang</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      })()}
 
     `;
   }
@@ -1920,7 +1957,14 @@
         mobileHtml5QrScanner = null;
       }
 
-      mobileHtml5QrScanner = new Html5Qrcode('mCameraReaderView');
+      const scannerOptions = {
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+        verbose: false
+      };
+      if (typeof Html5QrcodeSupportedFormats !== 'undefined') {
+        scannerOptions.formatsToSupport = [Html5QrcodeSupportedFormats.QR_CODE];
+      }
+      mobileHtml5QrScanner = new Html5Qrcode('mCameraReaderView', scannerOptions);
 
       // Enumerate cameras if available
       try {
@@ -1940,8 +1984,12 @@
 
       const config = {
         fps: 15,
-        qrbox: { width: 220, height: 220 },
-        aspectRatio: 1.0
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+          const boxSize = Math.max(180, Math.min(300, Math.floor(minEdge * 0.8)));
+          return { width: boxSize, height: boxSize };
+        },
+        disableFlip: false
       };
 
       const targetCamera = (availableCameraDevices.length > 0 && availableCameraDevices[currentCameraIndex])
@@ -2234,7 +2282,14 @@
       }
 
       if (!mobileHtml5QrScanner) {
-        mobileHtml5QrScanner = new Html5Qrcode('mCameraReaderView');
+        const scannerOptions = {
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+        verbose: false
+      };
+      if (typeof Html5QrcodeSupportedFormats !== 'undefined') {
+        scannerOptions.formatsToSupport = [Html5QrcodeSupportedFormats.QR_CODE];
+      }
+      mobileHtml5QrScanner = new Html5Qrcode('mCameraReaderView', scannerOptions);
       }
 
       const decodedText = await scanQrFileWithQuietZoneFallback(mobileHtml5QrScanner, file);

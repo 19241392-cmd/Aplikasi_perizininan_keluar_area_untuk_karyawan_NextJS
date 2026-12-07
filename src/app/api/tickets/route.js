@@ -341,7 +341,7 @@ export async function POST(request) {
   try {
     await conn.beginTransaction();
 
-    const [existsRows] = await conn.execute('SELECT id FROM tickets WHERE id = ? LIMIT 1', [ticketId]);
+    const [existsRows] = await conn.execute('SELECT id, status, planned_exit FROM tickets WHERE id = ? LIMIT 1', [ticketId]);
     const ticketAlreadyExists = existsRows.length > 0;
 
     if (input.updateOnly && !ticketAlreadyExists) {
@@ -351,6 +351,34 @@ export async function POST(request) {
         { ticketId, skippedDeleted: true },
         'Tiket sudah tidak ada di database (dihapus), dilewati.'
       );
+    }
+
+    if (
+      ticketAlreadyExists &&
+      (status === 'Kedaluwarsa' || status === 'Kadaluwarsa') &&
+      existsRows[0].status !== 'Kedaluwarsa' &&
+      existsRows[0].status !== 'Kadaluwarsa' &&
+      existsRows[0].planned_exit
+    ) {
+      const serverNow = new Date();
+      const serverPlannedExit = new Date(existsRows[0].planned_exit);
+      if (!Number.isNaN(serverPlannedExit.getTime())) {
+        const isSameServerDay =
+          serverPlannedExit.getFullYear() === serverNow.getFullYear() &&
+          serverPlannedExit.getMonth() === serverNow.getMonth() &&
+          serverPlannedExit.getDate() === serverNow.getDate();
+        const minAllowedExpireMs = isSameServerDay
+          ? serverPlannedExit.getTime() + 24 * 60 * 60 * 1000
+          : serverPlannedExit.getTime();
+        if (serverNow.getTime() <= minAllowedExpireMs) {
+          await conn.commit();
+          return sendResponse(
+            true,
+            { id: ticketId, status: existsRows[0].status, skippedPrematureExpire: true },
+            'Kedaluwarsa prematur ditolak karena belum melewati batas waktu server'
+          );
+        }
+      }
     }
 
     await conn.execute(

@@ -997,7 +997,18 @@
         </div>
 
         <div style="border-top: 1px solid #f1f5f9; padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-          ${(currentMobileRole === 'approver' || currentMobileRole === 'approver2') ? `
+          ${(currentMobileRole === 'approver' || currentMobileRole === 'approver2') ? (() => {
+            const isBlk = typeof window.isApproverReassignBlocked === 'function' && window.isApproverReassignBlocked(profile.nip);
+            return `
+            <button type="button" class="mobile-btn-secondary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; border: 1.5px solid ${isBlk ? '#f59e0b' : '#cbd5e1'}; color: ${isBlk ? '#b45309' : ''};" onclick="window.toggleApproverReassignOptOut && window.toggleApproverReassignOptOut(); window.openMobileProfileMenu && window.openMobileProfileMenu();">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <line x1="18" y1="8" x2="23" y2="13"></line>
+                <line x1="23" y1="8" x2="18" y2="13"></line>
+              </svg>
+              <span>${isBlk ? 'Pengalihan: Ditutup (Hari Ini)' : 'Pengalihan: Aktif'}</span>
+            </button>
             <button type="button" class="mobile-btn-secondary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; border: 1.5px solid #cbd5e1;" onclick="window.mobileOpenAtasanPinSheet && window.mobileOpenAtasanPinSheet()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -1005,7 +1016,7 @@
               </svg>
               <span>PIN Otorisasi Darurat</span>
             </button>
-          ` : ''}
+          `; })() : ''}
           <!-- Logout Button (Pekerjaan B) -->
           <button type="button" class="mobile-btn-logout-item" onclick="window.openMobileLogoutConfirm('${profile.name.replace(/'/g, "\\'")}')" aria-label="Keluar dari akun SAKTI">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">

@@ -32,7 +32,7 @@ function parseTicketDateTime(val) {
   // 1. Format hanya jam: "12:30", "12.30", "12:30 WIB", "12:30:00"
   const timeOnlyMatch = raw.match(/^(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?(?:\s*WIB)?$/i);
   if (timeOnlyMatch) {
-    const now = new Date();
+    const now = (typeof window !== 'undefined' && typeof window.getSyncedNow === 'function') ? window.getSyncedNow() : new Date();
     const h = parseInt(timeOnlyMatch[1], 10);
     const m = parseInt(timeOnlyMatch[2], 10);
     return new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
@@ -92,12 +92,13 @@ function parseTicketDateTime(val) {
 function getActiveTicket(nipParam) {
   let nip = nipParam;
   if (!nip) {
-    const sessionUser = typeof window.getKujangCurrentUser === 'function' ? window.getKujangCurrentUser() : null;
-    if (sessionUser && sessionUser.nip) {
-      nip = sessionUser.nip;
-    } else if (typeof window.getCurrentEmployeeActor === 'function') {
+    if (typeof window.getCurrentEmployeeActor === 'function') {
       const emp = window.getCurrentEmployeeActor();
       if (emp && emp.nip) nip = emp.nip;
+    }
+    if (!nip) {
+      const sessionUser = typeof window.getKujangCurrentUser === 'function' ? window.getKujangCurrentUser() : null;
+      if (sessionUser && sessionUser.nip) nip = sessionUser.nip;
     }
     if (!nip && window.ACTORS && window.ACTORS.karyawan) {
       nip = window.ACTORS.karyawan.nip;
@@ -159,8 +160,11 @@ function checkOverdueAndExpiredTickets(silent = true) {
     return;
   }
 
-  // Sync guard: tunggu fetch awal dari MySQL selesai agar data lokal/default belum tersinkron tidak termutasi prematur
+  // Sync guard: tunggu fetch awal dari MySQL dan sinkronisasi jam server selesai agar perbedaan jam HP/Laptop tidak memicu kedaluwarsa prematur
   if (window.SyncEngine && typeof window.SyncEngine.isInitialFetchDone === 'function' && !window.SyncEngine.isInitialFetchDone()) {
+    return;
+  }
+  if (window.SyncEngine && typeof window.SyncEngine.isOnline === 'function' && window.SyncEngine.isOnline() && typeof window.__kujangServerClockOffsetMs !== 'number') {
     return;
   }
 
@@ -173,9 +177,9 @@ function checkOverdueAndExpiredTickets(silent = true) {
 }
 
 function _executeCheckOverdueAndExpiredTickets(silent = true) {
-  // Selalu pastikan membaca array tiket termutakhir
+  // Selalu pastikan membaca array tiket termutakhir dan jam server tersinkron
   const list = window.ticketsList || (typeof window.loadTickets === 'function' ? window.loadTickets() : []);
-  const now = new Date();
+  const now = (typeof window !== 'undefined' && typeof window.getSyncedNow === 'function') ? window.getSyncedNow() : new Date();
   let hasChanges = false;
   let newlyOverdue = 0;
   let newlyExpired = 0;
