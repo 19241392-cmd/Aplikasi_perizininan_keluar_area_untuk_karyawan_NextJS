@@ -3092,6 +3092,33 @@
       dropzone.style.display = 'flex';
       preview.style.display = 'none';
     }
+    const cat = document.getElementById('mFormCategory')?.value || '';
+    const reasonLabel = document.getElementById('mFormReasonLabel');
+    const reasonInput = document.getElementById('mFormReason');
+    if (cat === 'Dinas Kantor' && data) {
+      if (reasonLabel) reasonLabel.innerHTML = 'Keterangan Tambahan / Ringkasan Tugas <span style="color: #64748b; font-weight: 500;">(Opsional — Surat Tugas terlampir)</span>';
+      if (reasonInput) {
+        reasonInput.removeAttribute('required');
+        reasonInput.placeholder = 'Opsional — jika kosong otomatis diisi "Sesuai Surat Perintah / Surat Tugas terlampir"';
+      }
+    } else {
+      const returnType = document.getElementById('mFormReturnType')?.value || '';
+      if (reasonLabel) {
+        const isEmergency = reasonLabel.getAttribute('data-is-emergency') === '1';
+        if (returnType === 'Pulang Mendahului') {
+          reasonLabel.innerHTML = 'Alasan Keperluan Izin dan memilih pulang lebih awal <span class="req">*</span>';
+        } else {
+          reasonLabel.innerHTML = `${isEmergency ? 'Alasan Kondisi Kedaruratan' : 'Alasan Keperluan Izin'} <span class="req">*</span>`;
+        }
+      }
+      if (reasonInput) {
+        reasonInput.setAttribute('required', 'required');
+        const isEmergency = reasonLabel && reasonLabel.getAttribute('data-is-emergency') === '1';
+        reasonInput.placeholder = returnType === 'Pulang Mendahului'
+          ? 'Masukkan alasan keperluan izin dan memilih pulang lebih awal...'
+          : (isEmergency ? 'Masukkan alasan kondisi kedaruratan...' : 'Masukkan alasan keperluan izin...');
+      }
+    }
   };
 
   window.mobileHandleExitChange = function (val) {
@@ -3334,7 +3361,9 @@
     const category = document.getElementById('mFormCategory')?.value || '';
     const returnType = document.getElementById('mFormReturnType')?.value || '';
     const destination = (document.getElementById('mFormDestination')?.value || '').trim();
-    const reason = (document.getElementById('mFormReason')?.value || '').trim();
+    const rawReason = (document.getElementById('mFormReason')?.value || '').trim();
+    const hasSuratMobile = (category === 'Dinas Kantor' && Boolean(window._currentSuratPerintahMobile));
+    const reason = rawReason || (hasSuratMobile ? 'Sesuai Surat Perintah / Surat Tugas Dinas terlampir' : '');
     const plannedExit = document.getElementById('mFormPlannedExit')?.value || '';
     const estimatedReturn = returnType === 'Pulang Mendahului' ? null : (document.getElementById('mFormEstimatedReturn')?.value || '');
     const emergencyMethod = document.querySelector('input[name="mEmgMethod"]:checked')?.value || 'app';

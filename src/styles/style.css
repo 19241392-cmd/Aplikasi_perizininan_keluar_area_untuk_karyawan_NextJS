@@ -16507,15 +16507,15 @@ body.theme-dark .member-search-item [style*="background:#f0fdf4"] {
 
 /* Gambar 3: Dark Mode Batalkan Perpanjangan & Menunggu Persetujuan Perpanjangan */
 body.theme-dark .btn-cancel-pending-ext {
-  background: rgba(220, 38, 38, 0.16) !important;
-  color: #fca5a5 !important;
-  border: 1.5px solid rgba(239, 68, 68, 0.4) !important;
+  background: #dc2626 !important;
+  color: #ffffff !important;
+  border: 1.5px solid #dc2626 !important;
 }
 
 body.theme-dark .btn-cancel-pending-ext:hover {
-  background: rgba(220, 38, 38, 0.28) !important;
+  background: #b91c1c !important;
   color: #ffffff !important;
-  border-color: rgba(239, 68, 68, 0.6) !important;
+  border-color: #b91c1c !important;
 }
 
 body.theme-dark .btn-pending-ext-notice {
@@ -17235,4 +17235,52 @@ body.theme-dark .figma-modal-card {
   background: #0f172a !important;
   border-color: #1e293b !important;
   box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* 7. Emergency & PIN Notice Contrast in Dark Mode */
+body.theme-dark #sopEmergencyPinNotice,
+body.theme-dark #emgPinLockedBox,
+body.theme-dark #mEmgPinLockedBox,
+body.theme-dark #modalApproverPinSetting div[style*="background: #fef2f2"],
+body.theme-dark .mobile-sop-notice[style*="background: #fef2f2"] {
+  background: rgba(127, 29, 29, 0.28) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fee2e2 !important;
+}
+
+body.theme-dark #sopEmergencyPinNotice div,
+body.theme-dark #emgPinLockedBox div,
+body.theme-dark #mEmgPinLockedBox div,
+body.theme-dark #modalApproverPinSetting div[style*="background: #fef2f2"] strong,
+body.theme-dark .mobile-sop-notice[style*="background: #fef2f2"] .mobile-sop-notice-header,
+body.theme-dark .mobile-sop-notice[style*="background: #fef2f2"] .mobile-sop-notice-body {
+  color: #fee2e2 !important;
+}
+
+body.theme-dark #sopEmergencyPinNotice span[style*="background: #fee2e2"],
+body.theme-dark .mobile-sop-notice[style*="background: #fef2f2"] .mobile-sop-notice-icon {
+  background: rgba(220, 38, 38, 0.4) !important;
+  color: #fecaca !important;
+}
+
+body.theme-dark #sopEmergencyPinNotice svg,
+body.theme-dark #emgPinLockedBox svg,
+body.theme-dark #mEmgPinLockedBox svg {
+  stroke: #fca5a5 !important;
+}
+
+body.theme-dark #emgPinNotConfiguredBox,
+body.theme-dark #mEmgPinNotConfiguredBox {
+  background: rgba(120, 53, 15, 0.28) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+}
+
+body.theme-dark #emgPinNotConfiguredBox div,
+body.theme-dark #mEmgPinNotConfiguredBox div {
+  color: #fde68a !important;
+}
+
+body.theme-dark #emgPinNotConfiguredBox svg,
+body.theme-dark #mEmgPinNotConfiguredBox svg {
+  stroke: #fbbf24 !important;
 }

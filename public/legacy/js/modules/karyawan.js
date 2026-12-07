@@ -347,6 +347,7 @@ window.handleSuratPerintahUpload = function(inputEl) {
     if (sizeEl) sizeEl.textContent = `${Math.round(file.size / 1024)} KB • Berkas Terlampir`;
     if (iconEl) iconEl.textContent = '';
 
+    if (typeof window.syncReasonOptionalBySuratPerintah === 'function') window.syncReasonOptionalBySuratPerintah();
     if (typeof window.showToast === 'function') window.showToast('Berkas Surat Perintah berhasil dilampirkan.', 'success');
   };
   reader.readAsDataURL(file);
@@ -360,6 +361,7 @@ window.removeSuratPerintahFile = function() {
   const preview = document.getElementById('previewSuratPerintahCard');
   if (dropzone) dropzone.style.display = 'block';
   if (preview) preview.style.display = 'none';
+  if (typeof window.syncReasonOptionalBySuratPerintah === 'function') window.syncReasonOptionalBySuratPerintah();
 };
 
 /**
@@ -882,6 +884,7 @@ window.resetAllDinasUploadState = function() {
   if (mListMembers) {
     mListMembers.innerHTML = '<span style="font-size: 0.7rem; color: #94a3b8; font-style: italic;">Belum ada rekan tim yang ditambahkan.</span>';
   }
+  if (typeof window.syncReasonOptionalBySuratPerintah === 'function') window.syncReasonOptionalBySuratPerintah();
 };
 
 /**
@@ -1944,13 +1947,12 @@ function renderPengajuanSayaView() {
         </button>
       `;
     } else if (isOutside) {
-      const isLateStatus = (activeTicket.status === 'Terlambat' || activeTicket.isLate);
       const hasPendingExt = activeTicket.pendingExtension && activeTicket.pendingExtension.status === 'Menunggu Persetujuan';
-      const hasUsedExtension = activeTicket.extensionApproved || false;
+      const hasUsedExtension = activeTicket.extensionApproved || (activeTicket.extensionCount && activeTicket.extensionCount >= 1);
       const isKembali = activeTicket.type !== 'Pulang Mendahului';
 
       actionButtonsHtml = `
-        ${(!isLateStatus && isKembali) ? (
+        ${(isKembali) ? (
           hasPendingExt ? `
             <div style="display: flex; gap: 8px; width: 100%; align-items: stretch;">
               <button class="btn-figma-secondary btn-pending-ext-notice" disabled style="flex: 1; opacity: 0.95; cursor: not-allowed; font-weight: 700; background: #fffbeb; color: #92400e; border: 1.5px solid #fde68a; min-height: 40px; padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.825rem;" title="Permohonan perpanjangan sedang ditinjau Atasan">
@@ -2209,7 +2211,9 @@ function renderRiwayatView() {
 
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, totalItems);
-  window.currentDetailTicketIds = filtered.map(t => t.id);
+  if (window.currentActor === 'karyawan' || window.currentActor === 'karyawan2' || !window.currentActor) {
+    window.currentDetailTicketIds = filtered.map(t => t.id);
+  }
   const pageItems = filtered.slice(startIndex, endIndex);
 
   if (figmaEmpPaginationMeta) {
@@ -3482,6 +3486,7 @@ window.handleEmergSuratPerintahUpload = function(inputEl) {
     if (sizeEl) sizeEl.textContent = `${Math.round(file.size / 1024)} KB • Berkas Terlampir`;
     if (iconEl) iconEl.textContent = file.name.endsWith('.pdf') ? '📄' : '🖼️';
 
+    if (typeof window.syncReasonOptionalBySuratPerintah === 'function') window.syncReasonOptionalBySuratPerintah();
     if (typeof window.showToast === 'function') {
       window.showToast(`Surat Perintah berhasil diunggah: ${file.name}`, 'success');
     }
@@ -3498,6 +3503,7 @@ window.removeEmergSuratPerintahFile = function() {
   const preview = document.getElementById('previewEmergSuratPerintahCard');
   if (dropzone) dropzone.style.display = 'block';
   if (preview) preview.style.display = 'none';
+  if (typeof window.syncReasonOptionalBySuratPerintah === 'function') window.syncReasonOptionalBySuratPerintah();
 
   if (typeof window.showToast === 'function') {
     window.showToast('Berkas Surat Perintah dihapus.', 'info');

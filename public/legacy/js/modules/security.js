@@ -920,7 +920,9 @@ function renderSecurityView() {
 
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = Math.min(startIndex + pageSize, totalCount);
-    window.currentDetailTicketIds = list.map(t => t.id);
+    if (window.currentActor === 'security') {
+      window.currentDetailTicketIds = list.map(t => t.id);
+    }
     const paginatedList = list.slice(startIndex, endIndex);
 
     const figmaSecurityPelacakanPagination = document.getElementById('figmaSecurityPelacakanPagination');
@@ -981,7 +983,9 @@ function renderSecurityView() {
 
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = Math.min(startIndex + pageSize, totalCount);
-    window.currentDetailTicketIds = filteredLog.map(t => t.id);
+    if (window.currentActor === 'security') {
+      window.currentDetailTicketIds = filteredLog.map(t => t.id);
+    }
     const paginatedLog = filteredLog.slice(startIndex, endIndex);
 
     const figmaSecurityRiwayatPagination = document.getElementById('figmaSecurityRiwayatPagination');

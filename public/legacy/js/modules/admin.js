@@ -534,7 +534,7 @@ function renderAdminAudit() {
 
   window._latestFilteredAuditLogs = filtered;
   window.adminAuditCurrentTicketIds = Array.from(new Set(filtered.map(l => l.ticketId).filter(Boolean)));
-  if (window.currentAdminNav === 'audit') {
+  if (window.currentActor === 'admin' && window.currentAdminNav === 'audit') {
     window.currentDetailTicketIds = window.adminAuditCurrentTicketIds;
   }
 
@@ -927,7 +927,7 @@ function renderAdminReports(isPrinting = false) {
   const endIndex = Math.min(startIndex + pageSize, totalCount);
   const paginatedReports = (isPrinting || window._isPrintingAdminReport) ? filtered : filtered.slice(startIndex, endIndex);
   window.adminReportCurrentTicketIds = Array.from(new Set(filtered.map(t => t.id).filter(Boolean)));
-  if (window.currentAdminNav === 'report') {
+  if (window.currentActor === 'admin' && window.currentAdminNav === 'report') {
     window.currentDetailTicketIds = window.adminReportCurrentTicketIds;
   }
 

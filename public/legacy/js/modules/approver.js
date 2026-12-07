@@ -1274,12 +1274,13 @@ function renderApproverTable(list, containerElement, isReadOnlyMonitoring = fals
 
     let tindakanHtml = `
               <div style="display: flex; justify-content: center; align-items: center; gap: 0.35rem;">
-                ${extraAntrianBtns}
                 ${isAntrianView ? `
                   <button type="button" class="btn-card-detail" style="width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px;" onclick="event.stopPropagation(); openTicketDetail('${t.id}', 'detail')" title="Detail Pengajuan #${t.id}" aria-label="Detail Pengajuan">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px; flex-shrink: 0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                   </button>
+                  ${extraAntrianBtns}
                 ` : `
+                  ${extraAntrianBtns}
                   <button type="button" class="btn-action-more-dots" onclick="event.stopPropagation(); window.toggleRowActionDropdown(this, 'approver', '${t.id}', ${isRiwayatView})" title="Opsi Tindakan #${t.id}" aria-label="Opsi Tindakan">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                       <circle cx="12" cy="5" r="2"></circle>
@@ -1564,7 +1565,9 @@ function renderApproverView() {
     const currentGroup = tabConfig[activeTab];
     if (approverSectionHeading) approverSectionHeading.textContent = currentGroup.headingTitle;
     if (headingPendingBadge) headingPendingBadge.textContent = currentGroup.items.length;
-    window.currentDetailTicketIds = currentGroup.items.map(t => t.id);
+    if (window.currentActor === 'approver' || window.currentActor === 'approver2') {
+      window.currentDetailTicketIds = currentGroup.items.map(t => t.id);
+    }
 
     if (currentGroup.items.length === 0) {
       if (containerApproverPendingQueue) containerApproverPendingQueue.innerHTML = '';
@@ -1781,7 +1784,9 @@ function renderApproverView() {
     }
 
     if (emptyApproverBox) emptyApproverBox.style.display = 'none';
-    window.currentDetailTicketIds = currentPGroup.items.map(t => t.id);
+    if (window.currentActor === 'approver' || window.currentActor === 'approver2') {
+      window.currentDetailTicketIds = currentPGroup.items.map(t => t.id);
+    }
 
     const pelacakanHtml = renderQueueGroupSection(
       currentPGroup.num,
@@ -1909,7 +1914,9 @@ function renderApproverView() {
     const currentPage = window.appRiwayatCurrentPage;
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = Math.min(startIndex + pageSize, totalItems);
-    window.currentDetailTicketIds = list.map(t => t.id);
+    if (window.currentActor === 'approver' || window.currentActor === 'approver2') {
+      window.currentDetailTicketIds = list.map(t => t.id);
+    }
     const pageItems = list.slice(startIndex, endIndex);
 
     const metaEl = document.getElementById('figmaApproverRiwayatMeta');

@@ -397,6 +397,10 @@ function openEditNormalModal(ticket) {
   if (targetApp && typeof window.chooseApproverByName === 'function') {
     window.chooseApproverByName(targetApp.name, true);
   }
+  const inputReassignReasonEdit = document.getElementById('inputReassignReason');
+  if (inputReassignReasonEdit && ticket.reassignmentReason) {
+    inputReassignReasonEdit.value = ticket.reassignmentReason;
+  }
 
   // 2. Kategori Keperluan & Tipe Kepulangan
   const selectReqCategory = document.getElementById('selectReqCategory');
@@ -597,6 +601,7 @@ function setupRadioToggles() {
           }
         }
       }
+      if (typeof window.syncReasonOptionalBySuratPerintah === 'function') window.syncReasonOptionalBySuratPerintah();
     });
   }
 
@@ -636,13 +641,24 @@ function setupRadioToggles() {
         setInputMaxByDate(emergPlannedExit, now);
         setInputMaxByDate(emergEstimatedReturn, now);
       }
+      if (typeof window.syncReasonOptionalBySuratPerintah === 'function') window.syncReasonOptionalBySuratPerintah();
     });
   }
 
-  function syncReasonFieldByReturnType(typeValue, labelId, inputId, defaultLabelText, defaultPlaceholder) {
+  function syncReasonFieldByReturnType(typeValue, labelId, inputId, defaultLabelText, defaultPlaceholder, isDinasWithSurat = false) {
     const labelEl = document.getElementById(labelId);
     const inputEl = document.getElementById(inputId);
     const isPulangAwal = (typeValue === 'Pulang Mendahului');
+    if (isDinasWithSurat) {
+      if (labelEl) {
+        labelEl.innerHTML = 'Keterangan Tambahan / Ringkasan Tugas <span style="color: var(--text-muted, #64748b); font-weight: 500;">(Opsional — Surat Tugas terlampir)</span>';
+      }
+      if (inputEl) {
+        inputEl.required = false;
+        inputEl.placeholder = 'Opsional — jika kosong otomatis diisi "Sesuai Surat Perintah / Surat Tugas terlampir"';
+      }
+      return;
+    }
     if (labelEl) {
       const text = isPulangAwal
         ? 'Alasan Keperluan Izin dan memilih pulang lebih awal'
@@ -650,11 +666,38 @@ function setupRadioToggles() {
       labelEl.innerHTML = `${text} <span style="color: var(--rose-danger, #dc2626);">*</span>`;
     }
     if (inputEl) {
+      inputEl.required = true;
       inputEl.placeholder = isPulangAwal
         ? 'Masukkan alasan keperluan izin dan memilih pulang lebih awal...'
         : defaultPlaceholder;
     }
   }
+
+  window.syncReasonOptionalBySuratPerintah = function () {
+    const reqCat = document.getElementById('selectReqCategory')?.value || '';
+    const reqType = document.getElementById('selectReqType')?.value || '';
+    const hasRegularSurat = (reqCat === 'Dinas Kantor' && Boolean(window._currentSuratPerintah));
+    syncReasonFieldByReturnType(
+      reqType,
+      'labelInputReason',
+      'inputReason',
+      'Alasan Keperluan Izin',
+      'Masukkan alasan keperluan izin...',
+      hasRegularSurat
+    );
+
+    const emgCat = document.getElementById('selectEmergCategory')?.value || '';
+    const emgType = document.getElementById('selectEmergType')?.value || '';
+    const hasEmergSurat = (emgCat === 'Dinas Kantor' && Boolean(window._currentEmergSuratPerintah));
+    syncReasonFieldByReturnType(
+      emgType,
+      'labelEmergReason',
+      'emergReason',
+      'Alasan Kedaruratan',
+      'Masukkan alasan kondisi kedaruratan...',
+      hasEmergSurat
+    );
+  };
 
   // Dropdown Tipe Kepulangan (Form Pengajuan Biasa)
   const selectReqType = document.getElementById('selectReqType');
@@ -669,12 +712,14 @@ function setupRadioToggles() {
         if (groupEstimatedReturn) groupEstimatedReturn.style.display = 'block';
         if (inputEstimatedReturn) inputEstimatedReturn.required = true;
       }
+      const reqCatVal = document.getElementById('selectReqCategory')?.value || '';
       syncReasonFieldByReturnType(
         selectReqType.value,
         'labelInputReason',
         'inputReason',
         'Alasan Keperluan Izin',
-        'Masukkan alasan keperluan izin...'
+        'Masukkan alasan keperluan izin...',
+        reqCatVal === 'Dinas Kantor' && Boolean(window._currentSuratPerintah)
       );
     };
     selectReqType.addEventListener('change', syncReqTypeUI);
@@ -694,12 +739,14 @@ function setupRadioToggles() {
         if (emergGroupEstimatedReturn) emergGroupEstimatedReturn.style.display = 'block';
         if (emergEstimatedReturn) emergEstimatedReturn.required = true;
       }
+      const emgCatVal = document.getElementById('selectEmergCategory')?.value || '';
       syncReasonFieldByReturnType(
         selectEmergType.value,
         'labelEmergReason',
         'emergReason',
         'Alasan Kedaruratan',
-        'Masukkan alasan kondisi kedaruratan...'
+        'Masukkan alasan kondisi kedaruratan...',
+        emgCatVal === 'Dinas Kantor' && Boolean(window._currentEmergSuratPerintah)
       );
     };
     selectEmergType.addEventListener('change', syncEmergTypeUI);
@@ -3711,7 +3758,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const category = selectReqCategory ? selectReqCategory.value : (formNewRequest.reqCategory ? formNewRequest.reqCategory.value : '');
       const type = selectReqType ? selectReqType.value : (formNewRequest.reqType ? formNewRequest.reqType.value : '');
       const destination = inputDestination ? inputDestination.value.trim().slice(0, 300) : '';
-      const reason = inputReason ? inputReason.value.trim() : '';
+      const rawReason = inputReason ? inputReason.value.trim() : '';
+      const hasSuratRegular = (category === 'Dinas Kantor' && Boolean(window._currentSuratPerintah));
+      const reason = rawReason || (hasSuratRegular ? 'Sesuai Surat Perintah / Surat Tugas Dinas terlampir' : '');
       const plannedExit = inputPlannedExit ? inputPlannedExit.value : '';
       const estimatedReturn = type === 'Kembali ke Area' ? (inputEstimatedReturn ? inputEstimatedReturn.value : null) : null;
 
@@ -4022,6 +4071,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const resolvedTitle = (matchedUser && (matchedUser.title || matchedUser.position || matchedUser.roleTitle)) || fallbackActor.title;
           ticket.approverNip = resolvedNip;
           ticket.approverTitle = resolvedTitle;
+          ticket.reassignmentReason = (window.pendingFormData && window.pendingFormData.reassignmentReason) || null;
 
           const now = new Date();
           const pad = (n) => String(n).padStart(2, '0');
@@ -4453,7 +4503,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const isKembali = typeVal === 'Kembali ke Area';
       const dest = emergDest ? emergDest.value.trim().slice(0, 300) : '';
-      const reason = emergReason ? emergReason.value.trim() : '';
+      const rawReason = emergReason ? emergReason.value.trim() : '';
+      const hasSuratEmerg = (categoryVal === 'Dinas Kantor' && Boolean(window._currentEmergSuratPerintah));
+      const reason = rawReason || (hasSuratEmerg ? 'Sesuai Surat Perintah / Surat Tugas Dinas terlampir' : '');
       const plannedExitVal = emergPlannedExit ? emergPlannedExit.value : '';
       const estimatedReturnVal = isKembali ? (emergEstimatedReturn ? emergEstimatedReturn.value : null) : null;
 
