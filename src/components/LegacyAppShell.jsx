@@ -42,7 +42,7 @@ function loadScriptSequential(src) {
       return;
     }
     const script = document.createElement('script');
-    script.src = src.startsWith('/legacy/') ? `${src}?v=20261207-5` : src;
+    script.src = src.startsWith('/legacy/') ? `${src}?v=20261207-7` : src;
     script.async = false;
     script.dataset.kujangSrc = src;
     script.onload = () => resolve();

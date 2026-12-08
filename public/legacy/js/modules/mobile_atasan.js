@@ -4373,6 +4373,11 @@
   };
 
   let mobileAtasanHasPin = false;
+  let mobileAtasanOtpMode = false;
+  let mobileAtasanOtpVerified = false;
+  let mobileAtasanResetToken = '';
+  let mobileAtasanDemoOtp = '';
+  let mobileAtasanEmail = '';
 
   window.mobileOpenAtasanPinSheet = async function () {
     const sheet = document.getElementById('mobileActionSheet');
@@ -4383,6 +4388,11 @@
     const nip = approver.nip || '';
     const kujangId = approver.kujangId || '';
     mobileAtasanHasPin = false;
+    mobileAtasanOtpMode = false;
+    mobileAtasanOtpVerified = false;
+    mobileAtasanResetToken = '';
+    mobileAtasanDemoOtp = '';
+    mobileAtasanEmail = '';
 
     sheet.innerHTML = `
       <div class="mobile-sheet-handle-bar"></div>
@@ -4394,12 +4404,15 @@
         <button type="button" class="mobile-sheet-close" onclick="window.mobileCloseSheet()">✕</button>
       </div>
       <div class="mobile-sheet-body" style="display: flex; flex-direction: column; gap: 12px;">
-        <div style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 10px; padding: 10px 12px; font-size: 0.75rem; color: #7f1d1d; line-height: 1.45; text-align: justify; text-justify: inter-word;">
+        <div style="background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 10px; padding: 10px 12px; font-size: 0.75rem; color: #7f1d1d; line-height: 1.5; text-align: left;">
           <strong style="color: #991b1b; display: block; margin-bottom: 3px;">Ketentuan &amp; Imbauan Keamanan PIN:</strong>
           PIN ini bersifat rahasia pribadi untuk menyetujui izin darurat secara tatap muka. <strong>Anda diimbau keras untuk tidak menyebarluaskan atau memberitahukan PIN ini kepada siapa pun</strong> guna mencegah penyebaran dan penyalahgunaan otorisasi.
         </div>
         <div id="mGroupAtasanOldPin" style="display: none;">
-          <label class="mobile-form-label" for="mInputAtasanOldPin" style="font-weight: 700;">PIN Lama (6 Digit Angka)</label>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <label class="mobile-form-label" for="mInputAtasanOldPin" style="font-weight: 700; margin: 0;">PIN Lama (6 Digit Angka)</label>
+            <button type="button" id="mBtnAtasanForgotPin" onclick="window.mobileStartAtasanForgotPin()" style="background: none; border: none; color: #059669; font-size: 0.75rem; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline;">Lupa PIN?</button>
+          </div>
           <div style="position: relative; display: flex; align-items: center;">
             <input type="password" id="mInputAtasanOldPin" class="mobile-filter-input" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" style="padding-right: 42px; font-size: 1.1rem; letter-spacing: 0.35rem; font-weight: 800;">
             <button type="button" onclick="window.mobileToggleAtasanPinVisibility('old')" title="Lihat / Sembunyikan PIN Lama" style="position: absolute; right: 10px; background: transparent; border: none; color: #64748b; cursor: pointer; display: inline-flex; align-items: center; padding: 4px;">
@@ -4407,7 +4420,30 @@
             </button>
           </div>
         </div>
-        <div>
+        <div id="mGroupAtasanForgotPinOtp" style="display: none; flex-direction: column; gap: 10px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <div style="font-size: 0.78rem; font-weight: 800; color: #0f172a;">Verifikasi OTP Email KUJANG ID</div>
+            <button type="button" onclick="window.mobileCancelAtasanForgotPin()" style="background: none; border: none; color: #64748b; font-size: 0.72rem; font-weight: 700; cursor: pointer; padding: 0;">Kembali ke PIN Lama</button>
+          </div>
+          <div id="mAtasanPinOtpEmailText" style="font-size: 0.74rem; color: #475569; line-height: 1.45;">Kode OTP 6 digit akan dikirim ke email terdaftar Anda.</div>
+          <div id="mAtasanPinEmailPreviewCard" style="display: none; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 9px 10px; font-size: 0.72rem; color: #1e3a8a;">
+            <div style="font-weight: 800; margin-bottom: 2px;">Kotak Masuk Email KUJANG ID (Simulasi)</div>
+            <div style="color: #1d4ed8;">Dari: noreply-sakti@pupukkujang.co.id</div>
+            <div style="margin-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <span>Kode OTP: <strong id="mAtasanPinDemoOtpCode" style="font-size: 0.9rem; letter-spacing: 2px; color: #0f172a;">------</strong></span>
+              <button type="button" onclick="window.mobileFillAtasanDemoOtp()" style="background: #2563eb; color: #ffffff; border: none; border-radius: 6px; padding: 4px 8px; font-size: 0.7rem; font-weight: 700; cursor: pointer;">Isi Otomatis</button>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="mInputAtasanPinOtp" class="mobile-filter-input" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="6 digit OTP" style="flex: 1; font-size: 1rem; letter-spacing: 0.25rem; font-weight: 800; text-align: center;">
+            <button type="button" onclick="window.mobileVerifyAtasanPinOtp()" style="background: #059669; color: #ffffff; border: none; border-radius: 8px; padding: 10px 12px; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap;">Verifikasi</button>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span id="mAtasanPinOtpTimerText" style="font-size: 0.7rem; color: #64748b;">Berlaku 5 menit</span>
+            <button type="button" onclick="window.mobileRequestAtasanPinOtp()" style="background: none; border: none; color: #2563eb; font-size: 0.72rem; font-weight: 700; cursor: pointer; padding: 0;">Kirim Ulang OTP</button>
+          </div>
+        </div>
+        <div id="mGroupAtasanNewPin">
           <label class="mobile-form-label" id="mLblAtasanCustomPin" for="mInputAtasanCustomPin" style="font-weight: 700;">PIN Pribadi Atasan (6 Digit Angka)</label>
           <div style="position: relative; display: flex; align-items: center;">
             <input type="password" id="mInputAtasanCustomPin" class="mobile-filter-input" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" style="padding-right: 42px; font-size: 1.1rem; letter-spacing: 0.35rem; font-weight: 800;">
@@ -4441,6 +4477,7 @@
       const json = await res.json();
       if (res.ok && json && json.success && json.data) {
         hasPin = Boolean(json.data.hasPin);
+        mobileAtasanEmail = json.data.maskedEmail || json.data.email || '';
       }
     } catch {
       try {
@@ -4467,6 +4504,140 @@
     }
   };
 
+  window.mobileStartAtasanForgotPin = function () {
+    mobileAtasanOtpMode = true;
+    mobileAtasanOtpVerified = false;
+    mobileAtasanResetToken = '';
+    const oldGroup = document.getElementById('mGroupAtasanOldPin');
+    const otpGroup = document.getElementById('mGroupAtasanForgotPinOtp');
+    const newGroup = document.getElementById('mGroupAtasanNewPin');
+    if (oldGroup) oldGroup.style.display = 'none';
+    if (otpGroup) otpGroup.style.display = 'flex';
+    if (newGroup) newGroup.style.display = 'none';
+    window.mobileRequestAtasanPinOtp();
+  };
+
+  window.mobileCancelAtasanForgotPin = function () {
+    mobileAtasanOtpMode = false;
+    mobileAtasanOtpVerified = false;
+    mobileAtasanResetToken = '';
+    const oldGroup = document.getElementById('mGroupAtasanOldPin');
+    const otpGroup = document.getElementById('mGroupAtasanForgotPinOtp');
+    const newGroup = document.getElementById('mGroupAtasanNewPin');
+    const statusEl = document.getElementById('mAtasanPinStatusText');
+    if (otpGroup) otpGroup.style.display = 'none';
+    if (oldGroup) oldGroup.style.display = mobileAtasanHasPin ? 'block' : 'none';
+    if (newGroup) newGroup.style.display = 'block';
+    if (statusEl) {
+      statusEl.style.color = mobileAtasanHasPin ? '#059669' : '#d97706';
+      statusEl.textContent = mobileAtasanHasPin
+        ? 'PIN sudah aktif. Masukkan PIN lama terlebih dahulu untuk membuat PIN baru.'
+        : 'Belum ada PIN. Buat 6 digit angka PIN rahasia Anda sekarang.';
+    }
+  };
+
+  window.mobileRequestAtasanPinOtp = async function () {
+    const approver = getActiveApprover();
+    const nip = approver.nip || '';
+    const kujangId = approver.kujangId || '';
+    const emailTextEl = document.getElementById('mAtasanPinOtpEmailText');
+    const previewCard = document.getElementById('mAtasanPinEmailPreviewCard');
+    const demoCodeEl = document.getElementById('mAtasanPinDemoOtpCode');
+    const otpInput = document.getElementById('mInputAtasanPinOtp');
+
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'request_pin_reset_otp', nip, kujangId })
+      });
+      const json = await res.json();
+      if (res.ok && json && json.success && json.data) {
+        const targetEmail = json.data.maskedEmail || json.data.email || mobileAtasanEmail || 'email terdaftar';
+        mobileAtasanDemoOtp = json.data.demoOtp || '';
+        if (emailTextEl) emailTextEl.innerHTML = `Kode OTP 6 digit telah dikirim ke email <strong>${targetEmail}</strong>.`;
+        if (previewCard && demoCodeEl && mobileAtasanDemoOtp) {
+          demoCodeEl.textContent = mobileAtasanDemoOtp;
+          previewCard.style.display = 'block';
+        }
+        if (otpInput) otpInput.focus();
+        if (typeof showMobileToast === 'function') showMobileToast(`OTP reset PIN dikirim ke email ${targetEmail}`, 'info');
+        return;
+      }
+    } catch { }
+
+    mobileAtasanDemoOtp = String(Math.floor(100000 + Math.random() * 900000));
+    if (emailTextEl) emailTextEl.innerHTML = `Kode OTP 6 digit telah dikirim ke email terdaftar Anda.`;
+    if (previewCard && demoCodeEl) {
+      demoCodeEl.textContent = mobileAtasanDemoOtp;
+      previewCard.style.display = 'block';
+    }
+  };
+
+  window.mobileFillAtasanDemoOtp = function () {
+    const otpInput = document.getElementById('mInputAtasanPinOtp');
+    if (otpInput && mobileAtasanDemoOtp) otpInput.value = mobileAtasanDemoOtp;
+  };
+
+  window.mobileVerifyAtasanPinOtp = async function () {
+    const otpInput = document.getElementById('mInputAtasanPinOtp');
+    const otp = otpInput ? otpInput.value.trim() : '';
+    if (!/^\d{6}$/.test(otp)) {
+      if (typeof showMobileToast === 'function') showMobileToast('Masukkan 6 digit kode OTP email!', 'warning');
+      if (otpInput) otpInput.focus();
+      return;
+    }
+    const approver = getActiveApprover();
+    const nip = approver.nip || '';
+    const kujangId = approver.kujangId || '';
+    const otpGroup = document.getElementById('mGroupAtasanForgotPinOtp');
+    const newGroup = document.getElementById('mGroupAtasanNewPin');
+    const newLabel = document.getElementById('mLblAtasanCustomPin');
+    const newPinInput = document.getElementById('mInputAtasanCustomPin');
+    const statusEl = document.getElementById('mAtasanPinStatusText');
+
+    let ok = false;
+    let errMsg = '';
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify_pin_reset_otp', nip, kujangId, otp })
+      });
+      const json = await res.json();
+      if (res.ok && json && json.success && json.data && json.data.verified) {
+        ok = true;
+        mobileAtasanResetToken = json.data.resetToken || '';
+      } else if (json && json.message) {
+        errMsg = json.message;
+      }
+    } catch {
+      if (mobileAtasanDemoOtp && otp === mobileAtasanDemoOtp) {
+        ok = true;
+        mobileAtasanResetToken = 'offline-verified';
+      } else {
+        errMsg = 'Kode OTP email tidak sesuai!';
+      }
+    }
+
+    if (!ok) {
+      if (typeof showMobileToast === 'function') showMobileToast(errMsg || 'Verifikasi OTP gagal!', 'danger');
+      if (otpInput) otpInput.focus();
+      return;
+    }
+
+    mobileAtasanOtpVerified = true;
+    if (otpGroup) otpGroup.style.display = 'none';
+    if (newGroup) newGroup.style.display = 'block';
+    if (newLabel) newLabel.textContent = 'Buat PIN Baru (6 Digit Angka)';
+    if (statusEl) {
+      statusEl.style.color = '#059669';
+      statusEl.textContent = 'OTP email terverifikasi. Silakan buat PIN 6 digit baru Anda.';
+    }
+    if (newPinInput) newPinInput.focus();
+    if (typeof showMobileToast === 'function') showMobileToast('OTP email terverifikasi! Silakan masukkan PIN baru.', 'success');
+  };
+
   window.mobileToggleAtasanPinVisibility = function (which = 'new') {
     const isOld = which === 'old';
     const inputEl = document.getElementById(isOld ? 'mInputAtasanOldPin' : 'mInputAtasanCustomPin');
@@ -4485,10 +4656,17 @@
     const oldEl = document.getElementById('mInputAtasanOldPin');
     const inputEl = document.getElementById('mInputAtasanCustomPin');
     if (!inputEl) return;
+
+    const isOtpReset = Boolean(mobileAtasanOtpMode && mobileAtasanOtpVerified);
+    if (mobileAtasanOtpMode && !mobileAtasanOtpVerified) {
+      if (typeof showMobileToast === 'function') showMobileToast('Verifikasi kode OTP email terlebih dahulu!', 'warning');
+      return;
+    }
+
     const oldPin = oldEl ? oldEl.value.trim() : '';
     const pin = inputEl.value.trim();
 
-    if (mobileAtasanHasPin && !/^\d{6}$/.test(oldPin)) {
+    if (!isOtpReset && mobileAtasanHasPin && !/^\d{6}$/.test(oldPin)) {
       if (typeof showMobileToast === 'function') showMobileToast('Masukkan 6 digit PIN lama Anda terlebih dahulu!', 'warning');
       if (oldEl) oldEl.focus();
       return;
@@ -4498,7 +4676,7 @@
       inputEl.focus();
       return;
     }
-    if (mobileAtasanHasPin && oldPin === pin) {
+    if (!isOtpReset && mobileAtasanHasPin && oldPin === pin) {
       if (typeof showMobileToast === 'function') showMobileToast('PIN baru tidak boleh sama dengan PIN lama!', 'warning');
       inputEl.focus();
       return;
@@ -4511,10 +4689,13 @@
     let apiOk = false;
     let apiErr = '';
     try {
+      const reqBody = isOtpReset
+        ? { action: 'reset_pin_with_otp', nip, kujangId, resetToken: mobileAtasanResetToken, pin }
+        : { action: 'update_pin', nip, kujangId, oldPin, pin };
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'update_pin', nip, kujangId, oldPin, pin })
+        body: JSON.stringify(reqBody)
       });
       const json = await res.json();
       if (res.ok && json && json.success) {

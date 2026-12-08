@@ -17284,3 +17284,82 @@ body.theme-dark #emgPinNotConfiguredBox svg,
 body.theme-dark #mEmgPinNotConfiguredBox svg {
   stroke: #fbbf24 !important;
 }
+
+body.theme-dark #groupApproverForgotPinOtp {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+body.theme-dark #approverPinEmailPreviewCard {
+  background: rgba(30, 58, 138, 0.35) !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  color: #dbeafe !important;
+}
+
+body.theme-dark #approverPinEmailPreviewCard > div {
+  color: #bfdbfe !important;
+}
+
+body.theme-dark #approverPinDemoOtpCode {
+  color: #ffffff !important;
+}
+
+body.theme-dark #approverPinOtpTimerText {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark #groupApproverForgotPinOtp button[onclick*="cancelApproverForgotPinFlow"] {
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark #groupApproverForgotPinOtp button[onclick*="requestApproverPinResetOtp"] {
+  color: #60a5fa !important;
+}
+
+body.theme-dark #btnApproverForgotPin,
+body.theme-dark #mBtnAtasanForgotPin {
+  color: #34d399 !important;
+}
+
+body.theme-dark #mGroupAtasanForgotPinOtp {
+  background: rgba(15, 23, 42, 0.85) !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+body.theme-dark #mAtasanPinEmailPreviewCard {
+  background: rgba(30, 58, 138, 0.35) !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  color: #dbeafe !important;
+}
+
+body.theme-dark #mAtasanPinEmailPreviewCard > div {
+  color: #bfdbfe !important;
+}
+
+body.theme-dark #mAtasanPinDemoOtpCode {
+  color: #ffffff !important;
+}
+
+body.theme-dark #mAtasanPinOtpTimerText {
+  color: #94a3b8 !important;
+}
+
+body.theme-dark #mGroupAtasanForgotPinOtp button[onclick*="mobileCancelAtasanForgotPin"] {
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark #mGroupAtasanForgotPinOtp button[onclick*="mobileRequestAtasanPinOtp"] {
+  color: #60a5fa !important;
+}
+
+body.theme-dark #mobileActionSheet div[style*="background: #fef2f2"] {
+  background: rgba(127, 29, 29, 0.28) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fee2e2 !important;
+}
+
+body.theme-dark #mobileActionSheet div[style*="background: #fef2f2"] strong {
+  color: #fee2e2 !important;
+}
