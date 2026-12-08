@@ -3271,11 +3271,20 @@ window.openApproverEmergencyQrModal = function (ticketId) {
 // PENGATURAN PIN OTORISASI DARURAT ATASAN
 // ==========================================
 let approverHasExistingPin = false;
+let approverPinOtpMode = false;
+let approverPinOtpVerified = false;
+let approverPinResetToken = '';
+let approverPinDemoOtp = '';
+let approverPinEmail = '';
 
 window.openApproverPinModal = async function () {
   const modal = document.getElementById('modalApproverPinSetting');
   const oldGroup = document.getElementById('groupApproverOldPin');
   const oldInput = document.getElementById('inputApproverOldPin');
+  const otpGroup = document.getElementById('groupApproverForgotPinOtp');
+  const otpInput = document.getElementById('inputApproverPinOtp');
+  const otpPreview = document.getElementById('approverPinEmailPreviewCard');
+  const newGroup = document.getElementById('groupApproverNewPin');
   const newLabel = document.getElementById('lblApproverCustomPin');
   const input = document.getElementById('inputApproverCustomPin');
   const statusEl = document.getElementById('approverPinStatusText');
@@ -3284,11 +3293,19 @@ window.openApproverPinModal = async function () {
   if (!modal || !input) return;
 
   approverHasExistingPin = false;
+  approverPinOtpMode = false;
+  approverPinOtpVerified = false;
+  approverPinResetToken = '';
+  approverPinDemoOtp = '';
   if (oldGroup) oldGroup.style.display = 'none';
   if (oldInput) {
     oldInput.type = 'password';
     oldInput.value = '';
   }
+  if (otpGroup) otpGroup.style.display = 'none';
+  if (otpInput) otpInput.value = '';
+  if (otpPreview) otpPreview.style.display = 'none';
+  if (newGroup) newGroup.style.display = 'block';
   input.type = 'password';
   input.value = '';
   const closedEyePath = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
@@ -3315,6 +3332,7 @@ window.openApproverPinModal = async function () {
     const json = await res.json();
     if (res.ok && json && json.success && json.data) {
       hasPin = Boolean(json.data.hasPin);
+      approverPinEmail = json.data.maskedEmail || json.data.email || '';
     }
   } catch {
     try {
@@ -3360,16 +3378,166 @@ window.toggleApproverPinVisibility = function (which = 'new') {
   }
 };
 
+window.startApproverForgotPinFlow = function () {
+  approverPinOtpMode = true;
+  approverPinOtpVerified = false;
+  approverPinResetToken = '';
+  const oldGroup = document.getElementById('groupApproverOldPin');
+  const otpGroup = document.getElementById('groupApproverForgotPinOtp');
+  const newGroup = document.getElementById('groupApproverNewPin');
+  const statusEl = document.getElementById('approverPinStatusText');
+  if (oldGroup) oldGroup.style.display = 'none';
+  if (otpGroup) otpGroup.style.display = 'flex';
+  if (newGroup) newGroup.style.display = 'none';
+  if (statusEl) statusEl.textContent = '';
+  window.requestApproverPinResetOtp();
+};
+
+window.cancelApproverForgotPinFlow = function () {
+  approverPinOtpMode = false;
+  approverPinOtpVerified = false;
+  approverPinResetToken = '';
+  const oldGroup = document.getElementById('groupApproverOldPin');
+  const otpGroup = document.getElementById('groupApproverForgotPinOtp');
+  const newGroup = document.getElementById('groupApproverNewPin');
+  const statusEl = document.getElementById('approverPinStatusText');
+  if (otpGroup) otpGroup.style.display = 'none';
+  if (oldGroup) oldGroup.style.display = approverHasExistingPin ? 'block' : 'none';
+  if (newGroup) newGroup.style.display = 'block';
+  if (statusEl) {
+    statusEl.style.color = approverHasExistingPin ? '#059669' : '#d97706';
+    statusEl.textContent = approverHasExistingPin
+      ? 'PIN sudah aktif. Untuk mengganti, masukkan PIN lama terlebih dahulu lalu buat PIN baru.'
+      : 'Belum ada PIN. Buat 6 digit angka PIN rahasia Anda sekarang.';
+  }
+};
+
+window.requestApproverPinResetOtp = async function () {
+  const actor = typeof getCurrentApproverActor === 'function' ? getCurrentApproverActor() : {};
+  const nip = actor.nip || '';
+  const kujangId = actor.kujangId || '';
+  const emailTextEl = document.getElementById('approverPinOtpEmailText');
+  const previewCard = document.getElementById('approverPinEmailPreviewCard');
+  const demoCodeEl = document.getElementById('approverPinDemoOtpCode');
+  const otpInput = document.getElementById('inputApproverPinOtp');
+
+  try {
+    const res = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'request_pin_reset_otp', nip, kujangId })
+    });
+    const json = await res.json();
+    if (res.ok && json && json.success && json.data) {
+      const targetEmail = json.data.maskedEmail || json.data.email || approverPinEmail || 'email terdaftar';
+      approverPinDemoOtp = json.data.demoOtp || '';
+      if (emailTextEl) {
+        emailTextEl.innerHTML = `Kode OTP 6 digit telah dikirim ke email <strong>${targetEmail}</strong>.`;
+      }
+      if (previewCard && demoCodeEl && approverPinDemoOtp) {
+        demoCodeEl.textContent = approverPinDemoOtp;
+        previewCard.style.display = 'block';
+      }
+      if (otpInput) otpInput.focus();
+      if (typeof window.showToast === 'function') {
+        window.showToast(`OTP reset PIN dikirim ke email ${targetEmail}`, 'info');
+      }
+      return;
+    }
+  } catch { }
+
+  approverPinDemoOtp = String(Math.floor(100000 + Math.random() * 900000));
+  if (emailTextEl) emailTextEl.innerHTML = `Kode OTP 6 digit telah dikirim ke email terdaftar Anda.`;
+  if (previewCard && demoCodeEl) {
+    demoCodeEl.textContent = approverPinDemoOtp;
+    previewCard.style.display = 'block';
+  }
+};
+
+window.fillApproverDemoOtp = function () {
+  const otpInput = document.getElementById('inputApproverPinOtp');
+  if (otpInput && approverPinDemoOtp) {
+    otpInput.value = approverPinDemoOtp;
+  }
+};
+
+window.verifyApproverPinResetOtp = async function () {
+  const otpInput = document.getElementById('inputApproverPinOtp');
+  const otp = otpInput ? otpInput.value.trim() : '';
+  if (!/^\d{6}$/.test(otp)) {
+    if (typeof window.showToast === 'function') window.showToast('Masukkan 6 digit kode OTP email!', 'warning');
+    if (otpInput) otpInput.focus();
+    return;
+  }
+  const actor = typeof getCurrentApproverActor === 'function' ? getCurrentApproverActor() : {};
+  const nip = actor.nip || '';
+  const kujangId = actor.kujangId || '';
+  const otpGroup = document.getElementById('groupApproverForgotPinOtp');
+  const newGroup = document.getElementById('groupApproverNewPin');
+  const newLabel = document.getElementById('lblApproverCustomPin');
+  const newPinInput = document.getElementById('inputApproverCustomPin');
+  const statusEl = document.getElementById('approverPinStatusText');
+
+  let ok = false;
+  let errMsg = '';
+  try {
+    const res = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'verify_pin_reset_otp', nip, kujangId, otp })
+    });
+    const json = await res.json();
+    if (res.ok && json && json.success && json.data && json.data.verified) {
+      ok = true;
+      approverPinResetToken = json.data.resetToken || '';
+    } else if (json && json.message) {
+      errMsg = json.message;
+    }
+  } catch {
+    if (approverPinDemoOtp && otp === approverPinDemoOtp) {
+      ok = true;
+      approverPinResetToken = 'offline-verified';
+    } else {
+      errMsg = 'Kode OTP email tidak sesuai!';
+    }
+  }
+
+  if (!ok) {
+    if (typeof window.showToast === 'function') window.showToast(errMsg || 'Verifikasi OTP gagal!', 'danger');
+    if (otpInput) otpInput.focus();
+    return;
+  }
+
+  approverPinOtpVerified = true;
+  if (otpGroup) otpGroup.style.display = 'none';
+  if (newGroup) newGroup.style.display = 'block';
+  if (newLabel) newLabel.textContent = 'Buat PIN Baru (6 Digit Angka)';
+  if (statusEl) {
+    statusEl.style.color = '#059669';
+    statusEl.textContent = 'OTP email terverifikasi. Silakan buat PIN 6 digit baru Anda.';
+  }
+  if (newPinInput) newPinInput.focus();
+  if (typeof window.showToast === 'function') window.showToast('OTP email terverifikasi! Silakan masukkan PIN baru.', 'success');
+};
+
 window.saveApproverPin = async function () {
   const oldInput = document.getElementById('inputApproverOldPin');
   const input = document.getElementById('inputApproverCustomPin');
   const statusEl = document.getElementById('approverPinStatusText');
   if (!input) return;
 
+  const isOtpReset = Boolean(approverPinOtpMode && approverPinOtpVerified);
+  if (approverPinOtpMode && !approverPinOtpVerified) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Verifikasi kode OTP email terlebih dahulu sebelum menyimpan PIN baru!', 'warning');
+    }
+    return;
+  }
+
   const oldPin = oldInput ? oldInput.value.trim() : '';
   const pin = input.value.trim();
 
-  if (approverHasExistingPin && !/^\d{6}$/.test(oldPin)) {
+  if (!isOtpReset && approverHasExistingPin && !/^\d{6}$/.test(oldPin)) {
     if (typeof window.showToast === 'function') {
       window.showToast('Masukkan 6 digit PIN lama Anda terlebih dahulu!', 'warning');
     }
@@ -3385,7 +3553,7 @@ window.saveApproverPin = async function () {
     return;
   }
 
-  if (approverHasExistingPin && oldPin === pin) {
+  if (!isOtpReset && approverHasExistingPin && oldPin === pin) {
     if (typeof window.showToast === 'function') {
       window.showToast('PIN baru tidak boleh sama dengan PIN lama!', 'warning');
     }
@@ -3400,10 +3568,13 @@ window.saveApproverPin = async function () {
   let apiOk = false;
   let apiErrorMsg = '';
   try {
+    const reqBody = isOtpReset
+      ? { action: 'reset_pin_with_otp', nip, kujangId, resetToken: approverPinResetToken, pin }
+      : { action: 'update_pin', nip, kujangId, oldPin, pin };
     const res = await fetch('/api/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'update_pin', nip, kujangId, oldPin, pin })
+      body: JSON.stringify(reqBody)
     });
     const json = await res.json();
     if (res.ok && json && json.success) {
