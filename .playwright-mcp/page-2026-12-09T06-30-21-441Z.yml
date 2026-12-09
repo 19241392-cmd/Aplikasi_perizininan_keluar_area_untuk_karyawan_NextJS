@@ -1,0 +1,112 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]:
+      - complementary [ref=e4]:
+        - link "Pupuk Kujang Logo PUPUK KUJANG PT Pupuk Kujang" [ref=e6] [cursor=pointer]:
+          - /url: "#"
+          - img "Pupuk Kujang Logo" [ref=e8]
+          - generic [ref=e9]:
+            - generic [ref=e10]: PUPUK KUJANG
+            - generic [ref=e11]: PT Pupuk Kujang
+        - navigation [ref=e12]:
+          - generic [ref=e13]: MENU UTAMA
+          - generic "Dashboard" [ref=e14] [cursor=pointer]
+          - generic "Pengajuan Saya" [ref=e22] [cursor=pointer]
+          - generic "Riwayat Pengajuan" [ref=e28] [cursor=pointer]
+        - generic [ref=e34]:
+          - generic [ref=e35]: TERHUBUNG MELALUI
+          - generic [ref=e36]: Portal SAKTI · KUJANG ID
+          - generic [ref=e37]:
+            - generic [ref=e38]:
+              - img "Avatar" [ref=e40]
+              - generic [ref=e41]:
+                - generic [ref=e42]: Budi Pratama, S.T.
+                - generic [ref=e43]: Karyawan — Rekayasa & Pemeliharaan
+            - button "Pengaturan" [ref=e44] [cursor=pointer]
+      - generic [ref=e48]:
+        - banner [ref=e49]:
+          - generic [ref=e50]:
+            - button "Toggle Sidebar" [ref=e51] [cursor=pointer]
+            - generic [ref=e53]:
+              - generic [ref=e54]: Karyawan
+              - generic [ref=e58]: Dashboard
+          - generic [ref=e59]:
+            - generic "Beralih peran untuk menguji alur terintegrasi" [ref=e60]:
+              - button "Karyawan" [ref=e62] [cursor=pointer]
+              - button "Atasan" [ref=e68] [cursor=pointer]
+              - button "Pos Jaga" [ref=e75] [cursor=pointer]
+              - button "Admin K3" [ref=e80] [cursor=pointer]
+              - button "Reset" [ref=e85] [cursor=pointer]
+            - button "Notifikasi" [ref=e91] [cursor=pointer]
+        - main [ref=e95]:
+          - generic [ref=e97]:
+            - generic [ref=e101]:
+              - heading "Selamat pagi, Budi Pratama, S.T." [level=2] [ref=e102]
+              - paragraph [ref=e103]: "Karyawan | Departemen Rekayasa & Pemeliharaan | Atasan: Ir. Hendra Gunawan, M.T."
+            - heading "Ringkasan Perizinan" [level=1] [ref=e107]
+            - generic [ref=e108]:
+              - generic [ref=e109]:
+                - generic [ref=e110]: Total pengajuan bulan ini
+                - generic [ref=e111]: "8"
+                - generic [ref=e112]: 1–12 November 2026
+              - generic [ref=e113]:
+                - generic [ref=e114]: Izin selesai
+                - generic [ref=e115]: "6"
+                - generic [ref=e116]: 5 tepat waktu, 1 terlambat
+              - generic [ref=e117]:
+                - generic [ref=e118]: Izin aktif
+                - generic [ref=e119]: "1"
+                - generic [ref=e120]: Sedang di luar area
+            - generic [ref=e121]:
+              - generic [ref=e125]:
+                - heading "Pengajuan Izin Terbaru" [level=3] [ref=e126]
+                - link "Semua riwayat" [ref=e127] [cursor=pointer]:
+                  - /url: "#"
+              - generic [ref=e128]:
+                - generic [ref=e130]:
+                  - heading "Total Pengajuan Izin" [level=3] [ref=e131]
+                  - combobox "Filter Periode" [ref=e132] [cursor=pointer]:
+                    - option "Bulan Ini" [selected]
+                    - option "Tahun Ini"
+                    - option "Semua Riwayat"
+                - generic [ref=e133]:
+                  - heading "Ketentuan Izin Keluar Area" [level=3] [ref=e135]
+                  - list [ref=e136]:
+                    - listitem [ref=e137]:
+                      - text: •
+                      - strong [ref=e138]: "Izin Reguler & Persetujuan:"
+                      - text: Izin Dinas Kantor atau Urusan Pribadi wajib disetujui Atasan. Maksimal 1 tiket izin aktif yang sedang berjalan.
+                    - listitem [ref=e139]:
+                      - text: •
+                      - strong [ref=e140]: "Izin Darurat (Emergency Pass):"
+                      - text: Dapat diajukan saat kondisi medis/mendesak dan langsung diproses keluar melalui otorisasi sah Atasan.
+                    - listitem [ref=e141]:
+                      - text: •
+                      - strong [ref=e142]: "Pengajuan Tim / Rombongan:"
+                      - text: Inisiator dapat mendaftarkan anggota tim dinas dalam satu tiket manifes terpadu.
+                    - listitem [ref=e143]:
+                      - text: •
+                      - strong [ref=e144]: "Verifikasi Gerbang:"
+                      - text: Tunjukkan kode QR dinamis kepada petugas Pos Jaga saat keluar (Scan Out) dan saat kembali (Tap In).
+                    - listitem [ref=e145]:
+                      - text: •
+                      - strong [ref=e146]: "Perpanjangan Waktu:"
+                      - text: Jika terjadi kendala/keterlambatan di luar, ajukan perpanjangan waktu sebelum batas estimasi kembali terlampaui.
+                    - listitem [ref=e147]:
+                      - text: •
+                      - strong [ref=e148]: "Konfirmasi Kedatangan:"
+                      - text: Lakukan konfirmasi fisik kepulangan dengan Atasan (termasuk unggah foto bukti kedatangan bila diminta).
+                    - listitem [ref=e149]:
+                      - text: •
+                      - strong [ref=e150]: "Pembatalan Tiket:"
+                      - text: Pengajuan izin yang belum dilakukan Scan Out dapat dibatalkan sewaktu-waktu oleh pemohon.
+                - generic [ref=e151]:
+                  - heading "Kontak Pos Jaga 1" [level=3] [ref=e153]
+                  - generic [ref=e154]:
+                    - generic [ref=e155]: Petugas Pengamanan — 24 jam
+                    - generic [ref=e156]: Ekstensi 110 / 0264 316 110
+                    - generic [ref=e157]: Hubungi petugas jika terjadi kendala pemindaian QR.
+          - text: • • • • • • • • • • • • • •
+    - option "Aktif (Diberikan Akses)" [selected]
+    - option "Dicabut (Akses Ditangguhkan)"
+  - button "Open Next.js Dev Tools" [ref=e163] [cursor=pointer]

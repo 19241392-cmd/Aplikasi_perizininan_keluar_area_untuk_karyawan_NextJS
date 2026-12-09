@@ -2379,6 +2379,7 @@ body.theme-dark .user-role-badge.admin {
 }
 
 @layer base {
+
   *,
   *::before,
   *::after {
@@ -5474,9 +5475,17 @@ body.theme-dark .modal-side-nav-btn:hover:not(:disabled) {
   color: #16a34a;
 }
 
-.toast.danger .toast-status-icon { color: #dc2626; }
-.toast.warning .toast-status-icon { color: #d97706; }
-.toast.info .toast-status-icon { color: #2563eb; }
+.toast.danger .toast-status-icon {
+  color: #dc2626;
+}
+
+.toast.warning .toast-status-icon {
+  color: #d97706;
+}
+
+.toast.info .toast-status-icon {
+  color: #2563eb;
+}
 
 .toast-title {
   flex: 1;
@@ -5609,9 +5618,17 @@ body.theme-dark .modal-side-nav-btn:hover:not(:disabled) {
   background: #16a34a;
 }
 
-.toast.danger .toast-progress-fill { background: #dc2626; }
-.toast.warning .toast-progress-fill { background: #d97706; }
-.toast.info .toast-progress-fill { background: #2563eb; }
+.toast.danger .toast-progress-fill {
+  background: #dc2626;
+}
+
+.toast.warning .toast-progress-fill {
+  background: #d97706;
+}
+
+.toast.info .toast-progress-fill {
+  background: #2563eb;
+}
 
 body.theme-dark .toast {
   background: #1e293b;
@@ -5660,6 +5677,7 @@ body.theme-dark .toast-progress-track {
     transform: translateY(12px) scale(0.97);
     opacity: 0;
   }
+
   to {
     transform: translateY(0) scale(1);
     opacity: 1;
@@ -13774,16 +13792,16 @@ body.role-is-karyawan .sidebar .sidebar-footer-card {
   color: #ffffff !important;
 }
 
-.sidebar .sidebar-footer-card > div:nth-child(1),
+.sidebar .sidebar-footer-card>div:nth-child(1),
 .sidebar .sidebar-footer-card #sidebarUserSub,
-body.role-is-karyawan .sidebar .sidebar-footer-card > div:nth-child(1),
+body.role-is-karyawan .sidebar .sidebar-footer-card>div:nth-child(1),
 body.role-is-karyawan .sidebar .sidebar-footer-card #sidebarUserSub {
   color: #b7e4c7 !important;
 }
 
-.sidebar .sidebar-footer-card > div:nth-child(2),
+.sidebar .sidebar-footer-card>div:nth-child(2),
 .sidebar .sidebar-footer-card #sidebarUserName,
-body.role-is-karyawan .sidebar .sidebar-footer-card > div:nth-child(2),
+body.role-is-karyawan .sidebar .sidebar-footer-card>div:nth-child(2),
 body.role-is-karyawan .sidebar .sidebar-footer-card #sidebarUserName {
   color: #ffffff !important;
 }
@@ -13879,16 +13897,16 @@ body.theme-dark.role-is-karyawan .sidebar .sidebar-footer-card {
   color: #f8fafc !important;
 }
 
-body.theme-dark .sidebar .sidebar-footer-card > div:nth-child(1),
+body.theme-dark .sidebar .sidebar-footer-card>div:nth-child(1),
 body.theme-dark .sidebar .sidebar-footer-card #sidebarUserSub,
-body.theme-dark.role-is-karyawan .sidebar .sidebar-footer-card > div:nth-child(1),
+body.theme-dark.role-is-karyawan .sidebar .sidebar-footer-card>div:nth-child(1),
 body.theme-dark.role-is-karyawan .sidebar .sidebar-footer-card #sidebarUserSub {
   color: #94a3b8 !important;
 }
 
-body.theme-dark .sidebar .sidebar-footer-card > div:nth-child(2),
+body.theme-dark .sidebar .sidebar-footer-card>div:nth-child(2),
 body.theme-dark .sidebar .sidebar-footer-card #sidebarUserName,
-body.theme-dark.role-is-karyawan .sidebar .sidebar-footer-card > div:nth-child(2),
+body.theme-dark.role-is-karyawan .sidebar .sidebar-footer-card>div:nth-child(2),
 body.theme-dark.role-is-karyawan .sidebar .sidebar-footer-card #sidebarUserName {
   color: #f8fafc !important;
 }
@@ -13960,12 +13978,12 @@ body.role-is-approver .sidebar .sidebar-footer-card {
   color: #ffffff !important;
 }
 
-body.role-is-approver .sidebar .sidebar-footer-card > div:nth-child(1),
+body.role-is-approver .sidebar .sidebar-footer-card>div:nth-child(1),
 body.role-is-approver .sidebar .sidebar-footer-card #sidebarUserSub {
   color: #d4b86a !important;
 }
 
-body.role-is-approver .sidebar .sidebar-footer-card > div:nth-child(2),
+body.role-is-approver .sidebar .sidebar-footer-card>div:nth-child(2),
 body.role-is-approver .sidebar .sidebar-footer-card #sidebarUserName {
   color: #ffffff !important;
 }
@@ -14036,12 +14054,12 @@ body.role-is-security .sidebar .sidebar-footer-card {
   color: #ffffff !important;
 }
 
-body.role-is-security .sidebar .sidebar-footer-card > div:nth-child(1),
+body.role-is-security .sidebar .sidebar-footer-card>div:nth-child(1),
 body.role-is-security .sidebar .sidebar-footer-card #sidebarUserSub {
   color: #93c5fd !important;
 }
 
-body.role-is-security .sidebar .sidebar-footer-card > div:nth-child(2),
+body.role-is-security .sidebar .sidebar-footer-card>div:nth-child(2),
 body.role-is-security .sidebar .sidebar-footer-card #sidebarUserName {
   color: #ffffff !important;
 }
@@ -14112,12 +14130,12 @@ body.role-is-admin .sidebar .sidebar-footer-card {
   color: #ffffff !important;
 }
 
-body.role-is-admin .sidebar .sidebar-footer-card > div:nth-child(1),
+body.role-is-admin .sidebar .sidebar-footer-card>div:nth-child(1),
 body.role-is-admin .sidebar .sidebar-footer-card #sidebarUserSub {
   color: #cbd5e1 !important;
 }
 
-body.role-is-admin .sidebar .sidebar-footer-card > div:nth-child(2),
+body.role-is-admin .sidebar .sidebar-footer-card>div:nth-child(2),
 body.role-is-admin .sidebar .sidebar-footer-card #sidebarUserName {
   color: #ffffff !important;
 }
@@ -14235,20 +14253,20 @@ body.theme-dark.role-is-admin .sidebar .sidebar-footer-card {
   color: #f8fafc !important;
 }
 
-body.theme-dark.role-is-approver .sidebar .sidebar-footer-card > div:nth-child(1),
+body.theme-dark.role-is-approver .sidebar .sidebar-footer-card>div:nth-child(1),
 body.theme-dark.role-is-approver .sidebar .sidebar-footer-card #sidebarUserSub,
-body.theme-dark.role-is-security .sidebar .sidebar-footer-card > div:nth-child(1),
+body.theme-dark.role-is-security .sidebar .sidebar-footer-card>div:nth-child(1),
 body.theme-dark.role-is-security .sidebar .sidebar-footer-card #sidebarUserSub,
-body.theme-dark.role-is-admin .sidebar .sidebar-footer-card > div:nth-child(1),
+body.theme-dark.role-is-admin .sidebar .sidebar-footer-card>div:nth-child(1),
 body.theme-dark.role-is-admin .sidebar .sidebar-footer-card #sidebarUserSub {
   color: #94a3b8 !important;
 }
 
-body.theme-dark.role-is-approver .sidebar .sidebar-footer-card > div:nth-child(2),
+body.theme-dark.role-is-approver .sidebar .sidebar-footer-card>div:nth-child(2),
 body.theme-dark.role-is-approver .sidebar .sidebar-footer-card #sidebarUserName,
-body.theme-dark.role-is-security .sidebar .sidebar-footer-card > div:nth-child(2),
+body.theme-dark.role-is-security .sidebar .sidebar-footer-card>div:nth-child(2),
 body.theme-dark.role-is-security .sidebar .sidebar-footer-card #sidebarUserName,
-body.theme-dark.role-is-admin .sidebar .sidebar-footer-card > div:nth-child(2),
+body.theme-dark.role-is-admin .sidebar .sidebar-footer-card>div:nth-child(2),
 body.theme-dark.role-is-admin .sidebar .sidebar-footer-card #sidebarUserName {
   color: #f8fafc !important;
 }
@@ -16807,12 +16825,12 @@ select:disabled {
   }
 }
 
-.sidebar .sidebar-footer-card > div:nth-child(1) {
+.sidebar .sidebar-footer-card>div:nth-child(1) {
   font-size: 0.625rem !important;
   letter-spacing: 0.06em !important;
 }
 
-.sidebar .sidebar-footer-card > div:nth-child(2) {
+.sidebar .sidebar-footer-card>div:nth-child(2) {
   font-size: 0.78rem !important;
   font-weight: 700 !important;
   margin-bottom: 0.65rem !important;
@@ -17297,7 +17315,7 @@ body.theme-dark #approverPinEmailPreviewCard {
   color: #dbeafe !important;
 }
 
-body.theme-dark #approverPinEmailPreviewCard > div {
+body.theme-dark #approverPinEmailPreviewCard>div {
   color: #bfdbfe !important;
 }
 
@@ -17334,7 +17352,7 @@ body.theme-dark #mAtasanPinEmailPreviewCard {
   color: #dbeafe !important;
 }
 
-body.theme-dark #mAtasanPinEmailPreviewCard > div {
+body.theme-dark #mAtasanPinEmailPreviewCard>div {
   color: #bfdbfe !important;
 }
 
@@ -17362,4 +17380,885 @@ body.theme-dark #mobileActionSheet div[style*="background: #fef2f2"] {
 
 body.theme-dark #mobileActionSheet div[style*="background: #fef2f2"] strong {
   color: #fee2e2 !important;
+}
+
+
+/* ============================================================================
+   REUI + SHADCN/UI STYLE: SUBORDINATE EXIT FREQUENCY & CATEGORY ACCORDION
+   ============================================================================ */
+.shadcn-exit-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.shadcn-exit-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.shadcn-exit-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.925rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.shadcn-exit-subtitle {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.shadcn-exit-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.reui-period-tabs {
+  display: inline-flex;
+  align-items: center;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.reui-period-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.reui-period-tab:hover {
+  color: #0f172a;
+}
+
+.reui-period-tab.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.shadcn-badge-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.reui-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reui-accordion-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.reui-accordion-item:hover {
+  border-color: #cbd5e1;
+}
+
+.reui-accordion-item.open {
+  border-color: #059669;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.08);
+}
+
+.reui-accordion-trigger {
+  width: 100%;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.reui-accordion-trigger:hover {
+  background: #f8fafc;
+}
+
+.reui-accordion-emp {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.reui-emp-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.reui-emp-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.reui-emp-name {
+  font-size: 0.825rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reui-emp-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.reui-emp-nip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  color: #475569;
+}
+
+.reui-top-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.4rem;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.reui-accordion-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.reui-exit-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  white-space: nowrap;
+}
+
+.reui-chevron {
+  width: 16px;
+  height: 16px;
+  color: #64748b;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.reui-accordion-item.open .reui-chevron {
+  transform: rotate(180deg);
+  color: #059669;
+}
+
+.reui-accordion-panel {
+  border-top: 1px solid #f1f5f9;
+  background: #fafbfc;
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.reui-cat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.reui-cat-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.74rem;
+}
+
+.reui-cat-label {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.reui-cat-stat {
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.reui-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.reui-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.28s ease;
+}
+
+.reui-panel-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 0.69rem;
+  color: #475569;
+}
+
+.reui-footer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.16rem 0.45rem;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-weight: 600;
+}
+
+.reui-footer-pill.emergency {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.reui-exit-empty {
+  padding: 1.15rem 0.75rem;
+  text-align: center;
+  font-size: 0.76rem;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+/* Dark Mode Overrides for ReUI + shadcn/ui Subordinate Exit Accordion */
+body.theme-dark .shadcn-exit-title,
+body.theme-dark .reui-emp-name,
+body.theme-dark .reui-cat-stat {
+  color: #f8fafc;
+}
+
+body.theme-dark .shadcn-exit-subtitle,
+body.theme-dark .reui-emp-meta,
+body.theme-dark .reui-exit-empty {
+  color: #94a3b8;
+}
+
+body.theme-dark .reui-period-tabs {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+body.theme-dark .reui-period-tab {
+  color: #94a3b8;
+}
+
+body.theme-dark .reui-period-tab:hover {
+  color: #f8fafc;
+}
+
+body.theme-dark .reui-period-tab.active {
+  background: #1e293b;
+  color: #f8fafc;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+body.theme-dark .shadcn-badge-count,
+body.theme-dark .reui-top-cat-chip,
+body.theme-dark .reui-footer-pill {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+body.theme-dark .reui-accordion-item {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+
+body.theme-dark .reui-accordion-item:hover {
+  border-color: #334155;
+}
+
+body.theme-dark .reui-accordion-item.open {
+  border-color: #10b981;
+}
+
+body.theme-dark .reui-accordion-trigger:hover {
+  background: rgba(30, 41, 59, 0.65);
+}
+
+body.theme-dark .reui-emp-avatar {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+body.theme-dark .reui-emp-nip {
+  color: #94a3b8;
+}
+
+body.theme-dark .reui-exit-badge {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+body.theme-dark .reui-accordion-panel {
+  background: #111827;
+  border-top-color: #1e293b;
+}
+
+body.theme-dark .reui-cat-label {
+  color: #e2e8f0;
+}
+
+body.theme-dark .reui-progress-track {
+  background: #1e293b;
+}
+
+body.theme-dark .reui-panel-footer {
+  border-top-color: #1e293b;
+  color: #94a3b8;
+}
+
+body.theme-dark .reui-footer-pill.emergency {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+body.theme-dark .reui-exit-empty {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+
+/* ============================================================================
+   REUI + SHADCN/UI STYLE: DATE RANGE PICKER (SUBORDINATE EXIT TRACKER)
+   ============================================================================ */
+.reui-drp-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.reui-drp-trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.reui-drp-trigger:hover,
+.reui-drp-trigger.open {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+.reui-drp-trigger-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ecfdf5;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reui-drp-days-pill {
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+.reui-drp-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 950;
+  width: min(690px, calc(100vw - 32px));
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+
+.reui-drp-backdrop {
+  display: none;
+}
+
+.reui-drp-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 0.95rem;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+}
+
+.reui-drp-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 0.73rem;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.reui-drp-date-pill span {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.03em;
+}
+
+.reui-drp-duration-badge {
+  padding: 0.22rem 0.6rem;
+  border-radius: 9999px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.reui-drp-body {
+  display: flex;
+  align-items: stretch;
+}
+
+.reui-drp-calendars {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 0.9rem;
+  min-width: 0;
+}
+
+.reui-drp-month {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.reui-drp-month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-height: 30px;
+}
+
+.reui-drp-month-title {
+  flex: 1;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.reui-drp-nav-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-weight: 700;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.reui-drp-nav-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.reui-drp-weekdays,
+.reui-drp-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.reui-drp-weekday {
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #64748b;
+  padding: 0.22rem 0;
+}
+
+.reui-drp-day {
+  appearance: none;
+  border: none;
+  background: transparent;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.reui-drp-day:hover {
+  background: #f1f5f9;
+}
+
+.reui-drp-day.outside {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.reui-drp-day.in-range {
+  background: #ecfdf5;
+  color: #065f46;
+  border-radius: 4px;
+}
+
+.reui-drp-day.range-start,
+.reui-drp-day.range-end {
+  background: #059669 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  border-radius: 8px;
+}
+
+.reui-drp-presets {
+  width: 158px;
+  flex-shrink: 0;
+  border-left: 1px solid #f1f5f9;
+  padding: 0.85rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  background: #fafbfc;
+}
+
+.reui-drp-presets-title {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.reui-drp-preset-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0.36rem 0.55rem;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.reui-drp-preset-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.reui-drp-preset-btn.active {
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 700;
+}
+
+.reui-drp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.7rem 0.95rem;
+  border-top: 1px solid #f1f5f9;
+  background: #ffffff;
+}
+
+.reui-drp-footer-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.reui-drp-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.reui-drp-btn-cancel {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  padding: 0.38rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reui-drp-btn-cancel:hover {
+  background: #f8fafc;
+}
+
+.reui-drp-btn-apply {
+  appearance: none;
+  border: 1px solid #059669;
+  background: #059669;
+  color: #ffffff;
+  padding: 0.38rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reui-drp-btn-apply:hover {
+  background: #047857;
+}
+
+@media (max-width: 768px) {
+  .reui-drp-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 9998;
+  }
+
+  .reui-drp-popover {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: calc(100vw - 24px);
+    max-width: 390px;
+    max-height: 88vh;
+    overflow-y: auto;
+    z-index: 9999;
+  }
+
+  .reui-drp-body {
+    flex-direction: column;
+  }
+
+  .reui-drp-calendars {
+    grid-template-columns: 1fr;
+    padding: 0.75rem;
+  }
+
+  .reui-drp-month-secondary {
+    display: none;
+  }
+
+  .reui-drp-presets {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid #f1f5f9;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.7rem 0.75rem;
+  }
+
+  .reui-drp-presets-title {
+    width: 100%;
+    margin-bottom: 0.15rem;
+  }
+
+  .reui-drp-preset-btn {
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    padding: 0.28rem 0.55rem;
+    font-size: 0.7rem;
+  }
+}
+
+/* Dark Mode for Date Range Picker */
+body.theme-dark .reui-drp-trigger,
+body.theme-dark .reui-drp-popover,
+body.theme-dark .reui-drp-topbar,
+body.theme-dark .reui-drp-footer,
+body.theme-dark .reui-drp-nav-btn,
+body.theme-dark .reui-drp-btn-cancel {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+body.theme-dark .reui-drp-trigger-icon {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+body.theme-dark .reui-drp-days-pill,
+body.theme-dark .reui-drp-date-pill {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+body.theme-dark .reui-drp-date-pill span,
+body.theme-dark .reui-drp-weekday,
+body.theme-dark .reui-drp-presets-title,
+body.theme-dark .reui-drp-footer-summary {
+  color: #94a3b8;
+}
+
+body.theme-dark .reui-drp-month-title,
+body.theme-dark .reui-drp-day {
+  color: #f1f5f9;
+}
+
+body.theme-dark .reui-drp-day:hover,
+body.theme-dark .reui-drp-nav-btn:hover {
+  background: #1e293b;
+}
+
+body.theme-dark .reui-drp-day.outside {
+  color: #475569;
+}
+
+body.theme-dark .reui-drp-day.in-range {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+body.theme-dark .reui-drp-presets {
+  background: #111827;
+  border-color: #1e293b;
+}
+
+body.theme-dark .reui-drp-preset-btn {
+  color: #cbd5e1;
+}
+
+body.theme-dark .reui-drp-preset-btn:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+body.theme-dark .reui-drp-preset-btn.active {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+body.theme-dark .reui-drp-topbar,
+body.theme-dark .reui-drp-footer {
+  border-color: #1e293b;
+}
+
+@media (max-width: 768px) {
+  body.theme-dark .reui-drp-preset-btn {
+    background: #1e293b;
+    border-color: #334155;
+  }
 }

@@ -871,6 +871,11 @@
         ? window.getGambar2AestheticBarChartHtml(true)
         : '<div style="text-align:center; padding: 12px; color: #64748b;">Memuat grafik...</div>'}
         </div>
+        <div id="mobileAtasanSubordinateExitContainer" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color, #e2e8f0);">
+          ${(typeof window.renderApproverSubordinateExitAccordionHtml === 'function')
+        ? window.renderApproverSubordinateExitAccordionHtml()
+        : ''}
+        </div>
       </section>
 
       <!-- Alert Banner: Pengajuan Dialihkan ke Atasan Lain (Identik PC) -->

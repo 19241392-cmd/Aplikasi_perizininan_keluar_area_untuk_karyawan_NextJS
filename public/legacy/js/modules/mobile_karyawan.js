@@ -193,6 +193,26 @@
     return `<span class="mobile-badge ${getBadgeClass(status)}">${status}</span>`;
   }
 
+  function isMobileDirectSupervisor(approverNip, approverName) {
+    const emp = getActiveEmp();
+    const users = (typeof window.loadUsers === 'function' ? window.loadUsers() : window.MOCK_USERS) || [];
+    const empUser = users.find(u => u.nip && emp.nip && u.nip === emp.nip) || emp;
+    const directSupNip = String(empUser.directSupervisorNip || empUser.supervisorNip || '').trim();
+    const directSupName = String(empUser.directSupervisor || empUser.supervisor || '').trim();
+
+    const cleanName = (n) => String(n || '').toLowerCase().replace(/^(ir\.|dr\.|h\.|hj\.)\s*/g, '').split(',')[0].trim();
+
+    if (approverNip && directSupNip) {
+      return String(approverNip).trim() === directSupNip;
+    }
+    if (approverName && directSupName) {
+      const aClean = cleanName(approverName);
+      const dClean = cleanName(directSupName);
+      return Boolean(aClean && dClean && (aClean === dClean || aClean.includes(dClean) || dClean.includes(aClean)));
+    }
+    return true;
+  }
+
   function getMobileApprovers() {
     return [
       { name: 'Ir. Hendra Gunawan, M.T.', title: 'Manajer Rekayasa & Pemeliharaan', department: 'Departemen Rekayasa & Pemeliharaan', initials: 'HG', avatarBg: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)', nip: 'PK-2015-1002' },
@@ -1965,6 +1985,10 @@
     const initialType = isEditing ? (prefillData?.type || prefillData?.returnType || '') : '';
     const initialDest = isEditing ? (prefillData?.destination || '') : '';
     const initialReason = isEditing ? (prefillData?.reason || '') : '';
+    const initialReassignReason = isEditing ? (prefillData?.reassignmentReason || '') : '';
+    const showReassignReason = Boolean(
+      selectedApproverData && !isMobileDirectSupervisor(selectedApproverData.nip, selectedApproverData.name)
+    );
 
     const activeStep = window.currentMobileFormStep || 1;
 
@@ -2070,6 +2094,12 @@
                 <input type="hidden" id="mFormApproverValue" value="${selectedApproverData ? selectedApproverData.name : ''}" required>
                 <input type="hidden" id="mFormApproverNip" value="${selectedApproverData ? (selectedApproverData.nip || '') : ''}">
               </div>
+            </div>
+
+            <!-- 1B. Alasan Memilih Atasan Lain (Muncul jika atasan bukan atasan langsung pemohon) -->
+            <div class="mobile-form-group" id="mReassignmentReasonGroup" style="display: ${showReassignReason ? 'block' : 'none'}; margin-bottom: 12px;">
+              <label class="mobile-form-label" for="mInputReassignReason">Alasan Memilih Atasan Lain <span class="req">*</span></label>
+              <textarea class="mobile-textarea" id="mInputReassignReason" rows="2" placeholder="Jelaskan alasan pengalihan (misal: Atasan langsung sedang cuti, dinas luar, atau rapat)..." style="min-height: 68px; font-size: 0.8rem;">${escapeHtml(initialReassignReason)}</textarea>
             </div>
 
             <!-- 2. Kategori Keperluan (Tampil Awal di Tahap 1) -->
@@ -2798,6 +2828,17 @@
     if (dd) dd.style.display = 'none';
     if (inputBox) inputBox.style.display = 'none';
     if (card) card.style.display = 'flex';
+
+    const reassignGrp = document.getElementById('mReassignmentReasonGroup');
+    const reassignInp = document.getElementById('mInputReassignReason');
+    if (reassignGrp) {
+      if (!isMobileDirectSupervisor(nip, name)) {
+        reassignGrp.style.display = 'block';
+      } else {
+        reassignGrp.style.display = 'none';
+        if (reassignInp) reassignInp.value = '';
+      }
+    }
   };
 
   window.mobileChangeApprover = function () {
@@ -2807,11 +2848,15 @@
     const card = document.getElementById('mApproverSelectedCard');
     const inputBox = document.getElementById('mApproverInputBox');
     const input = document.getElementById('mSearchApproverInput');
+    const reassignGrp = document.getElementById('mReassignmentReasonGroup');
+    const reassignInp = document.getElementById('mInputReassignReason');
 
     if (hiddenInput) hiddenInput.value = '';
     if (hiddenNipInput) hiddenNipInput.value = '';
     if (card) card.style.display = 'none';
     if (inputBox) inputBox.style.display = 'flex';
+    if (reassignGrp) reassignGrp.style.display = 'none';
+    if (reassignInp) reassignInp.value = '';
     if (input) {
       input.value = '';
       input.focus();
@@ -3132,12 +3177,18 @@
     const maxHourStr = (now.getDay() === 5) ? '16:30' : '16:00';
     const todayEnd = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${maxHourStr}`;
 
-    // 1. VALIDASI KETAT ANTI MASA LALU (Toleransi 30 detik)
-    if (new Date(val).getTime() < now.getTime() - 30000) {
+    const nowMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
+    const minLeadTime = new Date(nowMinute.getTime() + 5 * 60000);
+
+    // 1. VALIDASI KETAT: Izin reguler maupun darurat minimal +5 menit dari sekarang agar ada waktu persetujuan Atasan
+    if (new Date(val).getTime() < minLeadTime.getTime()) {
       if (typeof window.showToast === 'function') {
-        window.showToast('Rencana waktu keluar tidak boleh memilih hari kemarin atau jam yang sudah berlalu! Disesuaikan otomatis.', 'warning');
+        window.showToast(
+          'Rencana waktu keluar minimal 5 menit dari waktu saat ini agar tersedia waktu persetujuan Atasan! Disesuaikan otomatis.',
+          'warning'
+        );
       }
-      const adjusted = new Date(now.getTime() + 5 * 60000);
+      const adjusted = new Date(nowMinute.getTime() + 5 * 60000);
       if (exitInput) {
         exitInput.value = formatDateTimeLocal(adjusted);
         val = exitInput.value;
@@ -3275,6 +3326,16 @@
         return;
       }
 
+      const mReassignGrp = document.getElementById('mReassignmentReasonGroup');
+      const mReassignInp = document.getElementById('mInputReassignReason');
+      const isMReassignVisible = mReassignGrp && getComputedStyle(mReassignGrp).display !== 'none';
+      const mReassignReason = mReassignInp ? mReassignInp.value.trim() : '';
+      if (isMReassignVisible && !mReassignReason) {
+        if (typeof window.showToast === 'function') window.showToast('Harap isi alasan memilih atasan lain terlebih dahulu!', 'warning');
+        if (mReassignInp) mReassignInp.focus();
+        return;
+      }
+
       if (!category) {
         if (typeof window.showToast === 'function') window.showToast('Harap pilih Kategori Keperluan!', 'warning');
         document.getElementById('mFormCategory')?.focus();
@@ -3375,6 +3436,17 @@
       return;
     }
 
+    const mReassignGrpSubmit = document.getElementById('mReassignmentReasonGroup');
+    const mReassignInpSubmit = document.getElementById('mInputReassignReason');
+    const isMReassignSubmitVisible = mReassignGrpSubmit && getComputedStyle(mReassignGrpSubmit).display !== 'none';
+    const reassignmentReason = mReassignInpSubmit ? mReassignInpSubmit.value.trim() : '';
+    if (isMReassignSubmitVisible && !reassignmentReason) {
+      if (typeof window.showToast === 'function') window.showToast('Harap isi alasan memilih atasan lain terlebih dahulu!', 'warning');
+      if (typeof window.mobileFormGoToStep === 'function') window.mobileFormGoToStep(1);
+      if (mReassignInpSubmit) mReassignInpSubmit.focus();
+      return;
+    }
+
     // 2. Category check
     if (!category) {
       if (typeof window.showToast === 'function') window.showToast('Harap pilih kategori keperluan!', 'warning');
@@ -3411,9 +3483,15 @@
     }
 
     const now = new Date();
-    const thirtySecAgo = new Date(now.getTime() - 30000);
-    if (new Date(plannedExit) < thirtySecAgo) {
-      if (typeof window.showToast === 'function') window.showToast('Rencana waktu keluar tidak boleh memilih waktu atau jam yang sudah berlalu!', 'danger');
+    const nowMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
+    const minAllowedExit = new Date(nowMinute.getTime() + 5 * 60000);
+    if (new Date(plannedExit) < minAllowedExit) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(
+          'Rencana waktu keluar minimal 5 menit dari waktu saat ini agar tersedia waktu persetujuan Atasan!',
+          'danger'
+        );
+      }
       document.getElementById('mFormPlannedExit')?.focus();
       return;
     }
@@ -3507,6 +3585,7 @@
     pendingMobileFormData = {
       approverName,
       approverNip,
+      reassignmentReason,
       category,
       returnType,
       type: returnType,
@@ -3706,6 +3785,7 @@
 
           t.approverName = data.approverName;
           if (newApproverNip) t.approverNip = newApproverNip;
+          t.reassignmentReason = data.reassignmentReason || '';
           t.category = data.category;
           t.type = data.returnType;
           t.returnType = data.returnType;
@@ -3746,7 +3826,7 @@
               event: 'Persetujuan Dialihkan',
               time: nowFormatted,
               by: `${emp.name} (Karyawan)`,
-              desc: `Peninjauan persetujuan izin dialihkan dari ${oldApprover} ke ${newApprover}.`
+              desc: `Peninjauan persetujuan izin dialihkan dari ${oldApprover} ke ${newApprover}.${data.reassignmentReason ? ` Alasan: ${data.reassignmentReason}` : ''}`
             });
 
             // Notifikasi lonceng untuk kedua atasan jika sistem notifikasi aktif
@@ -3863,6 +3943,7 @@
         plannedReturn: data.returnType === 'Pulang Mendahului' ? null : data.estimatedReturn,
         approverName: data.approverName,
         approverNip: resolvedApproverNip,
+        reassignmentReason: data.reassignmentReason || '',
         approverNote: null,
         systemNote: null,
         reassignedFrom: null,

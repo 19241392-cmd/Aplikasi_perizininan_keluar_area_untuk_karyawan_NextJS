@@ -654,6 +654,9 @@ function renderApproverDashboard() {
   if (typeof window.renderApproverBarChart === 'function') {
     window.renderApproverBarChart();
   }
+  if (typeof window.renderApproverSubordinateExitWidget === 'function') {
+    window.renderApproverSubordinateExitWidget();
+  }
 }
 
 function isTicketApproachingScanOut(t) {
@@ -3692,3 +3695,609 @@ window.toggleApproverReassignOptOut = function () {
     window.closeSidebarSettingsPopover();
   }
 };
+
+// =====================================================================
+// PELACAKAN FREKUENSI & KATEGORI KELUAR BAWAHAN (REUI + SHADCN ACCORDION)
+// =====================================================================
+(function () {
+  const EXIT_COUNTED_STATUSES = [
+    'Disetujui',
+    'Sedang di Luar',
+    'Keluar Area',
+    'Menunggu Tap In',
+    'Terlambat',
+    'Selesai',
+    'Selesai (Terlambat)',
+    'Menunggu Persetujuan',
+    'Menunggu Otorisasi Darurat',
+    'Menunggu Verifikasi Atasan'
+  ];
+
+  const PENDING_APPROVAL_STATUSES = [
+    'Menunggu Persetujuan',
+    'Menunggu Otorisasi Darurat',
+    'Menunggu Verifikasi Atasan'
+  ];
+
+  function escapeExitHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getCategoryBarColor(categoryName) {
+    const lower = String(categoryName || '').toLowerCase();
+    if (lower.includes('darurat')) return '#dc2626';
+    if (lower.includes('dinas') || lower.includes('operasional') || lower.includes('kerja')) return '#059669';
+    if (lower.includes('kesehatan') || lower.includes('medis') || lower.includes('dokter')) return '#d97706';
+    if (lower.includes('pribadi')) return '#0284c7';
+    return '#475569';
+  }
+
+  function getInitials(name) {
+    const parts = String(name || 'K').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'K';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  function parseTicketDate(t) {
+    if (!t) return null;
+    const raw = t.plannedExit || t.createdAt;
+    if (raw) {
+      if (typeof window.parseTicketDateTime === 'function') {
+        const parsed = window.parseTicketDateTime(raw);
+        if (parsed && !isNaN(parsed.getTime())) return parsed;
+      }
+      const isoTry = new Date(String(raw).replace(' ', 'T'));
+      if (!isNaN(isoTry.getTime())) return isoTry;
+
+      const monthsMap = {
+        jan: 0, feb: 1, mar: 2, apr: 3, may: 4, mei: 4, jun: 5,
+        jul: 6, aug: 7, agu: 7, sep: 8, oct: 9, okt: 9, nov: 10, dec: 11, des: 11
+      };
+      const m = String(raw).match(/(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})/);
+      if (m && monthsMap[m[2].toLowerCase()] !== undefined) {
+        return new Date(parseInt(m[3], 10), monthsMap[m[2].toLowerCase()], parseInt(m[1], 10));
+      }
+    }
+    if (t.id) {
+      const idMatch = String(t.id).match(/(?:IZ|TK)(?:-EMG)?-(\d{4})(\d{2})(\d{2})/i);
+      if (idMatch) {
+        return new Date(parseInt(idMatch[1], 10), parseInt(idMatch[2], 10) - 1, parseInt(idMatch[3], 10));
+      }
+    }
+    return null;
+  }
+
+  const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const MONTHS_FULL_ID = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+  const WEEKDAYS_SHORT = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+  function startOfDay(d) {
+    const c = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+    return c;
+  }
+
+  function endOfDay(d) {
+    const c = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+    return c;
+  }
+
+  function sameDay(a, b) {
+    return Boolean(a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate());
+  }
+
+  function formatShortDate(d) {
+    if (!d) return '-';
+    return `${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  function formatIsoDateKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function parseIsoDateKey(key) {
+    const parts = String(key || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    return new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+  }
+
+  function countDaysInclusive(start, end) {
+    if (!start || !end) return 0;
+    const msPerDay = 86400000;
+    return Math.max(1, Math.round((startOfDay(end) - startOfDay(start)) / msPerDay) + 1);
+  }
+
+  function getDrpState() {
+    if (!window.__approverExitDrpState) {
+      const now = new Date();
+      let initMonth = now.getMonth() - 1;
+      let initYear = now.getFullYear();
+      if (initMonth < 0) {
+        initMonth = 11;
+        initYear -= 1;
+      }
+      window.__approverExitDrpState = {
+        isOpen: false,
+        appliedStart: null,
+        appliedEnd: null,
+        appliedPreset: 'all',
+        draftStart: null,
+        draftEnd: null,
+        draftPreset: 'all',
+        viewYear: initYear,
+        viewMonth: initMonth
+      };
+    }
+    return window.__approverExitDrpState;
+  }
+
+  function computePresetRange(presetId) {
+    const now = new Date();
+    const today = startOfDay(now);
+    if (presetId === 'all') return { start: null, end: null };
+    if (presetId === 'today') return { start: today, end: endOfDay(today) };
+    if (presetId === 'yesterday') {
+      const y = new Date(today);
+      y.setDate(y.getDate() - 1);
+      return { start: y, end: endOfDay(y) };
+    }
+    if (presetId === 'this_week') {
+      const day = today.getDay();
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      const mon = new Date(today);
+      mon.setDate(mon.getDate() + diffToMon);
+      const sun = new Date(mon);
+      sun.setDate(sun.getDate() + 6);
+      return { start: startOfDay(mon), end: endOfDay(sun) };
+    }
+    if (presetId === 'last_week') {
+      const day = today.getDay();
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      const lastMon = new Date(today);
+      lastMon.setDate(lastMon.getDate() + diffToMon - 7);
+      const lastSun = new Date(lastMon);
+      lastSun.setDate(lastSun.getDate() + 6);
+      return { start: startOfDay(lastMon), end: endOfDay(lastSun) };
+    }
+    if (presetId === 'this_month') {
+      const first = new Date(now.getFullYear(), now.getMonth(), 1);
+      const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      return { start: startOfDay(first), end: endOfDay(last) };
+    }
+    if (presetId === 'last_month') {
+      const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const last = new Date(now.getFullYear(), now.getMonth(), 0);
+      return { start: startOfDay(first), end: endOfDay(last) };
+    }
+    if (presetId === 'this_year') {
+      const first = new Date(now.getFullYear(), 0, 1);
+      const last = new Date(now.getFullYear(), 11, 31);
+      return { start: startOfDay(first), end: endOfDay(last) };
+    }
+    return { start: null, end: null };
+  }
+
+  function matchesDateRange(ticket, start, end) {
+    if (!start && !end) return true;
+    const d = parseTicketDate(ticket);
+    if (!d) return false;
+    const s = start ? startOfDay(start) : null;
+    const e = end ? endOfDay(end) : (start ? endOfDay(start) : null);
+    if (s && d < s) return false;
+    if (e && d > e) return false;
+    return true;
+  }
+
+  function renderMonthGridHtml(year, month, draftStart, draftEnd, options) {
+    const opts = options || {};
+    const firstDay = new Date(year, month, 1);
+    const startWeekday = firstDay.getDay();
+    const gridStart = new Date(year, month, 1 - startWeekday);
+    const rangeEnd = draftEnd || draftStart;
+
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+      const isOutside = cellDate.getMonth() !== month;
+      const isStart = draftStart && sameDay(cellDate, draftStart);
+      const isEnd = rangeEnd && sameDay(cellDate, rangeEnd);
+      const isInRange = draftStart && rangeEnd && cellDate > startOfDay(draftStart) && cellDate < startOfDay(rangeEnd);
+      const cls = [
+        'reui-drp-day',
+        isOutside ? 'outside' : '',
+        isInRange ? 'in-range' : '',
+        isStart ? 'range-start' : '',
+        isEnd ? 'range-end' : ''
+      ].filter(Boolean).join(' ');
+
+      cells.push(`<button type="button" class="${cls}" onclick="window.selectApproverDrpDate('${formatIsoDateKey(cellDate)}')">${cellDate.getDate()}</button>`);
+    }
+
+    return `
+      <div class="reui-drp-month ${opts.secondary ? 'reui-drp-month-secondary' : ''}">
+        <div class="reui-drp-month-head">
+          ${opts.showPrev ? `<button type="button" class="reui-drp-nav-btn" onclick="window.shiftApproverDrpMonth(-1)" aria-label="Bulan sebelumnya">&#8249;</button>` : '<span style="width:28px;"></span>'}
+          <div class="reui-drp-month-title">${MONTHS_FULL_ID[month]} ${year}</div>
+          ${opts.showNext ? `<button type="button" class="reui-drp-nav-btn" onclick="window.shiftApproverDrpMonth(1)" aria-label="Bulan berikutnya">&#8250;</button>` : '<span style="width:28px;"></span>'}
+        </div>
+        <div class="reui-drp-weekdays">
+          ${WEEKDAYS_SHORT.map(w => `<div class="reui-drp-weekday">${w}</div>`).join('')}
+        </div>
+        <div class="reui-drp-days-grid">${cells.join('')}</div>
+      </div>
+    `;
+  }
+
+  function renderDateRangePickerPopoverHtml(state) {
+    if (!state.isOpen) return '';
+    const leftYear = state.viewYear;
+    const leftMonth = state.viewMonth;
+    const rightDate = new Date(leftYear, leftMonth + 1, 1);
+    const rightYear = rightDate.getFullYear();
+    const rightMonth = rightDate.getMonth();
+
+    const effectiveEnd = state.draftEnd || state.draftStart;
+    const hasDraft = Boolean(state.draftStart);
+    const daysCount = hasDraft ? countDaysInclusive(state.draftStart, effectiveEnd) : 0;
+    const fromLabel = hasDraft ? formatShortDate(state.draftStart) : 'Semua';
+    const toLabel = hasDraft ? formatShortDate(effectiveEnd) : 'Semua';
+    const durationLabel = hasDraft ? `${daysCount} hari` : 'Semua Waktu';
+    const summaryText = hasDraft ? `${fromLabel} – ${toLabel}` : 'Semua Waktu (Seluruh Riwayat)';
+
+    const presets = [
+      { id: 'all', label: 'Semua Waktu' },
+      { id: 'today', label: 'Hari Ini' },
+      { id: 'yesterday', label: 'Kemarin' },
+      { id: 'this_week', label: 'Minggu Ini' },
+      { id: 'last_week', label: 'Minggu Lalu' },
+      { id: 'this_month', label: 'Bulan Ini' },
+      { id: 'last_month', label: 'Bulan Lalu' },
+      { id: 'this_year', label: 'Tahun Ini' }
+    ];
+
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+
+    return `
+      <div class="reui-drp-backdrop" onclick="window.closeApproverDrp(false)"></div>
+      <div class="reui-drp-popover" role="dialog" aria-label="Pilih Rentang Tanggal" onclick="event.stopPropagation()">
+        <div class="reui-drp-topbar">
+          <div class="reui-drp-date-pill"><span>DARI:</span> ${escapeExitHtml(fromLabel)}</div>
+          <span style="color:#64748b; font-weight:700;">&rarr;</span>
+          <div class="reui-drp-date-pill"><span>SAMPAI:</span> ${escapeExitHtml(toLabel)}</div>
+          <span class="reui-drp-duration-badge">${escapeExitHtml(durationLabel)}</span>
+        </div>
+        <div class="reui-drp-body">
+          <div class="reui-drp-calendars">
+            ${isMobile
+              ? renderMonthGridHtml(rightYear, rightMonth, state.draftStart, state.draftEnd, { showPrev: true, showNext: true })
+              : `
+                ${renderMonthGridHtml(leftYear, leftMonth, state.draftStart, state.draftEnd, { showPrev: true, showNext: false })}
+                ${renderMonthGridHtml(rightYear, rightMonth, state.draftStart, state.draftEnd, { showPrev: false, showNext: true, secondary: true })}
+              `}
+          </div>
+          <div class="reui-drp-presets">
+            <div class="reui-drp-presets-title">&#9889; Quick Presets</div>
+            ${presets.map(p => `
+              <button type="button"
+                class="reui-drp-preset-btn ${state.draftPreset === p.id ? 'active' : ''}"
+                onclick="window.selectApproverDrpPreset('${p.id}')">${p.label}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="reui-drp-footer">
+          <div class="reui-drp-footer-summary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span>${escapeExitHtml(summaryText)}</span>
+          </div>
+          <div class="reui-drp-footer-actions">
+            <button type="button" class="reui-drp-btn-cancel" onclick="window.closeApproverDrp(false)">Batal</button>
+            <button type="button" class="reui-drp-btn-apply" onclick="window.closeApproverDrp(true)">&#10003; Terapkan</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  window.getApproverSubordinateExitStats = function (ticketsInput, rangeOverride) {
+    const tickets = Array.isArray(ticketsInput) ? ticketsInput : (window.ticketsList || []);
+    const state = getDrpState();
+    const start = rangeOverride ? rangeOverride.start : state.appliedStart;
+    const end = rangeOverride ? rangeOverride.end : state.appliedEnd;
+    const byEmployee = new Map();
+
+    tickets.forEach(t => {
+      if (!t || !EXIT_COUNTED_STATUSES.includes(t.status)) return;
+      const inApproverScope =
+        isTicketAssignedToCurrentApprover(t) || isTicketReassignedFromCurrentApprover(t);
+      if (!inApproverScope) return;
+      if (!matchesDateRange(t, start, end)) return;
+
+      const empNip = String(t.applicantNip || '').trim();
+      const empName = String(t.applicantName || 'Karyawan').trim();
+      const empKey = empNip || empName;
+      if (!empKey) return;
+
+      if (!byEmployee.has(empKey)) {
+        byEmployee.set(empKey, {
+          key: empKey,
+          name: empName,
+          nip: empNip || '-',
+          totalExits: 0,
+          approvedCount: 0,
+          pendingCount: 0,
+          emergencyCount: 0,
+          returnCount: 0,
+          leaveEarlyCount: 0,
+          categoryCounts: new Map()
+        });
+      }
+
+      const entry = byEmployee.get(empKey);
+      entry.totalExits += 1;
+      if (PENDING_APPROVAL_STATUSES.includes(t.status)) {
+        entry.pendingCount += 1;
+      } else {
+        entry.approvedCount += 1;
+      }
+
+      const isEmergency = Boolean(t.isEmergency || (t.id && String(t.id).startsWith('TK-EMG-')));
+      if (isEmergency) entry.emergencyCount += 1;
+
+      const typeLower = String(t.type || '').toLowerCase();
+      if (typeLower.includes('pulang') || typeLower.includes('tidak kembali')) {
+        entry.leaveEarlyCount += 1;
+      } else {
+        entry.returnCount += 1;
+      }
+
+      const rawCategory = String(t.category || 'Lainnya').trim() || 'Lainnya';
+      const categoryLabel = isEmergency && !rawCategory.toLowerCase().includes('darurat')
+        ? `${rawCategory} (Darurat)`
+        : rawCategory;
+      entry.categoryCounts.set(categoryLabel, (entry.categoryCounts.get(categoryLabel) || 0) + 1);
+    });
+
+    const list = Array.from(byEmployee.values()).map(entry => {
+      const categories = Array.from(entry.categoryCounts.entries())
+        .map(([name, count]) => ({
+          name,
+          count,
+          percent: entry.totalExits > 0 ? Math.round((count / entry.totalExits) * 100) : 0,
+          color: getCategoryBarColor(name)
+        }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+      return {
+        key: entry.key,
+        name: entry.name,
+        nip: entry.nip,
+        totalExits: entry.totalExits,
+        approvedCount: entry.approvedCount,
+        pendingCount: entry.pendingCount,
+        emergencyCount: entry.emergencyCount,
+        returnCount: entry.returnCount,
+        leaveEarlyCount: entry.leaveEarlyCount,
+        topCategory: categories[0] ? categories[0].name : '-',
+        topCategoryPercent: categories[0] ? categories[0].percent : 0,
+        categories
+      };
+    });
+
+    return list.sort((a, b) => b.totalExits - a.totalExits || a.name.localeCompare(b.name));
+  };
+
+  window.renderApproverSubordinateExitAccordionHtml = function (options) {
+    const opts = options || {};
+    const state = getDrpState();
+    const expandedKey = window.__approverExitTrackerExpandedKey || null;
+    const stats = window.getApproverSubordinateExitStats(opts.tickets || window.ticketsList || []);
+
+    const hasAppliedRange = Boolean(state.appliedStart);
+    const appliedEnd = state.appliedEnd || state.appliedStart;
+    const triggerLabel = hasAppliedRange
+      ? `${formatShortDate(state.appliedStart)} &rarr; ${formatShortDate(appliedEnd)}`
+      : 'Semua Waktu';
+    const triggerBadge = hasAppliedRange ? `${countDaysInclusive(state.appliedStart, appliedEnd)}h` : 'All';
+
+    const bodyHtml = stats.length === 0
+      ? `<div class="reui-exit-empty">Belum ada riwayat izin keluar yang disetujui pada rentang tanggal ini.</div>`
+      : `<div class="reui-accordion-list">
+          ${stats.map(emp => {
+            const isOpen = expandedKey === emp.key;
+            const safeKeyAttr = escapeExitHtml(emp.key);
+            const categoriesHtml = emp.categories.map(cat => `
+              <div class="reui-cat-row">
+                <div class="reui-cat-row-head">
+                  <span class="reui-cat-label">${escapeExitHtml(cat.name)}</span>
+                  <span class="reui-cat-stat">${cat.count}x (${cat.percent}%)</span>
+                </div>
+                <div class="reui-progress-track">
+                  <div class="reui-progress-fill" style="width: ${Math.max(4, cat.percent)}%; background: ${cat.color};"></div>
+                </div>
+              </div>
+            `).join('');
+
+            return `
+              <div class="reui-accordion-item ${isOpen ? 'open' : ''}">
+                <button type="button"
+                  class="reui-accordion-trigger"
+                  aria-expanded="${isOpen ? 'true' : 'false'}"
+                  onclick="window.toggleApproverExitAccordion('${safeKeyAttr}')">
+                  <div class="reui-accordion-emp">
+                    <div class="reui-emp-avatar">${escapeExitHtml(getInitials(emp.name))}</div>
+                    <div class="reui-emp-info">
+                      <div class="reui-emp-name">${escapeExitHtml(emp.name)}</div>
+                      <div class="reui-emp-meta">
+                        <span class="reui-emp-nip">${escapeExitHtml(emp.nip)}</span>
+                        <span class="reui-top-cat-chip">Sering: ${escapeExitHtml(emp.topCategory)} (${emp.topCategoryPercent}%)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="reui-accordion-right">
+                    ${emp.pendingCount > 0 ? `<span class="reui-footer-pill" style="background:#fffbeb;color:#b45309;border-color:#fde68a;font-size:0.68rem;">${emp.pendingCount} Menunggu</span>` : ''}
+                    <span class="reui-exit-badge">${emp.totalExits}x Pengajuan</span>
+                    <svg class="reui-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </div>
+                </button>
+                ${isOpen ? `
+                  <div class="reui-accordion-panel">
+                    ${categoriesHtml}
+                    <div class="reui-panel-footer">
+                      <span class="reui-footer-pill">Disetujui/Keluar: ${emp.approvedCount}x</span>
+                      ${emp.pendingCount > 0 ? `<span class="reui-footer-pill" style="background:#fffbeb;color:#b45309;border-color:#fde68a;">Menunggu: ${emp.pendingCount}x</span>` : ''}
+                      <span class="reui-footer-pill">Kembali ke Pabrik: ${emp.returnCount}x</span>
+                      <span class="reui-footer-pill">Pulang Mendahului: ${emp.leaveEarlyCount}x</span>
+                      ${emp.emergencyCount > 0 ? `<span class="reui-footer-pill emergency">Izin Darurat: ${emp.emergencyCount}x</span>` : ''}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>`;
+
+    return `
+      <div class="shadcn-exit-header">
+        <div class="shadcn-exit-title-wrap">
+          <h4 class="shadcn-exit-title">Frekuensi &amp; Kategori Keluar Bawahan</h4>
+          <p class="shadcn-exit-subtitle">Klik nama karyawan untuk melihat kategori yang paling sering digunakan</p>
+        </div>
+        <div class="shadcn-exit-controls">
+          <div class="reui-drp-wrap">
+            <button type="button"
+              class="reui-drp-trigger ${state.isOpen ? 'open' : ''}"
+              onclick="window.toggleApproverDrp(event)"
+              aria-expanded="${state.isOpen ? 'true' : 'false'}">
+              <span class="reui-drp-trigger-icon">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              </span>
+              <span>${triggerLabel}</span>
+              <span class="reui-drp-days-pill">${triggerBadge}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="transform: rotate(${state.isOpen ? '180deg' : '0deg'}); transition: transform 0.16s ease;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            ${renderDateRangePickerPopoverHtml(state)}
+          </div>
+          <span class="shadcn-badge-count">${stats.length} Karyawan</span>
+        </div>
+      </div>
+      <div class="reui-accordion-body-wrap">${bodyHtml}</div>
+    `;
+  };
+
+  window.renderApproverSubordinateExitWidget = function (forceRender) {
+    const state = getDrpState();
+    const targets = [
+      document.getElementById('approverSubordinateExitContainer'),
+      document.getElementById('mobileAtasanSubordinateExitContainer')
+    ].filter(Boolean);
+
+    // Jika kalender sedang terbuka saat SyncEngine polling berjalan, perbarui daftar karyawan saja tanpa menutup kalender
+    if (state.isOpen && !forceRender) {
+      const fullHtml = window.renderApproverSubordinateExitAccordionHtml();
+      const marker = '<div class="reui-accordion-body-wrap">';
+      const idx = fullHtml.indexOf(marker);
+      if (idx !== -1) {
+        const bodySlice = fullHtml.slice(idx);
+        targets.forEach(el => {
+          const bodyEl = el.querySelector('.reui-accordion-body-wrap');
+          if (bodyEl) bodyEl.outerHTML = bodySlice;
+        });
+      }
+      return;
+    }
+
+    const html = window.renderApproverSubordinateExitAccordionHtml();
+    targets.forEach(el => {
+      el.innerHTML = html;
+    });
+  };
+
+  window.toggleApproverExitAccordion = function (empKey) {
+    window.__approverExitTrackerExpandedKey =
+      window.__approverExitTrackerExpandedKey === empKey ? null : empKey;
+    window.renderApproverSubordinateExitWidget(true);
+  };
+
+  window.toggleApproverDrp = function (ev) {
+    if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+    const state = getDrpState();
+    state.isOpen = !state.isOpen;
+    if (state.isOpen) {
+      state.draftStart = state.appliedStart ? new Date(state.appliedStart) : null;
+      state.draftEnd = state.appliedEnd ? new Date(state.appliedEnd) : null;
+      state.draftPreset = state.appliedPreset || 'all';
+    }
+    window.renderApproverSubordinateExitWidget(true);
+  };
+
+  window.closeApproverDrp = function (applyChanges) {
+    const state = getDrpState();
+    if (applyChanges) {
+      state.appliedStart = state.draftStart ? new Date(state.draftStart) : null;
+      state.appliedEnd = state.draftEnd ? new Date(state.draftEnd) : (state.draftStart ? endOfDay(state.draftStart) : null);
+      state.appliedPreset = state.draftPreset || 'custom';
+    }
+    state.isOpen = false;
+    window.renderApproverSubordinateExitWidget(true);
+  };
+
+  window.shiftApproverDrpMonth = function (delta) {
+    const state = getDrpState();
+    const next = new Date(state.viewYear, state.viewMonth + delta, 1);
+    state.viewYear = next.getFullYear();
+    state.viewMonth = next.getMonth();
+    window.renderApproverSubordinateExitWidget(true);
+  };
+
+  window.selectApproverDrpDate = function (isoKey) {
+    const picked = parseIsoDateKey(isoKey);
+    if (!picked) return;
+    const state = getDrpState();
+    state.draftPreset = 'custom';
+    if (!state.draftStart || (state.draftStart && state.draftEnd)) {
+      state.draftStart = startOfDay(picked);
+      state.draftEnd = null;
+    } else if (picked < startOfDay(state.draftStart)) {
+      state.draftEnd = endOfDay(state.draftStart);
+      state.draftStart = startOfDay(picked);
+    } else {
+      state.draftEnd = endOfDay(picked);
+    }
+    window.renderApproverSubordinateExitWidget(true);
+  };
+
+  window.selectApproverDrpPreset = function (presetId) {
+    const state = getDrpState();
+    const range = computePresetRange(presetId);
+    state.draftStart = range.start;
+    state.draftEnd = range.end;
+    state.draftPreset = presetId;
+    if (range.end) {
+      const prev = new Date(range.end.getFullYear(), range.end.getMonth() - 1, 1);
+      state.viewYear = prev.getFullYear();
+      state.viewMonth = prev.getMonth();
+    }
+    window.renderApproverSubordinateExitWidget(true);
+  };
+
+  document.addEventListener('click', (e) => {
+    const state = getDrpState();
+    if (!state.isOpen) return;
+    if (e.target && e.target.closest && e.target.closest('.reui-drp-wrap')) return;
+    state.isOpen = false;
+    window.renderApproverSubordinateExitWidget(true);
+  });
+})();

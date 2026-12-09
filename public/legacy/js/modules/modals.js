@@ -1522,7 +1522,9 @@ function initFormDates() {
   if (!inputPlannedExit) return;
 
   const now = new Date();
-  const currentMinStr = getFormattedDateTimeLocal(now);
+  const nowMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
+  const minExitDate = new Date(nowMinute.getTime() + 5 * 60000);
+  const currentMinStr = getFormattedDateTimeLocal(minExitDate);
   inputPlannedExit.min = currentMinStr;
   inputPlannedExit.value = ''; // Kosongkan saat form pertama kali dibuka
   inputPlannedExit.removeAttribute('max'); // Bebaskan agar dapat memilih hari besok dan selanjutnya untuk Dinas Kantor
@@ -3516,9 +3518,10 @@ function handleOpenEmergency() {
     if (input) input.checked = true;
   }
 
-  // Tanggal dan waktu dikosongkan (hanya diberi batasan minimum hari ini)
+  // Tanggal dan waktu dikosongkan (diberi batasan minimum +5 menit dari sekarang)
   const now = new Date();
-  const currentMinStr = getFormattedDateTimeLocal(now);
+  const nowMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
+  const currentMinStr = getFormattedDateTimeLocal(new Date(nowMinute.getTime() + 5 * 60000));
 
   if (emergPlannedExit) {
     emergPlannedExit.min = currentMinStr;
@@ -3548,13 +3551,22 @@ document.addEventListener('DOMContentLoaded', () => {
   function handleDateTimeInputValidation(inputEl, label, companionReturnEl) {
     if (!inputEl || !inputEl.value) return;
 
-    const currentMin = getFormattedDateTimeLocal(new Date());
+    const nowVal = new Date();
+    const nowMin = new Date(nowVal.getFullYear(), nowVal.getMonth(), nowVal.getDate(), nowVal.getHours(), nowVal.getMinutes(), 0, 0);
+    const isExitField = (inputEl.id === 'inputPlannedExit' || inputEl.id === 'emergPlannedExit');
+    const minDateObj = isExitField ? new Date(nowMin.getTime() + 5 * 60000) : nowMin;
+    const currentMin = getFormattedDateTimeLocal(minDateObj);
     inputEl.min = currentMin;
 
     if (inputEl.value < currentMin) {
       inputEl.value = currentMin;
       if (typeof window.showToast === 'function') {
-        window.showToast('Hari atau tanggal sebelumnya tidak dapat dipilih!', 'warning');
+        window.showToast(
+          isExitField
+            ? 'Rencana waktu keluar minimal 5 menit dari waktu saat ini agar tersedia waktu persetujuan Atasan! Disesuaikan otomatis.'
+            : 'Hari atau tanggal sebelumnya tidak dapat dipilih!',
+          'warning'
+        );
       }
     }
 
@@ -3793,14 +3805,18 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // Validasi proteksi tanggal masa lampau (hari/tanggal sebelumnya tidak dapat dipilih)
+      // Validasi proteksi waktu rencana keluar: minimal 5 menit dari waktu saat ini agar ada waktu persetujuan Atasan
       const now = new Date();
-      const oneMinuteAgo = new Date(now.getTime() - 60000);
-      if (plannedExit && new Date(plannedExit) < oneMinuteAgo) {
+      const nowMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
+      const minPlannedExit = new Date(nowMinute.getTime() + 5 * 60000);
+      if (plannedExit && new Date(plannedExit) < minPlannedExit) {
         if (typeof window.showToast === 'function') {
-          window.showToast('Hari atau tanggal sebelumnya tidak dapat dipilih sebagai rencana waktu keluar!', 'danger');
+          window.showToast('Rencana waktu keluar minimal 5 menit dari waktu saat ini agar tersedia waktu persetujuan Atasan!', 'danger');
         }
-        if (inputPlannedExit) inputPlannedExit.focus();
+        if (inputPlannedExit) {
+          inputPlannedExit.focus();
+          inputPlannedExit.style.borderColor = '#e11d48';
+        }
         return;
       }
 
@@ -4528,12 +4544,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const nowCheck = new Date();
-      const oneMinuteAgo = new Date(nowCheck.getTime() - 60000);
-      if (plannedExitVal && new Date(plannedExitVal) < oneMinuteAgo) {
+      const nowCheckMin = new Date(nowCheck.getFullYear(), nowCheck.getMonth(), nowCheck.getDate(), nowCheck.getHours(), nowCheck.getMinutes(), 0, 0);
+      const minEmergExit = new Date(nowCheckMin.getTime() + 5 * 60000);
+      if (plannedExitVal && new Date(plannedExitVal) < minEmergExit) {
         if (typeof window.showToast === 'function') {
-          window.showToast('Hari atau tanggal sebelumnya tidak dapat dipilih sebagai rencana waktu keluar!', 'danger');
+          window.showToast('Rencana waktu keluar minimal 5 menit dari waktu saat ini agar tersedia waktu persetujuan Atasan!', 'danger');
         }
-        if (emergPlannedExit) emergPlannedExit.focus();
+        if (emergPlannedExit) {
+          emergPlannedExit.focus();
+          emergPlannedExit.style.borderColor = '#e11d48';
+        }
         return;
       }
 
