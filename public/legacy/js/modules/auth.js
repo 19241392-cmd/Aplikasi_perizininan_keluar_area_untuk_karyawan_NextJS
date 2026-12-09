@@ -154,7 +154,7 @@
   /**
    * Helper Masuk Langsung Cepat (1-Klik Langsung Masuk Demo Mode)
    */
-  window.kujangQuickLogin = function (roleKey) {
+  window.kujangQuickLogin = function (roleKey, targetNip) {
     const roleMap = {
       atasan1: 'approver',
       atasan2: 'approver2',
@@ -167,24 +167,28 @@
       deletedList = JSON.parse(localStorage.getItem('KUJANG_DELETED_USERS') || '[]');
     } catch (e) {}
 
-    // 1. Cari target user dinamis dari master MOCK_USERS
+    // 1. Cari target user dinamis dari master MOCK_USERS (prioritaskan NIP jika disertakan dari deep-link)
     let targetUser = null;
-    if (roleKey === 'atasan1' || targetRole === 'approver') {
+    if (targetNip) {
+      targetUser = users.find(u => u.nip === targetNip && u.status === 'Aktif') ||
+                   users.find(u => u.nip === targetNip);
+    }
+    if (!targetUser && (roleKey === 'atasan1' || targetRole === 'approver')) {
       targetUser = users.find(u => u.roleKey === 'approver' && u.status === 'Aktif') ||
                    users.find(u => u.roleKey === 'approver');
-    } else if (roleKey === 'atasan2' || targetRole === 'approver2') {
+    } else if (!targetUser && (roleKey === 'atasan2' || targetRole === 'approver2')) {
       targetUser = users.find(u => u.roleKey === 'approver2' && u.status === 'Aktif') ||
                    users.find(u => u.roleKey === 'approver2');
-    } else if (roleKey === 'karyawan') {
+    } else if (!targetUser && roleKey === 'karyawan') {
       targetUser = users.find(u => u.roleKey === 'karyawan' && u.status === 'Aktif') ||
                    users.find(u => u.roleKey === 'karyawan');
-    } else if (roleKey === 'posjaga' || targetRole === 'security') {
+    } else if (!targetUser && (roleKey === 'posjaga' || targetRole === 'security')) {
       targetUser = users.find(u => u.roleKey === 'security' && u.status === 'Aktif') ||
                    users.find(u => u.roleKey === 'security');
-    } else if (roleKey === 'admin') {
+    } else if (!targetUser && roleKey === 'admin') {
       targetUser = users.find(u => u.roleKey === 'admin' && u.status === 'Aktif') ||
                    users.find(u => u.roleKey === 'admin');
-    } else {
+    } else if (!targetUser) {
       targetUser = users.find(u => u.roleKey === targetRole || u.kujangId === roleKey || u.nip === roleKey);
     }
 
@@ -611,12 +615,34 @@
     // Bersihkan sisa kunci lama di localStorage agar tab baru selalu mulai dari halaman login
     try { localStorage.removeItem('kujang_current_user'); } catch (e) {}
 
-    // Cek apakah ada query parameter ?role=karyawan / ?role=atasan1 / ?role=posjaga / ?role=admin untuk akses langsung
+    // Cek apakah ada query parameter ?role=approver&nip=...&nav=antrean untuk akses langsung
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const urlRole = urlParams.get('role');
+      const urlNip = urlParams.get('nip');
+      const urlNav = urlParams.get('nav');
       if (urlRole && typeof window.kujangQuickLogin === 'function') {
-        window.kujangQuickLogin(urlRole);
+        if (urlNav) {
+          try {
+            const normRole = urlRole.toLowerCase();
+            if (normRole === 'approver' || normRole === 'approver2' || normRole === 'atasan1' || normRole === 'atasan2') {
+              sessionStorage.setItem('KUJANG_APPROVER_NAV', urlNav);
+              localStorage.setItem('KUJANG_APPROVER_NAV', urlNav);
+            } else if (normRole === 'karyawan' || normRole === 'karyawan2') {
+              sessionStorage.setItem('KUJANG_KARYAWAN_NAV', urlNav);
+              localStorage.setItem('KUJANG_KARYAWAN_NAV', urlNav);
+            } else if (normRole === 'security' || normRole === 'posjaga') {
+              sessionStorage.setItem('KUJANG_SEC_NAV', urlNav);
+              localStorage.setItem('KUJANG_SEC_NAV', urlNav);
+            }
+            sessionStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', urlNav);
+            localStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', urlNav);
+          } catch (err) {}
+        }
+        window.kujangQuickLogin(urlRole, urlNip);
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
         return;
       }
     } catch (e) {}

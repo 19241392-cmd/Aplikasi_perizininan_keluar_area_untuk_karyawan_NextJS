@@ -5,6 +5,7 @@ import {
   toMysqlDatetime,
   generateNotifId,
 } from '@/lib/formatters';
+import { sendTelegramNotification } from '@/lib/telegram';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,6 +62,17 @@ export async function POST(request) {
             ticketId,
           ]
         );
+        void sendTelegramNotification({
+          title: 'Pengajuan Izin Disetujui',
+          message: `Izin keluar Anda ke ${ticket.destination} telah disetujui oleh ${approverName}.`,
+          recipientRole: 'karyawan',
+          recipientNip: ticket.applicant_nip,
+          recipientName: ticket.applicant_name,
+          ticketId,
+          type: 'success',
+          priority: 'normal',
+          dedupeKey: `${ticketId}|karyawan|${ticket.applicant_nip || ''}|success`,
+        });
         break;
       }
 
@@ -87,6 +99,17 @@ export async function POST(request) {
             ticketId,
           ]
         );
+        void sendTelegramNotification({
+          title: 'Pengajuan Izin Ditolak',
+          message: `Izin keluar Anda ke ${ticket.destination} ditolak. Alasan: ${rejectionReason}`,
+          recipientRole: 'karyawan',
+          recipientNip: ticket.applicant_nip,
+          recipientName: ticket.applicant_name,
+          ticketId,
+          type: 'error',
+          priority: 'high',
+          dedupeKey: `${ticketId}|karyawan|${ticket.applicant_nip || ''}|error`,
+        });
         break;
       }
 

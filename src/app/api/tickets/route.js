@@ -5,6 +5,7 @@ import {
   toMysqlDatetime,
   generateNotifId,
 } from '@/lib/formatters';
+import { sendTelegramNotification } from '@/lib/telegram';
 
 export const dynamic = 'force-dynamic';
 
@@ -559,6 +560,17 @@ export async function POST(request) {
             ticketId,
           ]
         );
+        void sendTelegramNotification({
+          title: notifTitle,
+          message: notifMsg,
+          recipientRole: 'approver',
+          recipientNip: input.approverNip ?? null,
+          recipientName: input.approverName ?? null,
+          ticketId,
+          type: isEmergency ? 'warning' : 'info',
+          priority: isEmergency ? 'high' : 'normal',
+          dedupeKey: `${ticketId}|approver|${input.approverNip || ''}|${isEmergency ? 'warning' : 'info'}`,
+        });
       }
     }
 

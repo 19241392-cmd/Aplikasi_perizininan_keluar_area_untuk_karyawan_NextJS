@@ -1,5 +1,6 @@
 import { query } from '@/lib/db';
 import { sendResponse, generateNotifId } from '@/lib/formatters';
+import { sendTelegramNotification } from '@/lib/telegram';
 
 export const dynamic = 'force-dynamic';
 
@@ -120,6 +121,17 @@ export async function POST(request) {
           eventId,
         ]
       );
+      void sendTelegramNotification({
+        title,
+        message,
+        recipientRole: input.recipientRole || 'karyawan',
+        recipientNip: input.recipientNip ?? null,
+        recipientName: input.recipientName ?? null,
+        ticketId: input.ticketId ?? null,
+        type: input.type || 'info',
+        priority: input.priority || 'normal',
+        dedupeKey: eventId || `${input.ticketId || id}|${input.recipientRole || 'karyawan'}|${input.recipientNip || ''}|${input.type || 'info'}`,
+      });
       return sendResponse(true, { id }, 'Notifikasi baru berhasil dibuat', 201);
     }
 
