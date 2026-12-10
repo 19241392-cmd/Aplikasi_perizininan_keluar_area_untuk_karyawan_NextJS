@@ -2819,9 +2819,9 @@ body.theme-dark #mobileAppContainer .mobile-filter-reset-btn {
   }
 
   .mobile-brand-sub {
-    max-width: 90px !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    max-width: none !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
     white-space: nowrap !important;
   }
 
