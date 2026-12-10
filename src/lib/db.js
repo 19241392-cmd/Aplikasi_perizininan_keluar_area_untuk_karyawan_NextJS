@@ -1,66 +1,141 @@
 /**
  * SISTEM PERIZINAN KELUAR AREA - PT PUPUK KUJANG CIKAMPEK
- * Database Connection Pool (MySQL / mysql2/promise)
+ * Database Connection Pool (PostgreSQL / Supabase via node-postgres)
  * Menggunakan singleton globalThis agar aman saat Hot Reload di Next.js dev mode.
  */
 
-import mysql from 'mysql2/promise';
+import { Pool, types } from 'pg';
 
-const dbConfig = {
-  host: process.env.DB_HOST || '127.0.0.1',
-  port: parseInt(process.env.DB_PORT || '3306', 10),
-  user: process.env.DB_USERNAME || 'root',
-  password: process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : '',
-  database: process.env.DB_DATABASE || 'db_perizinan_kujang',
-  charset: process.env.DB_CHARSET || 'utf8mb4',
-  timezone: process.env.DB_TIMEZONE || '+07:00',
-  dateStrings: true,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  enableKeepAlive: true,
-  keepAliveInitialDelay: 0,
-};
+// Pertahankan TIMESTAMP & TIMESTAMPTZ sebagai string agar konsisten dengan format WIB aplikasi
+types.setTypeParser(1114, (val) => val);
+types.setTypeParser(1184, (val) => val);
+
+const connectionString = process.env.DATABASE_URL || '';
+const dbHost = process.env.DB_HOST || '127.0.0.1';
+
+const useSsl =
+  process.env.DB_SSL === 'true' ||
+  process.env.DB_SSL === '1' ||
+  connectionString.includes('supabase.co') ||
+  connectionString.includes('supabase.com') ||
+  connectionString.includes('sslmode=require') ||
+  dbHost.includes('supabase.co') ||
+  dbHost.includes('supabase.com');
+
+const maxConnections = parseInt(
+  process.env.DB_CONNECTION_LIMIT || (process.env.NODE_ENV === 'production' ? '5' : '10'),
+  10
+);
+
+const poolConfig = connectionString
+  ? {
+      connectionString,
+      max: maxConnections,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 15000,
+      ...(useSsl
+        ? {
+            ssl: {
+              rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+            },
+          }
+        : {}),
+    }
+  : {
+      host: dbHost,
+      port: parseInt(process.env.DB_PORT || '5432', 10),
+      user: process.env.DB_USERNAME || 'postgres',
+      password: process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : '',
+      database: process.env.DB_DATABASE || 'postgres',
+      max: maxConnections,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 15000,
+      ...(useSsl
+        ? {
+            ssl: {
+              rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+            },
+          }
+        : {}),
+    };
 
 const globalForDb = globalThis;
 
-export const pool = globalForDb.__kujangMysqlPool || mysql.createPool(dbConfig);
-
-if (process.env.NODE_ENV !== 'production') {
-  globalForDb.__kujangMysqlPool = pool;
-}
+export const pgPool = globalForDb.__kujangPgPool || new Pool(poolConfig);
+globalForDb.__kujangPgPool = pgPool;
 
 /**
- * Eksekusi query SQL dengan prepared statement
+ * Wrapper kompatibel transaksi untuk pool.getConnection()
+ */
+export const pool = {
+  async getConnection() {
+    const client = await pgPool.connect();
+    return {
+      async query(sql, params = []) {
+        const res = await client.query(sql, params);
+        return [res.rows, res];
+      },
+      async execute(sql, params = []) {
+        const res = await client.query(sql, params);
+        return [res.rows, res];
+      },
+      async beginTransaction() {
+        await client.query('BEGIN');
+      },
+      async commit() {
+        await client.query('COMMIT');
+      },
+      async rollback() {
+        await client.query('ROLLBACK');
+      },
+      release() {
+        client.release();
+      },
+    };
+  },
+};
+
+/**
+ * Eksekusi query SQL dengan parameterized statement PostgreSQL ($1, $2, ...)
  * @param {string} sql
  * @param {Array} params
  * @returns {Promise<Array>}
  */
 export async function query(sql, params = []) {
-  const [rows] = await pool.execute(sql, params);
-  return rows;
+  const res = await pgPool.query(sql, params);
+  return res.rows;
 }
 
 /**
- * Uji koneksi ke database MySQL
+ * Uji koneksi ke database PostgreSQL / Supabase
  */
 export async function testDbConnection() {
-  const connection = await pool.getConnection();
+  const client = await pgPool.connect();
   try {
-    const [dbInfo] = await connection.query(
-      'SELECT DATABASE() AS current_db, VERSION() AS mysql_version'
+    const dbInfo = await client.query(
+      'SELECT current_database() AS current_db, version() AS pg_version'
     );
-    const [tables] = await connection.query('SHOW TABLES');
-    const tableNames = tables.map((row) => Object.values(row)[0]);
+    const tablesRes = await client.query(
+      "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename ASC"
+    );
+    const tableNames = tablesRes.rows.map((row) => row.tablename);
+    let maskedHost = dbHost;
+    if (connectionString) {
+      try {
+        maskedHost = new URL(connectionString).hostname;
+      } catch {
+        maskedHost = 'supabase-pooler';
+      }
+    }
     return {
       success: true,
-      host: dbConfig.host,
-      port: dbConfig.port,
-      database: dbInfo[0]?.current_db || dbConfig.database,
-      version: dbInfo[0]?.mysql_version || 'unknown',
+      provider: 'PostgreSQL / Supabase',
+      host: maskedHost,
+      database: dbInfo.rows[0]?.current_db || 'postgres',
+      version: dbInfo.rows[0]?.pg_version || 'unknown',
       tables: tableNames,
     };
   } finally {
-    connection.release();
+    client.release();
   }
 }

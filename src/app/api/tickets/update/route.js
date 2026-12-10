@@ -24,7 +24,7 @@ export async function POST(request) {
     return sendResponse(false, null, 'Parameter ticketId dan action wajib disertakan', 400);
   }
 
-  const rows = await query('SELECT * FROM tickets WHERE id = ?', [ticketId]);
+  const rows = await query('SELECT * FROM tickets WHERE id = $1', [ticketId]);
   const ticket = rows[0];
   if (!ticket) {
     return sendResponse(false, null, `Tiket ${ticketId} tidak ditemukan`, 404);
@@ -44,15 +44,15 @@ export async function POST(request) {
         const approverNote = input.approverNote ?? 'Disetujui.';
 
         await conn.execute(
-          "UPDATE tickets SET status = 'Disetujui', approver_nip = ?, approver_name = ?, approver_title = ?, approver_note = ?, approved_at = NOW() WHERE id = ?",
+          "UPDATE tickets SET status = 'Disetujui', approver_nip = $1, approver_name = $2, approver_title = $3, approver_note = $4, approved_at = NOW(), updated_at = NOW() WHERE id = $5",
           [approverNip, approverName, approverTitle, approverNote, ticketId]
         );
         await conn.execute(
-          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES (?, 'Disetujui oleh atasan', ?, ?, ?)",
+          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Disetujui oleh atasan', $2, $3, $4)",
           [ticketId, nowDisplay, approverName || 'Atasan Peninjau', approverNote]
         );
         await conn.execute(
-          "INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, is_read, created_at) VALUES (?, 'karyawan', ?, ?, 'approver', 'success', 'normal', ?, ?, ?, 0, NOW())",
+          "INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, is_read, created_at) VALUES ($1, 'karyawan', $2, $3, 'approver', 'success', 'normal', $4, $5, $6, 0, NOW())",
           [
             generateNotifId(),
             ticket.applicant_nip,
@@ -81,15 +81,15 @@ export async function POST(request) {
         const approverName = input.approverName ?? ticket.approver_name;
 
         await conn.execute(
-          "UPDATE tickets SET status = 'Ditolak', rejection_reason = ?, approver_note = ? WHERE id = ?",
+          "UPDATE tickets SET status = 'Ditolak', rejection_reason = $1, approver_note = $2, updated_at = NOW() WHERE id = $3",
           [rejectionReason, rejectionReason, ticketId]
         );
         await conn.execute(
-          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES (?, 'Pengajuan Ditolak', ?, ?, ?)",
+          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Pengajuan Ditolak', $2, $3, $4)",
           [ticketId, nowDisplay, approverName || 'Atasan Peninjau', `Alasan: ${rejectionReason}`]
         );
         await conn.execute(
-          "INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, is_read, created_at) VALUES (?, 'karyawan', ?, ?, 'approver', 'error', 'high', ?, ?, ?, 0, NOW())",
+          "INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, is_read, created_at) VALUES ($1, 'karyawan', $2, $3, 'approver', 'error', 'high', $4, $5, $6, 0, NOW())",
           [
             generateNotifId(),
             ticket.applicant_nip,
@@ -118,11 +118,11 @@ export async function POST(request) {
         const cancelledBy = input.cancelledBy || ticket.applicant_name;
 
         await conn.execute(
-          "UPDATE tickets SET status = 'Dibatalkan', cancellation_reason = ? WHERE id = ?",
+          "UPDATE tickets SET status = 'Dibatalkan', cancellation_reason = $1, updated_at = NOW() WHERE id = $2",
           [cancellationReason, ticketId]
         );
         await conn.execute(
-          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES (?, 'Pengajuan Dibatalkan', ?, ?, ?)",
+          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Pengajuan Dibatalkan', $2, $3, $4)",
           [ticketId, nowDisplay, cancelledBy, `Alasan: ${cancellationReason}`]
         );
         break;
@@ -153,11 +153,11 @@ export async function POST(request) {
         const scanOutTime = `${nowDisplay} (${gate})`;
 
         await conn.execute(
-          "UPDATE tickets SET status = 'Sedang di Luar', scan_out_gate = ?, security_officer_out = ?, scan_out_time = ? WHERE id = ?",
+          "UPDATE tickets SET status = 'Sedang di Luar', scan_out_gate = $1, security_officer_out = $2, scan_out_time = $3, updated_at = NOW() WHERE id = $4",
           [gate, officer, scanOutTime, ticketId]
         );
         await conn.execute(
-          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description, gate) VALUES (?, 'Scan Out tercatat', ?, ?, ?, ?)",
+          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description, gate) VALUES ($1, 'Scan Out tercatat', $2, $3, $4, $5)",
           [ticketId, nowDisplay, `${officer} (${gate})`, `Karyawan meninggalkan kawasan pabrik melalui ${gate}.`, gate]
         );
         break;
@@ -171,7 +171,7 @@ export async function POST(request) {
         const lateMinutes = Number(input.lateMinutes || 0);
 
         await conn.execute(
-          "UPDATE tickets SET status = 'Selesai', scan_in_gate = ?, security_officer_in = ?, scan_in_time = ?, is_late = ?, late_minutes = ? WHERE id = ?",
+          "UPDATE tickets SET status = 'Selesai', scan_in_gate = $1, security_officer_in = $2, scan_in_time = $3, is_late = $4, late_minutes = $5, updated_at = NOW() WHERE id = $6",
           [gate, officer, scanInTime, isLate, lateMinutes, ticketId]
         );
         const tlEvent = isLate ? 'Tap In Terlambat' : 'Tap In tercatat';
@@ -180,19 +180,19 @@ export async function POST(request) {
           : `Karyawan kembali tepat waktu ke kawasan pabrik melalui ${gate}.`;
 
         await conn.execute(
-          'INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description, gate) VALUES (?, ?, ?, ?, ?, ?)',
+          'INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description, gate) VALUES ($1, $2, $3, $4, $5, $6)',
           [ticketId, tlEvent, nowDisplay, `${officer} (${gate})`, tlDesc, gate]
         );
 
         if (input.arrivalProofPhoto) {
           await conn.execute(
-            'INSERT INTO ticket_arrival_proofs (ticket_id, photo_url, caption, uploaded_at) VALUES (?, ?, ?, NOW())',
+            'INSERT INTO ticket_arrival_proofs (ticket_id, photo_url, caption, uploaded_at) VALUES ($1, $2, $3, NOW())',
             [ticketId, input.arrivalProofPhoto, input.photoCaption || 'Foto verifikasi kehadiran di pos jaga']
           );
         }
 
         await conn.execute(
-          "UPDATE ticket_extensions SET status = 'Diselesaikan', decided_at = NOW() WHERE ticket_id = ? AND status = 'Menunggu Persetujuan'",
+          "UPDATE ticket_extensions SET status = 'Diselesaikan', decided_at = NOW() WHERE ticket_id = $1 AND status = 'Menunggu Persetujuan'",
           [ticketId]
         );
         break;
@@ -207,23 +207,23 @@ export async function POST(request) {
         }
 
         const [existingPending] = await conn.execute(
-          "SELECT id FROM ticket_extensions WHERE ticket_id = ? AND status = 'Menunggu Persetujuan' LIMIT 1",
+          "SELECT id FROM ticket_extensions WHERE ticket_id = $1 AND status = 'Menunggu Persetujuan' LIMIT 1",
           [ticketId]
         );
         const newTimeMysql = toMysqlDatetime(newEstimatedReturn);
 
         if (existingPending.length > 0) {
           await conn.execute(
-            'UPDATE ticket_extensions SET new_estimated_return = ?, extension_reason = ?, requested_at = NOW() WHERE id = ?',
+            'UPDATE ticket_extensions SET new_estimated_return = $1, extension_reason = $2, requested_at = NOW() WHERE id = $3',
             [newTimeMysql, extensionReason, existingPending[0].id]
           );
         } else {
           await conn.execute(
-            "INSERT INTO ticket_extensions (ticket_id, new_estimated_return, extension_reason, status, requested_at) VALUES (?, ?, ?, 'Menunggu Persetujuan', NOW())",
+            "INSERT INTO ticket_extensions (ticket_id, new_estimated_return, extension_reason, status, requested_at) VALUES ($1, $2, $3, 'Menunggu Persetujuan', NOW())",
             [ticketId, newTimeMysql, extensionReason]
           );
           await conn.execute(
-            "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES (?, 'Permohonan Perpanjangan Diajukan', ?, ?, ?)",
+            "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Permohonan Perpanjangan Diajukan', $2, $3, $4)",
             [ticketId, nowDisplay, ticket.applicant_name, `Perpanjangan s/d ${newEstimatedReturn}. Alasan: ${extensionReason}`]
           );
         }
@@ -236,21 +236,21 @@ export async function POST(request) {
         const note = input.note ?? 'Perpanjangan disetujui.';
 
         const [extRows] = extensionId > 0
-          ? await conn.execute('SELECT * FROM ticket_extensions WHERE id = ?', [extensionId])
-          : await conn.execute("SELECT * FROM ticket_extensions WHERE ticket_id = ? AND status = 'Menunggu Persetujuan' ORDER BY id DESC LIMIT 1", [ticketId]);
+          ? await conn.execute('SELECT * FROM ticket_extensions WHERE id = $1', [extensionId])
+          : await conn.execute("SELECT * FROM ticket_extensions WHERE ticket_id = $1 AND status = 'Menunggu Persetujuan' ORDER BY id DESC LIMIT 1", [ticketId]);
 
         const extData = extRows[0];
         if (extData) {
           await conn.execute(
-            "UPDATE ticket_extensions SET status = 'Disetujui', approver_note = ?, decided_at = NOW() WHERE id = ?",
+            "UPDATE ticket_extensions SET status = 'Disetujui', approver_note = $1, decided_at = NOW() WHERE id = $2",
             [note, extData.id]
           );
-          await conn.execute('UPDATE tickets SET estimated_return = ? WHERE id = ?', [
+          await conn.execute('UPDATE tickets SET estimated_return = $1, updated_at = NOW() WHERE id = $2', [
             extData.new_estimated_return,
             ticketId,
           ]);
           await conn.execute(
-            "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES (?, 'Perpanjangan Waktu Disetujui', ?, ?, ?)",
+            "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Perpanjangan Waktu Disetujui', $2, $3, $4)",
             [ticketId, nowDisplay, approverName, `Estimasi kembali diperbarui s/d ${extData.new_estimated_return}. Catatan: ${note}`]
           );
         }
@@ -263,17 +263,17 @@ export async function POST(request) {
         const note = input.note ?? 'Perpanjangan ditolak, harap kembali segera.';
 
         const [extRows] = extensionId > 0
-          ? await conn.execute('SELECT * FROM ticket_extensions WHERE id = ?', [extensionId])
-          : await conn.execute("SELECT * FROM ticket_extensions WHERE ticket_id = ? AND status = 'Menunggu Persetujuan' ORDER BY id DESC LIMIT 1", [ticketId]);
+          ? await conn.execute('SELECT * FROM ticket_extensions WHERE id = $1', [extensionId])
+          : await conn.execute("SELECT * FROM ticket_extensions WHERE ticket_id = $1 AND status = 'Menunggu Persetujuan' ORDER BY id DESC LIMIT 1", [ticketId]);
 
         const extData = extRows[0];
         if (extData) {
           await conn.execute(
-            "UPDATE ticket_extensions SET status = 'Ditolak', approver_note = ?, decided_at = NOW() WHERE id = ?",
+            "UPDATE ticket_extensions SET status = 'Ditolak', approver_note = $1, decided_at = NOW() WHERE id = $2",
             [note, extData.id]
           );
           await conn.execute(
-            "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES (?, 'Perpanjangan Waktu Ditolak', ?, ?, ?)",
+            "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Perpanjangan Waktu Ditolak', $2, $3, $4)",
             [ticketId, nowDisplay, approverName, `Permohonan perpanjangan ditolak. Catatan: ${note}`]
           );
         }
@@ -282,11 +282,11 @@ export async function POST(request) {
 
       case 'cancel_extension': {
         await conn.execute(
-          "UPDATE ticket_extensions SET status = 'Dibatalkan', decided_at = NOW() WHERE ticket_id = ? AND status = 'Menunggu Persetujuan'",
+          "UPDATE ticket_extensions SET status = 'Dibatalkan', decided_at = NOW() WHERE ticket_id = $1 AND status = 'Menunggu Persetujuan'",
           [ticketId]
         );
         await conn.execute(
-          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES (?, 'Perpanjangan Dibatalkan', ?, ?, 'Permohonan perpanjangan waktu dibatalkan mandiri sebelum disetujui Atasan.')",
+          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Perpanjangan Dibatalkan', $2, $3, 'Permohonan perpanjangan waktu dibatalkan mandiri sebelum disetujui Atasan.')",
           [ticketId, nowDisplay, ticket.applicant_name]
         );
         break;
@@ -300,11 +300,11 @@ export async function POST(request) {
           return sendResponse(false, null, 'NIP anggota wajib disertakan', 400);
         }
         await conn.execute(
-          "UPDATE ticket_members SET status = 'batal' WHERE ticket_id = ? AND nip = ?",
+          "UPDATE ticket_members SET status = 'batal' WHERE ticket_id = $1 AND nip = $2",
           [ticketId, memberNip]
         );
         await conn.execute(
-          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES (?, 'Anggota Mundur dari Tim', ?, ?, ?)",
+          "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Anggota Mundur dari Tim', $2, $3, $4)",
           [
             ticketId,
             nowDisplay,

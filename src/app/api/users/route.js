@@ -11,7 +11,7 @@ async function ensureEmergencyPinColumn() {
     hasCheckedPinColumn = true;
   } catch {
     try {
-      await query('ALTER TABLE users ADD COLUMN emergency_pin VARCHAR(20) NULL');
+      await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_pin VARCHAR(20) NULL');
       hasCheckedPinColumn = true;
     } catch {
       // Ignore if column already exists or user lacks ALTER privilege
@@ -32,12 +32,12 @@ export async function GET(request) {
     const params = [];
 
     if (roleKey) {
-      clauses.push('role_key = ?');
       params.push(roleKey);
+      clauses.push(`role_key = $${params.length}`);
     }
     if (status) {
-      clauses.push('status = ?');
       params.push(status);
+      clauses.push(`status = $${params.length}`);
     }
     if (clauses.length > 0) {
       sql += ' WHERE ' + clauses.join(' AND ');
@@ -94,8 +94,8 @@ export async function POST(request) {
       }
 
       const rows = await query(
-        'SELECT * FROM users WHERE username = ? OR nip = ? OR email = ? LIMIT 1',
-        [identifier, identifier, identifier]
+        'SELECT * FROM users WHERE username = $1 OR nip = $1 OR email = $1 LIMIT 1',
+        [identifier]
       );
       const user = rows[0];
 
@@ -120,7 +120,7 @@ export async function POST(request) {
 
       const p = getWibParts(new Date());
       const nowDisplay = `Hari ini, ${p.hours}:${p.minutes} WIB`;
-      await query('UPDATE users SET last_login = ? WHERE id = ?', [nowDisplay, user.id]);
+      await query('UPDATE users SET last_login = $1 WHERE id = $2', [nowDisplay, user.id]);
 
       const userSession = {
         id: user.id,
@@ -154,7 +154,7 @@ export async function POST(request) {
         return sendResponse(false, null, 'kujangId/nip dan avatar wajib disertakan', 400);
       }
       await query(
-        'UPDATE users SET avatar = ? WHERE kujang_id = ? OR nip = ?',
+        'UPDATE users SET avatar = $1 WHERE kujang_id = $2 OR nip = $3',
         [avatar, kujangId, nip]
       );
       return sendResponse(true, { kujangId, nip, avatar }, 'Foto profil berhasil diperbarui');
@@ -168,7 +168,7 @@ export async function POST(request) {
         return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
       }
       const rows = await query(
-        'SELECT nip, kujang_id, name, email, emergency_pin FROM users WHERE nip = ? OR kujang_id = ? LIMIT 1',
+        'SELECT nip, kujang_id, name, email, emergency_pin FROM users WHERE nip = $1 OR kujang_id = $2 LIMIT 1',
         [nip, kujangId]
       );
       const user = rows[0];
@@ -198,7 +198,7 @@ export async function POST(request) {
         return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
       }
       const rows = await query(
-        'SELECT nip, kujang_id, name, email FROM users WHERE nip = ? OR kujang_id = ? LIMIT 1',
+        'SELECT nip, kujang_id, name, email FROM users WHERE nip = $1 OR kujang_id = $2 LIMIT 1',
         [nip, kujangId]
       );
       const user = rows[0];
@@ -238,7 +238,7 @@ export async function POST(request) {
       if (!/^\d{6}$/.test(otpInput)) {
         return sendResponse(false, null, 'Masukkan 6 digit kode OTP email yang valid', 400);
       }
-      const rows = await query('SELECT nip FROM users WHERE nip = ? OR kujang_id = ? LIMIT 1', [nip, kujangId]);
+      const rows = await query('SELECT nip FROM users WHERE nip = $1 OR kujang_id = $2 LIMIT 1', [nip, kujangId]);
       const user = rows[0];
       if (!user) {
         return sendResponse(false, null, 'Akun atasan tidak ditemukan', 404);
@@ -276,7 +276,7 @@ export async function POST(request) {
         return sendResponse(false, null, 'PIN Otorisasi Atasan wajib terdiri dari 6 digit angka', 400);
       }
       const rows = await query(
-        'SELECT nip, emergency_pin FROM users WHERE nip = ? OR kujang_id = ? LIMIT 1',
+        'SELECT nip, emergency_pin FROM users WHERE nip = $1 OR kujang_id = $2 LIMIT 1',
         [nip, kujangId]
       );
       const user = rows[0];
@@ -292,7 +292,7 @@ export async function POST(request) {
       if (currentPin && pin === currentPin) {
         return sendResponse(false, null, 'PIN baru sebaiknya berbeda dari PIN lama Anda', 400);
       }
-      await query('UPDATE users SET emergency_pin = ? WHERE nip = ?', [pin, user.nip]);
+      await query('UPDATE users SET emergency_pin = $1 WHERE nip = $2', [pin, user.nip]);
       store.delete(String(user.nip));
       return sendResponse(true, { nip: user.nip, kujangId, hasPin: true }, 'PIN Otorisasi Atasan berhasil direset via Email');
     }
@@ -310,7 +310,7 @@ export async function POST(request) {
         return sendResponse(false, null, 'PIN Otorisasi Atasan wajib terdiri dari 6 digit angka', 400);
       }
       const existingRows = await query(
-        'SELECT emergency_pin FROM users WHERE nip = ? OR kujang_id = ? LIMIT 1',
+        'SELECT emergency_pin FROM users WHERE nip = $1 OR kujang_id = $2 LIMIT 1',
         [nip, kujangId]
       );
       const currentPin = existingRows[0]?.emergency_pin ? String(existingRows[0].emergency_pin).trim() : '';
@@ -326,7 +326,7 @@ export async function POST(request) {
         }
       }
       await query(
-        'UPDATE users SET emergency_pin = ? WHERE nip = ? OR kujang_id = ?',
+        'UPDATE users SET emergency_pin = $1 WHERE nip = $2 OR kujang_id = $3',
         [pin, nip, kujangId]
       );
       return sendResponse(true, { nip, kujangId, hasPin: true }, 'PIN Otorisasi Atasan berhasil disimpan');
@@ -342,11 +342,11 @@ export async function POST(request) {
       }
       let rows = [];
       if (approverNip) {
-        rows = await query('SELECT id, nip, name, emergency_pin FROM users WHERE nip = ? LIMIT 1', [approverNip]);
+        rows = await query('SELECT id, nip, name, emergency_pin FROM users WHERE nip = $1 LIMIT 1', [approverNip]);
       }
       if (!rows.length && approverName) {
         rows = await query(
-          'SELECT id, nip, name, emergency_pin FROM users WHERE name LIKE ? AND (role_key = "approver" OR role_key = "approver2") LIMIT 1',
+          "SELECT id, nip, name, emergency_pin FROM users WHERE name ILIKE $1 AND (role_key = 'approver' OR role_key = 'approver2') LIMIT 1",
           [`%${approverName}%`]
         );
       }

@@ -19,7 +19,7 @@ export async function GET(request) {
     let sql = 'SELECT * FROM tickets';
     const params = [];
     if (ticketId) {
-      sql += ' WHERE id = ?';
+      sql += ' WHERE id = $1';
       params.push(ticketId);
     }
     sql += ' ORDER BY created_at DESC';
@@ -30,7 +30,7 @@ export async function GET(request) {
     }
 
     const ticketIds = rawTickets.map((t) => t.id);
-    const placeholders = ticketIds.map(() => '?').join(',');
+    const placeholders = ticketIds.map((_, i) => `$${i + 1}`).join(',');
 
     const [allTimelines, allMembers, allExtensions, allProofs, allSoft] = await Promise.all([
       query(`SELECT * FROM ticket_timeline WHERE ticket_id IN (${placeholders}) ORDER BY id ASC`, ticketIds),
@@ -342,7 +342,7 @@ export async function POST(request) {
   try {
     await conn.beginTransaction();
 
-    const [existsRows] = await conn.execute('SELECT id, status, planned_exit FROM tickets WHERE id = ? LIMIT 1', [ticketId]);
+    const [existsRows] = await conn.execute('SELECT id, status, planned_exit FROM tickets WHERE id = $1 LIMIT 1', [ticketId]);
     const ticketAlreadyExists = existsRows.length > 0;
 
     if (input.updateOnly && !ticketAlreadyExists) {
@@ -396,42 +396,42 @@ export async function POST(request) {
         arrival_reported_time, arrival_reported_at, time_frozen,
         document_name, document_url, created_at
       ) VALUES (
-        ?, ?, ?, ?, ?,
-        ?, ?, ?, ?, ?, ?,
-        ?, ?, ?, ?, ?,
-        ?, ?, ?, ?,
-        ?, ?, ?,
-        ?, ?,
-        ?, ?, ?,
-        ?, ?, ?,
-        ?, ?, ?,
-        ?, ?, ?,
-        ?, ?, NOW()
+        $1, $2, $3, $4, $5,
+        $6, $7, $8, $9, $10, $11,
+        $12, $13, $14, $15, $16,
+        $17, $18, $19, $20,
+        $21, $22, $23,
+        $24, $25,
+        $26, $27, $28,
+        $29, $30, $31,
+        $32, $33, $34,
+        $35, $36, $37,
+        $38, $39, NOW()
       )
-      ON DUPLICATE KEY UPDATE
-        category = VALUES(category),
-        type = VALUES(type),
-        destination = VALUES(destination),
-        reason = VALUES(reason),
-        planned_exit = VALUES(planned_exit),
-        estimated_return = VALUES(estimated_return),
-        status = VALUES(status),
-        approver_nip = COALESCE(VALUES(approver_nip), approver_nip),
-        approver_name = COALESCE(VALUES(approver_name), approver_name),
-        approver_title = COALESCE(VALUES(approver_title), approver_title),
-        approver_note = COALESCE(VALUES(approver_note), approver_note),
-        scan_out_gate = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat') THEN NULL ELSE COALESCE(VALUES(scan_out_gate), scan_out_gate) END,
-        security_officer_out = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat') THEN NULL ELSE COALESCE(VALUES(security_officer_out), security_officer_out) END,
-        scan_out_time = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat') THEN NULL ELSE COALESCE(VALUES(scan_out_time), scan_out_time) END,
-        scan_in_gate = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(VALUES(scan_in_gate), scan_in_gate) END,
-        security_officer_in = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(VALUES(security_officer_in), security_officer_in) END,
-        scan_in_time = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(VALUES(scan_in_time), scan_in_time) END,
-        tap_in_time = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(VALUES(tap_in_time), tap_in_time) END,
-        tap_in_member = COALESCE(VALUES(tap_in_member), tap_in_member),
-        tap_in_nip = COALESCE(VALUES(tap_in_nip), tap_in_nip),
-        arrival_reported_time = COALESCE(VALUES(arrival_reported_time), arrival_reported_time),
-        arrival_reported_at = COALESCE(VALUES(arrival_reported_at), arrival_reported_at),
-        time_frozen = VALUES(time_frozen),
+      ON CONFLICT (id) DO UPDATE SET
+        category = EXCLUDED.category,
+        type = EXCLUDED.type,
+        destination = EXCLUDED.destination,
+        reason = EXCLUDED.reason,
+        planned_exit = EXCLUDED.planned_exit,
+        estimated_return = EXCLUDED.estimated_return,
+        status = EXCLUDED.status,
+        approver_nip = COALESCE(EXCLUDED.approver_nip, tickets.approver_nip),
+        approver_name = COALESCE(EXCLUDED.approver_name, tickets.approver_name),
+        approver_title = COALESCE(EXCLUDED.approver_title, tickets.approver_title),
+        approver_note = COALESCE(EXCLUDED.approver_note, tickets.approver_note),
+        scan_out_gate = CASE WHEN EXCLUDED.status IN ('Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat') THEN NULL ELSE COALESCE(EXCLUDED.scan_out_gate, tickets.scan_out_gate) END,
+        security_officer_out = CASE WHEN EXCLUDED.status IN ('Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat') THEN NULL ELSE COALESCE(EXCLUDED.security_officer_out, tickets.security_officer_out) END,
+        scan_out_time = CASE WHEN EXCLUDED.status IN ('Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat') THEN NULL ELSE COALESCE(EXCLUDED.scan_out_time, tickets.scan_out_time) END,
+        scan_in_gate = CASE WHEN EXCLUDED.status IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(EXCLUDED.scan_in_gate, tickets.scan_in_gate) END,
+        security_officer_in = CASE WHEN EXCLUDED.status IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(EXCLUDED.security_officer_in, tickets.security_officer_in) END,
+        scan_in_time = CASE WHEN EXCLUDED.status IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(EXCLUDED.scan_in_time, tickets.scan_in_time) END,
+        tap_in_time = CASE WHEN EXCLUDED.status IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(EXCLUDED.tap_in_time, tickets.tap_in_time) END,
+        tap_in_member = COALESCE(EXCLUDED.tap_in_member, tickets.tap_in_member),
+        tap_in_nip = COALESCE(EXCLUDED.tap_in_nip, tickets.tap_in_nip),
+        arrival_reported_time = COALESCE(EXCLUDED.arrival_reported_time, tickets.arrival_reported_time),
+        arrival_reported_at = COALESCE(EXCLUDED.arrival_reported_at, tickets.arrival_reported_at),
+        time_frozen = EXCLUDED.time_frozen,
         updated_at = NOW()`,
       [
         ticketId,
@@ -484,17 +484,17 @@ export async function POST(request) {
           ? 'batal'
           : 'aktif';
         const [chk] = await conn.execute(
-          'SELECT id FROM ticket_members WHERE ticket_id = ? AND nip = ?',
+          'SELECT id FROM ticket_members WHERE ticket_id = $1 AND nip = $2',
           [ticketId, mbr.nip]
         );
         if (chk.length > 0) {
           await conn.execute(
-            'UPDATE ticket_members SET status = ?, name = ?, department = ?, role = ? WHERE ticket_id = ? AND nip = ?',
+            'UPDATE ticket_members SET status = $1, name = $2, department = $3, role = $4 WHERE ticket_id = $5 AND nip = $6',
             [mbrStatus, mbr.name, mbr.department || department, mbr.role || 'Anggota', ticketId, mbr.nip]
           );
         } else {
           await conn.execute(
-            'INSERT INTO ticket_members (ticket_id, nip, name, department, role, status) VALUES (?, ?, ?, ?, ?, ?)',
+            'INSERT INTO ticket_members (ticket_id, nip, name, department, role, status) VALUES ($1, $2, $3, $4, $5, $6)',
             [ticketId, mbr.nip, mbr.name, mbr.department || department, mbr.role || 'Anggota', mbrStatus]
           );
         }
@@ -508,12 +508,12 @@ export async function POST(request) {
         const evName = tl.event || '';
         const evTime = tl.time || currentTimeDisplay;
         const [chkTl] = await conn.execute(
-          'SELECT id FROM ticket_timeline WHERE ticket_id = ? AND event = ? AND event_time = ?',
+          'SELECT id FROM ticket_timeline WHERE ticket_id = $1 AND event = $2 AND event_time = $3',
           [ticketId, evName, evTime]
         );
         if (chkTl.length === 0) {
           await conn.execute(
-            'INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description, gate) VALUES (?, ?, ?, ?, ?, ?)',
+            'INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description, gate) VALUES ($1, $2, $3, $4, $5, $6)',
             [ticketId, evName, evTime, tl.by || applicantName, tl.desc || `${category} — ${type}`, tl.gate ?? null]
           );
         }
@@ -521,7 +521,7 @@ export async function POST(request) {
     } else {
       const initEvent = isEmergency ? 'Pengajuan Darurat Tercatat' : 'Pengajuan dibuat';
       const [chkTl] = await conn.execute(
-        'SELECT id FROM ticket_timeline WHERE ticket_id = ? AND event = ? AND event_time = ?',
+        'SELECT id FROM ticket_timeline WHERE ticket_id = $1 AND event = $2 AND event_time = $3',
         [ticketId, initEvent, currentTimeDisplay]
       );
       if (chkTl.length === 0) {
@@ -529,7 +529,7 @@ export async function POST(request) {
           ? 'Izin darurat keluar area pabrik langsung menuju pos pengamanan'
           : `${category} — ${type}`;
         await conn.execute(
-          'INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description, gate) VALUES (?, ?, ?, ?, ?, ?)',
+          'INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description, gate) VALUES ($1, $2, $3, $4, $5, $6)',
           [ticketId, initEvent, currentTimeDisplay, applicantName, initDesc, null]
         );
       }
@@ -539,7 +539,7 @@ export async function POST(request) {
     const isFinalStatus = FINAL_STATUSES.includes(status);
     if (!ticketAlreadyExists && !input.updateOnly && !isFinalStatus && (input.approverNip || input.approverName)) {
       const [chkNotif] = await conn.execute(
-        "SELECT id FROM notifications WHERE ticket_id = ? AND recipient_role = 'approver'",
+        "SELECT id FROM notifications WHERE ticket_id = $1 AND recipient_role = 'approver'",
         [ticketId]
       );
       if (chkNotif.length === 0) {
@@ -548,7 +548,7 @@ export async function POST(request) {
           : `Permohonan Izin Baru: ${applicantName}`;
         const notifMsg = `${applicantName} mengajukan izin ${category} (${destination}) untuk keperluan: ${reason}`;
         await conn.execute(
-          "INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, is_read, created_at) VALUES (?, 'approver', ?, ?, 'karyawan', ?, ?, ?, ?, ?, 0, NOW())",
+          "INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, is_read, created_at) VALUES ($1, 'approver', $2, $3, 'karyawan', $4, $5, $6, $7, $8, 0, NOW())",
           [
             generateNotifId(),
             input.approverNip ?? null,
@@ -577,7 +577,10 @@ export async function POST(request) {
     // Soft deletes sync
     const upsertSoftDelete = async (role, nip) => {
       await conn.execute(
-        'INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at) VALUES (?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE deleted_at = NOW()',
+        `INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at)
+         VALUES ($1, $2, $3, NOW())
+         ON CONFLICT (ticket_id, deleted_by_role, deleted_by_nip)
+         DO UPDATE SET deleted_at = NOW()`,
         [ticketId, role, nip]
       );
     };
@@ -607,15 +610,16 @@ export async function POST(request) {
 
     await conn.execute(
       `UPDATE tickets SET
-        is_late = ?, late_minutes = ?,
-        approved_at = COALESCE(approved_at, ?),
-        rejection_reason = COALESCE(?, rejection_reason),
-        cancellation_reason = COALESCE(?, cancellation_reason),
-        emergency_authorizer_nip = COALESCE(?, emergency_authorizer_nip),
-        emergency_authorizer_name = COALESCE(?, emergency_authorizer_name),
-        emergency_authorizer_phone = COALESCE(?, emergency_authorizer_phone),
-        emergency_authorization_note = COALESCE(?, emergency_authorization_note)
-      WHERE id = ?`,
+        is_late = $1, late_minutes = $2,
+        approved_at = COALESCE(approved_at, $3),
+        rejection_reason = COALESCE($4, rejection_reason),
+        cancellation_reason = COALESCE($5, cancellation_reason),
+        emergency_authorizer_nip = COALESCE($6, emergency_authorizer_nip),
+        emergency_authorizer_name = COALESCE($7, emergency_authorizer_name),
+        emergency_authorizer_phone = COALESCE($8, emergency_authorizer_phone),
+        emergency_authorization_note = COALESCE($9, emergency_authorization_note),
+        updated_at = NOW()
+      WHERE id = $10`,
       [
         input.isLate ? 1 : 0,
         Math.max(0, Number(input.lateMinutes || 0)),
@@ -640,17 +644,17 @@ export async function POST(request) {
       const extReason = String(input.pendingExtension.reason || '').trim();
       if (extTimeMysql && extReason) {
         const [existingExt] = await conn.execute(
-          "SELECT id FROM ticket_extensions WHERE ticket_id = ? AND status = 'Menunggu Persetujuan' LIMIT 1",
+          "SELECT id FROM ticket_extensions WHERE ticket_id = $1 AND status = 'Menunggu Persetujuan' LIMIT 1",
           [ticketId]
         );
         if (existingExt.length > 0) {
           await conn.execute(
-            'UPDATE ticket_extensions SET new_estimated_return = ?, extension_reason = ? WHERE id = ?',
+            'UPDATE ticket_extensions SET new_estimated_return = $1, extension_reason = $2 WHERE id = $3',
             [extTimeMysql, extReason, existingExt[0].id]
           );
         } else {
           await conn.execute(
-            "INSERT INTO ticket_extensions (ticket_id, new_estimated_return, extension_reason, status, requested_at) VALUES (?, ?, ?, 'Menunggu Persetujuan', NOW())",
+            "INSERT INTO ticket_extensions (ticket_id, new_estimated_return, extension_reason, status, requested_at) VALUES ($1, $2, $3, 'Menunggu Persetujuan', NOW())",
             [ticketId, extTimeMysql, extReason]
           );
         }
@@ -661,7 +665,7 @@ export async function POST(request) {
       const resolvedSt = String(input.extensionResolvedStatus).trim();
       if (['Disetujui', 'Ditolak', 'Dibatalkan', 'Diselesaikan'].includes(resolvedSt)) {
         await conn.execute(
-          "UPDATE ticket_extensions SET status = ?, approver_nip = COALESCE(?, approver_nip), approver_name = COALESCE(?, approver_name), decided_at = NOW() WHERE ticket_id = ? AND status = 'Menunggu Persetujuan'",
+          "UPDATE ticket_extensions SET status = $1, approver_nip = COALESCE($2, approver_nip), approver_name = COALESCE($3, approver_name), decided_at = NOW() WHERE ticket_id = $4 AND status = 'Menunggu Persetujuan'",
           [resolvedSt, input.approverNip ?? null, input.approverName ?? null, ticketId]
         );
       }
@@ -675,12 +679,12 @@ export async function POST(request) {
         note: input.arrivalProofNote || null,
       });
       const [latestProof] = await conn.execute(
-        'SELECT id, photo_url FROM ticket_arrival_proofs WHERE ticket_id = ? ORDER BY id DESC LIMIT 1',
+        'SELECT id, photo_url FROM ticket_arrival_proofs WHERE ticket_id = $1 ORDER BY id DESC LIMIT 1',
         [ticketId]
       );
       if (!latestProof[0] || latestProof[0].photo_url !== proofPhotoUrl) {
         await conn.execute(
-          'INSERT INTO ticket_arrival_proofs (ticket_id, photo_url, caption, uploaded_at) VALUES (?, ?, ?, NOW())',
+          'INSERT INTO ticket_arrival_proofs (ticket_id, photo_url, caption, uploaded_at) VALUES ($1, $2, $3, NOW())',
           [ticketId, proofPhotoUrl, proofCaption]
         );
       }
@@ -690,7 +694,7 @@ export async function POST(request) {
     return sendResponse(
       true,
       { id: ticketId, status },
-      'Tiket berhasil disinkronisasi ke database MySQL',
+      'Tiket berhasil disinkronisasi ke database PostgreSQL',
       200
     );
   } catch (error) {

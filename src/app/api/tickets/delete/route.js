@@ -29,7 +29,7 @@ export async function POST(request) {
 
   try {
     if (action === 'purge') {
-      const placeholders = ticketIds.map(() => '?').join(',');
+      const placeholders = ticketIds.map((_, i) => `$${i + 1}`).join(',');
       await query(`DELETE FROM tickets WHERE id IN (${placeholders})`, ticketIds);
       return sendResponse(
         true,
@@ -43,7 +43,10 @@ export async function POST(request) {
       await conn.beginTransaction();
       for (const tid of ticketIds) {
         await conn.execute(
-          'INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at) VALUES (?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE deleted_at = NOW()',
+          `INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at)
+           VALUES ($1, $2, $3, NOW())
+           ON CONFLICT (ticket_id, deleted_by_role, deleted_by_nip)
+           DO UPDATE SET deleted_at = NOW()`,
           [tid, role, nip]
         );
       }

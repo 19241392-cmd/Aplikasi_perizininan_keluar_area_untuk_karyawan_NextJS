@@ -857,3 +857,325 @@ body.theme-dark .portal-user-option:hover,
 }
 
 
+
+/* ==========================================================================
+   KUJANG ID IDENTITY PROVIDER (WEB & MOBILE)
+   ========================================================================== */
+.kujang-auth-overlay.kujang-idp-page {
+  background: #f8fafc !important;
+  background-image: none !important;
+  color: #0f172a !important;
+  padding: 2rem 1rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.kujang-idp-shell {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.kujang-idp-brand {
+  text-align: center;
+  margin-bottom: 1.35rem;
+}
+
+.kujang-idp-brand-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #2563eb;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.kujang-idp-brand-sub {
+  font-size: 0.8125rem;
+  color: #64748b;
+  margin-top: 0.25rem;
+  font-weight: 500;
+}
+
+.kujang-idp-card {
+  width: 100%;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+  padding: 1.75rem 1.75rem 1.5rem;
+}
+
+.kujang-idp-heading {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+}
+
+.kujang-idp-heading-provider {
+  color: #2563eb;
+  font-weight: 700;
+  margin-top: 0.1rem;
+}
+
+.kujang-idp-subheading {
+  font-size: 0.8125rem;
+  color: #64748b;
+  margin-top: 0.3rem;
+  margin-bottom: 1.25rem;
+}
+
+.kujang-idp-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.kujang-idp-provider-btn {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.55rem 0.9rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #1e293b;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.kujang-idp-provider-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.kujang-idp-provider-btn:active {
+  transform: scale(0.99);
+}
+
+.kujang-idp-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kujang-idp-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.15rem 0;
+  color: #94a3b8;
+  font-size: 0.78rem;
+}
+
+.kujang-idp-divider::before,
+.kujang-idp-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.kujang-idp-info-box {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 0.7rem 0.85rem;
+  color: #1d4ed8;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  margin-bottom: 1.15rem;
+}
+
+.kujang-idp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.kujang-idp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.kujang-idp-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.kujang-idp-input {
+  width: 100%;
+  height: 40px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: #0f172a !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.kujang-idp-input::placeholder {
+  color: #94a3b8;
+}
+
+.kujang-idp-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.kujang-idp-pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.kujang-idp-input-pass {
+  padding-right: 2.5rem;
+}
+
+.kujang-idp-eye-btn {
+  position: absolute;
+  right: 0.55rem;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem;
+}
+
+.kujang-idp-eye-btn:hover {
+  color: #0f172a;
+}
+
+.kujang-idp-error {
+  background: #fef2f2;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+  color: #b91c1c;
+  font-size: 0.775rem;
+  font-weight: 600;
+}
+
+.kujang-idp-submit {
+  width: 100%;
+  height: 42px;
+  margin-top: 0.2rem;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.kujang-idp-submit:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.kujang-idp-submit:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.kujang-idp-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.kujang-idp-back-link {
+  width: 100%;
+  margin-top: 1rem;
+  background: transparent;
+  border: none;
+  color: #2563eb;
+  font-size: 0.85rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.kujang-idp-back-link:hover {
+  text-decoration: underline;
+}
+
+.kujang-idp-legal {
+  margin-top: 1rem;
+  text-align: center;
+  font-size: 0.71rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.kujang-idp-demo-strip {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.kujang-idp-demo-label {
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 600;
+  margin-right: 0.15rem;
+}
+
+.kujang-idp-demo-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  padding: 0.25rem 0.65rem;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.kujang-idp-demo-chip:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+@media (max-width: 576px) {
+  .kujang-auth-overlay.kujang-idp-page {
+    padding: 1.5rem 1rem !important;
+    align-items: center !important;
+    background: #f8fafc !important;
+  }
+  .kujang-idp-card {
+    padding: 1.4rem 1.2rem 1.25rem;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+  }
+}

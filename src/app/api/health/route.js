@@ -10,7 +10,7 @@ export async function GET() {
       {
         success: true,
         data: info,
-        message: 'Koneksi database MySQL aktif',
+        message: 'Koneksi database PostgreSQL (Supabase) aktif',
       },
       { status: 200 }
     );
@@ -19,7 +19,7 @@ export async function GET() {
       {
         success: false,
         data: null,
-        message: 'Gagal terkoneksi ke database MySQL: ' + error.message,
+        message: 'Gagal terkoneksi ke database PostgreSQL: ' + error.message,
       },
       { status: 500 }
     );
