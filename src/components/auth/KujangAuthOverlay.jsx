@@ -77,6 +77,11 @@ function ProviderIcon({ providerKey }) {
 }
 
 export default function KujangAuthOverlay({ visible, onLoginSuccess }) {
+  if (!visible) return null;
+  return <KujangAuthOverlayContent onLoginSuccess={onLoginSuccess} />;
+}
+
+function KujangAuthOverlayContent({ onLoginSuccess }) {
   const [step, setStep] = useState('methods'); // 'methods' | 'provider' | 'otp'
   const [selectedProviderKey, setSelectedProviderKey] = useState(null);
 
@@ -113,8 +118,6 @@ export default function KujangAuthOverlay({ visible, onLoginSuccess }) {
     }, 1000);
     return () => clearInterval(timer);
   }, [lockSecondsLeft]);
-
-  if (!visible) return null;
 
   const activeProvider = PROVIDERS.find((p) => p.key === selectedProviderKey) || null;
 
