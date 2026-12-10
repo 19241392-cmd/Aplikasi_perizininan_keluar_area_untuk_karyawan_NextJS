@@ -1,8 +1,15 @@
+import { Inter } from "next/font/google";
 import "../styles/globals.css";
 import "../styles/style.css";
 import "../styles/auth.css";
 import "../styles/mobile.css";
 import "../styles/motion.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const viewport = {
   width: "device-width",
@@ -22,7 +29,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id" suppressHydrationWarning>
+    <html lang="id" className={inter.variable} suppressHydrationWarning>
       <head>
         <meta httpEquiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
         <meta httpEquiv="Pragma" content="no-cache" />

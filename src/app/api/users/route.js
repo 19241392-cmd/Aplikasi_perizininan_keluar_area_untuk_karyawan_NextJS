@@ -1,5 +1,6 @@
 import { query } from '@/lib/db';
 import { sendResponse, getWibParts } from '@/lib/formatters';
+import { sendTelegramNotification } from '@/lib/telegram';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export async function GET(request) {
     const status = searchParams.get('status')?.trim() || null;
 
     let sql =
-      'SELECT id, kujang_id, nip, username, name, email, phone, department, title, role, role_key, approver_level, direct_supervisor, supervisor, status, avatar, badge_color, registered_at, last_login, emergency_pin FROM users';
+      'SELECT id, kujang_id, nip, username, name, email, phone, department, title, role, role_key, approver_level, direct_supervisor, supervisor, status, avatar, badge_color, registered_at, last_login, emergency_pin, telegram_chat_id FROM users';
     const clauses = [];
     const params = [];
 
@@ -66,6 +67,8 @@ export async function GET(request) {
       registeredAt: u.registered_at,
       lastLogin: u.last_login,
       hasEmergencyPin: Boolean(u.emergency_pin && String(u.emergency_pin).trim() !== ''),
+      telegramChatId: u.telegram_chat_id || null,
+      hasTelegramConnected: Boolean(u.telegram_chat_id && String(u.telegram_chat_id).trim() !== ''),
     }));
 
     return sendResponse(true, formatted, 'Data master pengguna berhasil dimuat');
@@ -141,9 +144,29 @@ export async function POST(request) {
         avatar: user.avatar,
         badgeColor: user.badge_color,
         lastLogin: nowDisplay,
+        telegramChatId: user.telegram_chat_id || null,
+        hasTelegramConnected: Boolean(user.telegram_chat_id && String(user.telegram_chat_id).trim() !== ''),
       };
 
       return sendResponse(true, userSession, 'Login berhasil');
+    }
+
+    if (action === 'update_telegram') {
+      const kujangId = String(input.kujangId || '').trim();
+      const nip = String(input.nip || '').trim();
+      const telegramChatId = String(input.telegramChatId || '').trim();
+      if (!kujangId && !nip) {
+        return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
+      }
+      await query(
+        'UPDATE users SET telegram_chat_id = $1, updated_at = NOW() WHERE kujang_id = $2 OR nip = $3',
+        [telegramChatId || null, kujangId, nip]
+      );
+      return sendResponse(
+        true,
+        { kujangId, nip, telegramChatId: telegramChatId || null, hasTelegramConnected: Boolean(telegramChatId) },
+        telegramChatId ? 'Telegram Chat ID berhasil dihubungkan' : 'Telegram Chat ID berhasil dilepas'
+      );
     }
 
     if (action === 'update_avatar') {
@@ -220,6 +243,16 @@ export async function POST(request) {
         attempts: 0,
         verified: false,
         resetToken: '',
+      });
+      await sendTelegramNotification({
+        title: 'OTP Reset PIN Otorisasi Atasan',
+        message: `Kode OTP Reset PIN untuk ${user.name} (${user.nip}): ${otp}\nBerlaku 5 menit. Jangan bagikan kode ini kepada siapa pun.`,
+        recipientRole: 'approver',
+        recipientNip: user.nip,
+        recipientName: user.name,
+        type: 'info',
+        priority: 'high',
+        dedupeKey: `pin-otp|${user.nip}|${otp}`,
       });
       return sendResponse(
         true,

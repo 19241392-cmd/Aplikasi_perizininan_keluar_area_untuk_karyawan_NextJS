@@ -1,7 +1,17 @@
 /**
  * SISTEM PERIZINAN KELUAR AREA - PT PUPUK KUJANG CIKAMPEK
  * Telegram Bot Notification Helper (server-side only, fail-safe).
+ * Mendukung routing per-user via users.telegram_chat_id dengan fallback .env TELEGRAM_CHAT_ID.
  */
+
+import dns from 'node:dns';
+import { query } from '@/lib/db';
+
+try {
+  dns.setDefaultResultOrder('ipv4first');
+} catch {
+  // Ignore on runtimes that do not support setDefaultResultOrder
+}
 
 const globalForTelegram = globalThis;
 const recentDedupeMap = globalForTelegram.__kujangTelegramDedupe || new Map();
@@ -20,6 +30,7 @@ function getRoleLabel(role) {
   const normalized = String(role || '').trim().toLowerCase();
   switch (normalized) {
     case 'approver':
+    case 'approver2':
       return 'Atasan';
     case 'karyawan':
       return 'Karyawan';
@@ -36,9 +47,11 @@ function getRoleLabel(role) {
 
 function getStatusIcon(type, priority, title = '') {
   const lowerTitle = String(title || '').toLowerCase();
+  if (lowerTitle.includes('otp') || lowerTitle.includes('pin')) return '🔐';
   if (lowerTitle.includes('darurat') || (priority === 'high' && type === 'warning')) return '🚨';
+  if (lowerTitle.includes('terlambat')) return '⚠️';
   if (lowerTitle.includes('kedaluwarsa') || lowerTitle.includes('expired')) return '⏰';
-  if (lowerTitle.includes('disetujui')) return '✅';
+  if (lowerTitle.includes('disetujui') || lowerTitle.includes('selesai')) return '✅';
   if (lowerTitle.includes('ditolak') || lowerTitle.includes('dibatalkan')) return '❌';
 
   switch (type) {
@@ -55,11 +68,17 @@ function getStatusIcon(type, priority, title = '') {
 
 function normalizeEventGroup(title = '', type = 'info') {
   const lower = String(title || '').toLowerCase();
+  if (lower.includes('otp') || lower.includes('pin')) return 'otp_pin';
   if (lower.includes('izin baru') || lower.includes('izin darurat')) return 'new_ticket';
+  if (lower.includes('perpanjangan') && lower.includes('disetujui')) return 'ext_approved';
+  if (lower.includes('perpanjangan') && lower.includes('ditolak')) return 'ext_rejected';
+  if (lower.includes('perpanjangan')) return 'extension';
   if (lower.includes('disetujui')) return 'approved';
   if (lower.includes('ditolak')) return 'rejected';
+  if (lower.includes('terlambat')) return 'late_return';
+  if (lower.includes('scan out')) return 'scan_out';
+  if (lower.includes('tap in') || lower.includes('selesai')) return 'tap_in';
   if (lower.includes('kedaluwarsa')) return 'expired';
-  if (lower.includes('perpanjangan')) return 'extension';
   return type || 'info';
 }
 
@@ -77,6 +96,38 @@ function shouldSkipDuplicate(dedupeKey) {
   return false;
 }
 
+function isValidChatId(val) {
+  const s = String(val || '').trim();
+  return Boolean(s && s !== '...' && !s.startsWith('isi_'));
+}
+
+async function resolveRecipientChatId({ recipientNip, recipientName }) {
+  try {
+    if (recipientNip) {
+      const rows = await query(
+        'SELECT telegram_chat_id FROM users WHERE nip = $1 LIMIT 1',
+        [String(recipientNip).trim()]
+      );
+      if (isValidChatId(rows[0]?.telegram_chat_id)) {
+        return String(rows[0].telegram_chat_id).trim();
+      }
+    }
+    if (recipientName) {
+      const rows = await query(
+        'SELECT telegram_chat_id FROM users WHERE name ILIKE $1 LIMIT 1',
+        [String(recipientName).trim()]
+      );
+      if (isValidChatId(rows[0]?.telegram_chat_id)) {
+        return String(rows[0].telegram_chat_id).trim();
+      }
+    }
+  } catch {
+    // Abaikan jika kolom belum tersedia atau DB sedang sibuk; lanjut ke fallback .env
+  }
+  const fallback = process.env.TELEGRAM_CHAT_ID?.trim();
+  return isValidChatId(fallback) ? fallback : null;
+}
+
 /**
  * Mengirim notifikasi ke Telegram secara fail-safe (tidak melempar error ke caller).
  */
@@ -92,11 +143,15 @@ export async function sendTelegramNotification({
   dedupeKey = null,
 }) {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
   const appUrl = (process.env.APP_BASE_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
 
-  if (!token || !chatId) {
-    return { ok: false, skipped: true, reason: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID' };
+  if (!token || token === '...' || token.startsWith('@')) {
+    return { ok: false, skipped: true, reason: 'Missing or placeholder TELEGRAM_BOT_TOKEN' };
+  }
+
+  const chatId = await resolveRecipientChatId({ recipientNip, recipientName });
+  if (!chatId) {
+    return { ok: false, skipped: true, reason: 'No recipient telegram_chat_id or fallback TELEGRAM_CHAT_ID' };
   }
 
   const eventGroup = normalizeEventGroup(title, type);

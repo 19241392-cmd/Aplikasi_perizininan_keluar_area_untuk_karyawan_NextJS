@@ -560,7 +560,7 @@ export async function POST(request) {
             ticketId,
           ]
         );
-        void sendTelegramNotification({
+        await sendTelegramNotification({
           title: notifTitle,
           message: notifMsg,
           recipientRole: 'approver',

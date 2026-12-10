@@ -62,7 +62,7 @@ export async function POST(request) {
             ticketId,
           ]
         );
-        void sendTelegramNotification({
+        await sendTelegramNotification({
           title: 'Pengajuan Izin Disetujui',
           message: `Izin keluar Anda ke ${ticket.destination} telah disetujui oleh ${approverName}.`,
           recipientRole: 'karyawan',
@@ -99,7 +99,7 @@ export async function POST(request) {
             ticketId,
           ]
         );
-        void sendTelegramNotification({
+        await sendTelegramNotification({
           title: 'Pengajuan Izin Ditolak',
           message: `Izin keluar Anda ke ${ticket.destination} ditolak. Alasan: ${rejectionReason}`,
           recipientRole: 'karyawan',
@@ -160,6 +160,16 @@ export async function POST(request) {
           "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description, gate) VALUES ($1, 'Scan Out tercatat', $2, $3, $4, $5)",
           [ticketId, nowDisplay, `${officer} (${gate})`, `Karyawan meninggalkan kawasan pabrik melalui ${gate}.`, gate]
         );
+        await sendTelegramNotification({
+          title: 'Scan Out Gerbang Tercatat',
+          message: `${ticket.applicant_name} telah melakukan Scan Out melalui ${gate} (Petugas: ${officer}).`,
+          recipientRole: 'karyawan',
+          recipientNip: ticket.applicant_nip,
+          recipientName: ticket.applicant_name,
+          ticketId,
+          type: 'info',
+          priority: 'normal',
+        });
         break;
       }
 
@@ -195,6 +205,28 @@ export async function POST(request) {
           "UPDATE ticket_extensions SET status = 'Diselesaikan', decided_at = NOW() WHERE ticket_id = $1 AND status = 'Menunggu Persetujuan'",
           [ticketId]
         );
+        if (isLate) {
+          await sendTelegramNotification({
+            title: `Karyawan Terlambat Kembali (${lateMinutes} Menit)`,
+            message: `${ticket.applicant_name} kembali terlambat ${lateMinutes} menit melalui ${gate} (Petugas: ${officer}).`,
+            recipientRole: 'approver',
+            recipientNip: ticket.approver_nip,
+            recipientName: ticket.approver_name,
+            ticketId,
+            type: 'warning',
+            priority: 'high',
+          });
+        }
+        await sendTelegramNotification({
+          title: isLate ? 'Tap In Tercatat (Terlambat)' : 'Izin Selesai (Tap In Tepat Waktu)',
+          message: tlDesc,
+          recipientRole: 'karyawan',
+          recipientNip: ticket.applicant_nip,
+          recipientName: ticket.applicant_name,
+          ticketId,
+          type: isLate ? 'warning' : 'success',
+          priority: isLate ? 'high' : 'normal',
+        });
         break;
       }
 
@@ -226,6 +258,16 @@ export async function POST(request) {
             "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Permohonan Perpanjangan Diajukan', $2, $3, $4)",
             [ticketId, nowDisplay, ticket.applicant_name, `Perpanjangan s/d ${newEstimatedReturn}. Alasan: ${extensionReason}`]
           );
+          await sendTelegramNotification({
+            title: `Permohonan Perpanjangan Waktu: ${ticket.applicant_name}`,
+            message: `${ticket.applicant_name} mengajukan perpanjangan waktu kembali s/d ${newEstimatedReturn}. Alasan: ${extensionReason}`,
+            recipientRole: 'approver',
+            recipientNip: ticket.approver_nip,
+            recipientName: ticket.approver_name,
+            ticketId,
+            type: 'warning',
+            priority: 'high',
+          });
         }
         break;
       }
@@ -253,6 +295,16 @@ export async function POST(request) {
             "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Perpanjangan Waktu Disetujui', $2, $3, $4)",
             [ticketId, nowDisplay, approverName, `Estimasi kembali diperbarui s/d ${extData.new_estimated_return}. Catatan: ${note}`]
           );
+          await sendTelegramNotification({
+            title: 'Perpanjangan Waktu Disetujui',
+            message: `Perpanjangan waktu izin ${ticketId} disetujui s/d ${extData.new_estimated_return} oleh ${approverName}.`,
+            recipientRole: 'karyawan',
+            recipientNip: ticket.applicant_nip,
+            recipientName: ticket.applicant_name,
+            ticketId,
+            type: 'success',
+            priority: 'normal',
+          });
         }
         break;
       }
@@ -276,6 +328,16 @@ export async function POST(request) {
             "INSERT INTO ticket_timeline (ticket_id, event, event_time, actor_by, description) VALUES ($1, 'Perpanjangan Waktu Ditolak', $2, $3, $4)",
             [ticketId, nowDisplay, approverName, `Permohonan perpanjangan ditolak. Catatan: ${note}`]
           );
+          await sendTelegramNotification({
+            title: 'Perpanjangan Waktu Ditolak',
+            message: `Permohonan perpanjangan waktu izin ${ticketId} ditolak oleh ${approverName}. Catatan: ${note}`,
+            recipientRole: 'karyawan',
+            recipientNip: ticket.applicant_nip,
+            recipientName: ticket.applicant_name,
+            ticketId,
+            type: 'error',
+            priority: 'high',
+          });
         }
         break;
       }

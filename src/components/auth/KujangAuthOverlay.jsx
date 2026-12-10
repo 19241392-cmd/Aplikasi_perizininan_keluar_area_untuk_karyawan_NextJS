@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { KUJANG_ACCOUNTS, ROLE_QUICK_MAP, maskPhoneNumber } from '@/lib/authAccounts';
+import { KUJANG_ACCOUNTS, maskPhoneNumber } from '@/lib/authAccounts';
 
 function createOtpCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -61,55 +61,20 @@ const PROVIDERS = [
 ];
 
 function ProviderIcon({ providerKey }) {
-  if (providerKey === 'ess') {
-    return (
-      <span className="kujang-idp-icon" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="10" fill="#0284c7" />
-          <path d="M6.5 13.5c0-1 .8-1.5 2-1.7l1.6-.3c.6-.1.9-.3.9-.6 0-.4-.5-.7-1.2-.7-.7 0-1.3.3-1.5.7l-1.5-.6c.4-1 1.5-1.6 3-1.6 1.8 0 3 .8 3 2.1 0 1.1-.8 1.7-2.1 1.9l-1.5.3c-.6.1-.9.3-.9.6 0 .4.5.7 1.3.7.8 0 1.5-.3 1.8-.8l1.4.7c-.5 1-1.7 1.6-3.2 1.6-1.9 0-3.1-.8-3.1-2.1z" fill="#fff" />
-        </svg>
-      </span>
-    );
-  }
-  if (providerKey === 'identik') {
-    return (
-      <span className="kujang-idp-icon" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="10" fill="#1e3a8a" />
-          <path d="M12 6.5a3.5 3.5 0 0 0-3.5 3.5c0 2.5 3.5 7.5 3.5 7.5s3.5-5 3.5-7.5A3.5 3.5 0 0 0 12 6.5zm0 4.8a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6z" fill="#fff" />
-        </svg>
-      </span>
-    );
-  }
-  if (providerKey === 'dof') {
-    return (
-      <span className="kujang-idp-icon" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="3" width="18" height="18" rx="4" fill="#e2e8f0" />
-          <rect x="7" y="6.5" width="10" height="11" rx="1.5" fill="#1e293b" />
-          <rect x="9" y="9" width="6" height="1.5" rx="0.75" fill="#93c5fd" />
-          <rect x="9" y="12" width="4" height="1.5" rx="0.75" fill="#cbd5e1" />
-        </svg>
-      </span>
-    );
-  }
+  const logoMap = {
+    ess: { src: '/img/idp/sap.jpg', cls: 'kujang-idp-logo-img is-sap' },
+    identik: { src: '/img/idp/pismart.jpg', cls: 'kujang-idp-logo-img is-cover' },
+    dof: { src: '/img/idp/dof.png', cls: 'kujang-idp-logo-img is-dof' },
+    demplon: { src: '/img/idp/demplon.jpg', cls: 'kujang-idp-logo-img is-demplon' },
+  };
+  const item = logoMap[providerKey] || logoMap.ess;
   return (
     <span className="kujang-idp-icon" aria-hidden="true">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-        <circle cx="12" cy="12" r="10" fill="#16a34a" />
-        <path d="M13.2 7.5v3.2a2.8 2.8 0 0 0-1.7-.5c-1.8 0-3.1 1.4-3.1 3.3s1.3 3.3 3.1 3.3c.8 0 1.4-.3 1.8-.8v.6h1.8V7.5h-1.9zm-1.3 7.6c-.9 0-1.6-.7-1.6-1.6s.7-1.6 1.6-1.6 1.6.7 1.6 1.6-.7 1.6-1.6 1.6z" fill="#fff" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={item.src} alt="" className={item.cls} />
     </span>
   );
 }
-
-const QUICK_ROLES = [
-  { key: 'karyawan', label: 'Karyawan' },
-  { key: 'atasan1', label: 'Atasan 1' },
-  { key: 'atasan2', label: 'Atasan 2' },
-  { key: 'posjaga', label: 'Pos Jaga' },
-  { key: 'admin', label: 'Admin K3' },
-];
 
 export default function KujangAuthOverlay({ visible, onLoginSuccess }) {
   const [step, setStep] = useState('methods'); // 'methods' | 'provider' | 'otp'
@@ -168,37 +133,6 @@ export default function KujangAuthOverlay({ visible, onLoginSuccess }) {
     setStep('methods');
     setLoginError('');
     setShowPassword(false);
-  };
-
-  const quickLogin = async (roleKey) => {
-    const targetRole = ROLE_QUICK_MAP[roleKey] || roleKey;
-    let targetUser = null;
-    try {
-      const res = await fetch(`/api/users?roleKey=${encodeURIComponent(targetRole)}&status=Aktif`, {
-        cache: 'no-store',
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
-          const u = json.data[0];
-          targetUser = {
-            ...u,
-            role: u.roleKey,
-            roleLabel: u.role,
-          };
-        }
-      }
-    } catch {
-      // Fallback ke data akun lokal jika server belum aktif
-    }
-
-    if (!targetUser) {
-      targetUser = KUJANG_ACCOUNTS.find(
-        (a) => a.role === targetRole || a.role === roleKey || a.username === roleKey
-      );
-    }
-    if (!targetUser) return;
-    onLoginSuccess(targetUser);
   };
 
   const startOtpStep = (acc) => {
@@ -602,23 +536,6 @@ export default function KujangAuthOverlay({ visible, onLoginSuccess }) {
               </div>
             )}
           </div>
-
-          {/* Akses Cepat Demo (di luar kartu KUJANG ID agar tampilan kartu tetap persis) */}
-          {step !== 'otp' && (
-            <div className="kujang-idp-demo-strip">
-              <span className="kujang-idp-demo-label">Demo 1-Klik:</span>
-              {QUICK_ROLES.map((r) => (
-                <button
-                  key={r.key}
-                  type="button"
-                  className="kujang-idp-demo-chip"
-                  onClick={() => quickLogin(r.key)}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       </div>
 

@@ -176,7 +176,8 @@ CREATE TABLE IF NOT EXISTS users (
   last_login VARCHAR(100) DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  emergency_pin VARCHAR(20) DEFAULT NULL
+  emergency_pin VARCHAR(20) DEFAULT NULL,
+  telegram_chat_id VARCHAR(64) DEFAULT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_role_key ON users (role_key);

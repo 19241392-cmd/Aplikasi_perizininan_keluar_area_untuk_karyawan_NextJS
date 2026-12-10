@@ -762,10 +762,7 @@
   };
 
   window.openMobileRoleSheet = function () {
-    const sheet = document.getElementById('mobileRoleSheet');
-    const backdrop = document.getElementById('mobileModalBackdrop');
-    if (sheet) sheet.classList.add('open');
-    if (backdrop) backdrop.classList.add('open');
+    // Switch role simulasi dinonaktifkan untuk mode produksi
   };
 
   window.closeMobileRoleSheet = function () {
