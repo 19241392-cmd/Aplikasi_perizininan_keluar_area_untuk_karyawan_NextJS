@@ -6,7 +6,15 @@
 /* Fullscreen Auth Overlay */
 .kujang-auth-overlay {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
   z-index: 999999;
   background: #f1f5f9;
   background-image: 
@@ -17,6 +25,7 @@
   justify-content: center;
   padding: 1.5rem 1rem;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color: #0f172a;
 }
@@ -1208,8 +1217,11 @@ body.theme-dark .portal-user-option:hover,
 @media (max-width: 576px) {
   .kujang-auth-overlay.kujang-idp-page {
     padding: 1.5rem 1rem !important;
-    align-items: center !important;
+    align-items: flex-start !important;
     background: #f8fafc !important;
+  }
+  .kujang-idp-shell {
+    margin: auto 0;
   }
   .kujang-idp-card {
     padding: 1.4rem 1.2rem 1.25rem;

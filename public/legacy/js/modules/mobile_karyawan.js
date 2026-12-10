@@ -2114,7 +2114,7 @@
 
             <!-- 2A. Tipe Kepulangan (Hanya muncul setelah Kategori dipilih) -->
             <div class="mobile-form-group" id="mWrapReturnType" style="display: ${initialCat ? 'block' : 'none'}; margin-bottom: 12px;">
-              <label class="mobile-form-label" for="mFormReturnType">Kembali ke Area Kerja atau Langsung Pulang? <span class="req">*</span></label>
+              <label class="mobile-form-label" for="mFormReturnType">Kategori Izin <span class="req">*</span></label>
               <select class="mobile-select" id="mFormReturnType" required onchange="window.mobileToggleReturnType(this.value)">
                 <option value="" ${!initialType ? 'selected' : ''}>-- Pilih Salah Satu --</option>
                 <option value="Kembali ke Area" ${initialType === 'Kembali ke Area' ? 'selected' : ''}>Kembali ke Area Kerja</option>

@@ -140,6 +140,7 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
 
   const startOtpStep = (acc) => {
     setPendingAccount(acc);
+    setPassword('');
     setStep('otp');
     setOtpError('');
     setOtpVerified(false);
@@ -457,7 +458,7 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
 
             {/* STEP 2: VERIFIKASI OTP */}
             {step === 'otp' && (
-              <div id="kujangStepOtp">
+              <div id="kujangStepOtp" data-lpignore="true" data-1p-ignore="true" data-form-type="other">
                 <button
                   type="button"
                   className="kujang-idp-back-link"
@@ -491,10 +492,13 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
                         otpInputRefs.current[idx] = el;
                       }}
                       type="text"
+                      name={`kujang_otp_digit_${idx}`}
                       maxLength={1}
                       className="kujang-otp-digit"
                       inputMode="numeric"
-                      autoComplete={idx === 0 ? 'one-time-code' : undefined}
+                      autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                      data-lpignore="true"
+                      data-1p-ignore="true"
                       value={digit}
                       onChange={(e) => handleOtpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(idx, e)}
