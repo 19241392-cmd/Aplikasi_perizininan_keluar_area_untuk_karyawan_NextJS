@@ -52,7 +52,7 @@ function loadScriptSequential(src) {
 }
 
 export default function LegacyAppShell() {
-  const [authVisible, setAuthVisible] = useState(false);
+  const [authVisible, setAuthVisible] = useState(true);
   const pendingAccountRef = useRef(null);
 
   useEffect(() => {
@@ -66,9 +66,11 @@ export default function LegacyAppShell() {
       try {
         const params = new URLSearchParams(window.location.search);
         const urlRole = params.get('role');
-        const hasSession = Boolean(sessionStorage.getItem('kujang_current_user'));
-        if (!urlRole && !hasSession) {
-          setAuthVisible(true);
+        const hasSession = Boolean(
+          sessionStorage.getItem('kujang_current_user') || localStorage.getItem('kujang_current_user')
+        );
+        if (urlRole || hasSession) {
+          setAuthVisible(false);
         }
       } catch {
         setAuthVisible(true);
@@ -132,6 +134,7 @@ export default function LegacyAppShell() {
       <div
         id="kujangLegacyRoot"
         suppressHydrationWarning
+        style={authVisible ? { visibility: 'hidden', pointerEvents: 'none' } : undefined}
         dangerouslySetInnerHTML={{ __html: LEGACY_BODY_HTML }}
       />
       <ToastContainer />
