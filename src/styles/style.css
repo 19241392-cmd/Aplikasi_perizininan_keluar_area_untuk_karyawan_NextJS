@@ -18262,3 +18262,14 @@ body.theme-dark .reui-drp-footer {
     border-color: #334155;
   }
 }
+
+/* Hilangkan kotak putih di belakang logo Pupuk Kujang pada sidebar semua role */
+.sidebar .brand-icon-box,
+body[class*="role-is-"] .sidebar .brand-icon-box,
+body.theme-dark .sidebar .brand-icon-box,
+body.theme-dark[class*="role-is-"] .sidebar .brand-icon-box {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
