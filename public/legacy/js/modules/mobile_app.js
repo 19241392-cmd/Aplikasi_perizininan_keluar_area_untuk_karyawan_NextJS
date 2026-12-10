@@ -314,6 +314,11 @@
     const container = document.getElementById('mobileMainContent');
     if (!container) return;
 
+    // Jangan timpa formulir pengajuan (reguler/darurat) yang sedang aktif saat background sync
+    if (options && options.scrollToTop === false && container.querySelector('#mobileCreatePermitForm')) {
+      return;
+    }
+
     // TINGGI-02 FIX: Sinkronisasi tiket overdue secara real-time pada setiap render view (silent=true)
     if (typeof window.checkOverdueAndExpiredTickets === 'function') {
       try {
@@ -1454,6 +1459,12 @@
 
   // Expose global render active view
   window.renderMobileActiveView = renderActiveView;
+  window.setCurrentMobileTabState = function (tab) {
+    if (tab) {
+      currentMobileTab = tab;
+      renderBottomNav();
+    }
+  };
   window.getCurrentMobileRole = function () {
     return currentMobileRole || window.currentMobileRole || window.currentActor || 'karyawan';
   };

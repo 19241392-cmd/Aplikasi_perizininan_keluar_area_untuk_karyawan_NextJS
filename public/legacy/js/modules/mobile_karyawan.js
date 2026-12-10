@@ -237,6 +237,9 @@
   function renderMobileKaryawan(container, targetTab) {
     if (targetTab) {
       currentKaryawanTab = targetTab;
+      if (typeof window.setCurrentMobileTabState === 'function') {
+        window.setCurrentMobileTabState(targetTab);
+      }
       if (currentKaryawanTab === 'form_pengajuan') {
         try {
           const emgVal = sessionStorage.getItem('KUJANG_FORM_IS_EMERGENCY');
@@ -1946,6 +1949,9 @@
       sessionStorage.setItem('KUJANG_FORM_IS_EMERGENCY', isEmergency ? '1' : '0');
     } catch (e) { }
 
+    if (typeof window.setCurrentMobileTabState === 'function') {
+      window.setCurrentMobileTabState('form_pengajuan');
+    }
     renderMobileKaryawan(null, 'form_pengajuan');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -2114,7 +2120,7 @@
 
             <!-- 2A. Tipe Kepulangan (Hanya muncul setelah Kategori dipilih) -->
             <div class="mobile-form-group" id="mWrapReturnType" style="display: ${initialCat ? 'block' : 'none'}; margin-bottom: 12px;">
-              <label class="mobile-form-label" for="mFormReturnType">Kategori Izin <span class="req">*</span></label>
+              <label class="mobile-form-label" for="mFormReturnType">Kembali ke Area Kerja atau Langsung Pulang? <span class="req">*</span></label>
               <select class="mobile-select" id="mFormReturnType" required onchange="window.mobileToggleReturnType(this.value)">
                 <option value="" ${!initialType ? 'selected' : ''}>-- Pilih Salah Satu --</option>
                 <option value="Kembali ke Area" ${initialType === 'Kembali ke Area' ? 'selected' : ''}>Kembali ke Area Kerja</option>

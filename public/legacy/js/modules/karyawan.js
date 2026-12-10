@@ -1878,8 +1878,10 @@ function renderPengajuanSayaView() {
     if (emptyEmpActiveBox) emptyEmpActiveBox.style.display = 'none';
     if (karyawanFullFormContainer) {
       const isAlreadyVisible = (karyawanFullFormContainer.style.display === 'block');
+      const panelEmergencyEl = document.getElementById('panelFullEmergency');
+      const isEmergencyActive = Boolean(panelEmergencyEl && panelEmergencyEl.style.display === 'block');
       karyawanFullFormContainer.style.display = 'block';
-      if (!isAlreadyVisible) {
+      if (!isAlreadyVisible && !isEmergencyActive) {
         window.switchFullPermitTab('regular');
       }
     }
