@@ -2237,27 +2237,7 @@
             </div>
 
             ${isEmergency ? `
-              <!-- 6. Metode Otorisasi Darurat (Pilihan 3 Opsi) -->
-              <div class="mobile-form-group" style="margin-bottom: 14px; background: #fafafa; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;">
-                <label class="mobile-form-label" style="color: #991b1b; font-weight: 800; margin-bottom: 6px;">Pilih Cara Otorisasi Buka Kunci QR <span class="req">*</span></label>
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                  <label style="display: flex; align-items: center; gap: 8px; font-size: 0.775rem; color: #1e293b; cursor: pointer;">
-                    <input type="radio" name="mEmgMethod" value="app" checked>
-                    <div>
-                      <strong>Persetujuan Langsung Atasan di App (1-Click)</strong>
-                      <div style="color: #64748b; font-size: 0.675rem;">Notifikasi prioritas dikirim ke perangkat Atasan</div>
-                    </div>
-                  </label>
-                  
-                  <label style="display: flex; align-items: center; gap: 8px; font-size: 0.775rem; color: #1e293b; cursor: pointer;">
-                    <input type="radio" name="mEmgMethod" value="pin">
-                    <div>
-                      <strong>Otorisasi Tatap Muka (PIN Rahasia Atasan)</strong>
-                      <div style="color: #64748b; font-size: 0.675rem;">Atasan mengetikkan langsung PIN pribadinya di HP Anda (tanpa perlu HP/internet Atasan)</div>
-                    </div>
-                  </label>
-                </div>
-              </div>
+              <input type="hidden" name="mEmgMethod" value="app">
             ` : ''}
 
             <!-- Footer Step 2: Kembali ke Tahap 1 & Review Pengajuan -->
@@ -2267,7 +2247,7 @@
                 <span>Kembali</span>
               </button>
               <button type="submit" class="mobile-btn-primary" style="width: auto; min-height: 42px; padding: 10px 22px; font-weight: 700; background: ${isEmergency ? '#dc2626' : '#059669'}; border-color: ${isEmergency ? '#dc2626' : '#059669'}; display: inline-flex; align-items: center; gap: 6px;">
-                <span>${isEditing ? 'Lanjutkan & Simpan' : (isEmergency ? 'Lanjutkan Konfirmasi Darurat' : 'Review Pengajuan')}</span>
+                <span>${isEditing ? 'Lanjutkan & Simpan' : (isEmergency ? 'Kirim Izin Darurat' : 'Review Pengajuan')}</span>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
               </button>
             </div>
@@ -2291,18 +2271,19 @@
         </div>
       </div>
       ${isEmergency ? `
-        <div class="mobile-sop-notice" role="note" aria-label="Ketentuan Pengajuan Darurat dan PIN Atasan" style="margin-top: 10px; border-color: #fecaca; background: #fef2f2;">
+        <div class="mobile-sop-notice" role="note" aria-label="Ketentuan Pengajuan Darurat" style="margin-top: 10px; border-color: #fecaca; background: #fef2f2;">
           <div class="mobile-sop-notice-header" style="color: #991b1b;">
             <span class="mobile-sop-notice-icon" aria-hidden="true" style="background: #fee2e2; color: #dc2626;">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
               </svg>
             </span>
-            <span>Ketentuan Pengajuan Darurat &amp; PIN Atasan</span>
+            <span>Ketentuan Pengajuan Darurat (Prioritas)</span>
           </div>
           <div class="mobile-sop-notice-body" style="color: #7f1d1d; text-align: justify; text-justify: inter-word;">
-            Pengajuan darurat menjadi <strong>prioritas utama</strong> pada antrean persetujuan Atasan. Jika memilih metode <strong>PIN Atasan</strong>, otorisasi memerlukan PIN pribadi dari Atasan dan <strong>wajib Atasan sendiri yang mengetikkan PIN tersebut</strong> secara langsung — dilarang meminta atau menyebarluaskan PIN Atasan.
+            Pengajuan darurat langsung masuk ke antrean persetujuan Atasan sebagai <strong>prioritas utama</strong> untuk segera ditinjau dan diterbitkan QR akses keluar.
           </div>
         </div>
       ` : ''}
@@ -3433,7 +3414,7 @@
     const reason = rawReason || (hasSuratMobile ? 'Sesuai Surat Perintah / Surat Tugas Dinas terlampir' : '');
     const plannedExit = document.getElementById('mFormPlannedExit')?.value || '';
     const estimatedReturn = returnType === 'Pulang Mendahului' ? null : (document.getElementById('mFormEstimatedReturn')?.value || '');
-    const emergencyMethod = document.querySelector('input[name="mEmgMethod"]:checked')?.value || 'app';
+    const emergencyMethod = document.querySelector('input[name="mEmgMethod"]:checked')?.value || document.querySelector('input[name="mEmgMethod"]')?.value || 'app';
 
     // 1. Approver check
     if (!approverName) {

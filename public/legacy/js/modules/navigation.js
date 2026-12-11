@@ -104,7 +104,7 @@ function setKaryawanNav(navKey) {
 
   const breadcrumbRole = document.getElementById('breadcrumbRole');
   const breadcrumbSubpage = document.getElementById('breadcrumbSubpage');
-  if (breadcrumbRole) breadcrumbRole.textContent = 'Menu Utama';
+  if (breadcrumbRole) breadcrumbRole.textContent = 'Karyawan';
   if (breadcrumbSubpage) {
     if (navKey === 'dashboard') breadcrumbSubpage.textContent = 'Dashboard';
     else if (navKey === 'pengajuan') breadcrumbSubpage.textContent = 'Pengajuan Saya';
@@ -185,7 +185,7 @@ function setApproverNav(navKey) {
 
   const breadcrumbRole = document.getElementById('breadcrumbRole');
   const breadcrumbSubpage = document.getElementById('breadcrumbSubpage');
-  if (breadcrumbRole) breadcrumbRole.textContent = 'Persetujuan & Pelacakan';
+  if (breadcrumbRole) breadcrumbRole.textContent = (window.currentActor === 'approver2') ? 'Atasan 2' : 'Atasan 1';
   if (breadcrumbSubpage) {
     if (navKey === 'dashboard') breadcrumbSubpage.textContent = 'Dashboard';
     else if (navKey === 'antrian') breadcrumbSubpage.textContent = 'Antrean Persetujuan';
@@ -246,7 +246,7 @@ function setSecurityNav(navKey) {
 
   const breadcrumbRole = document.getElementById('breadcrumbRole');
   const breadcrumbSubpage = document.getElementById('breadcrumbSubpage');
-  if (breadcrumbRole) breadcrumbRole.textContent = 'Operasional Pos Jaga';
+  if (breadcrumbRole) breadcrumbRole.textContent = 'Pos Jaga';
   if (breadcrumbSubpage) {
     if (navKey === 'dashboard') breadcrumbSubpage.textContent = 'Dashboard';
     else if (navKey === 'scanner') breadcrumbSubpage.textContent = 'Pemindai QR';
@@ -296,9 +296,7 @@ function setAdminNav(navKey) {
 
   const breadcrumbRole = document.getElementById('breadcrumbRole');
   const breadcrumbSubpage = document.getElementById('breadcrumbSubpage');
-  if (breadcrumbRole) {
-    breadcrumbRole.textContent = (navKey === 'report' || navKey === 'users') ? 'Laporan & Pengguna' : 'Audit & Investigasi';
-  }
+  if (breadcrumbRole) breadcrumbRole.textContent = 'Admin';
   if (breadcrumbSubpage) {
     if (navKey === 'dashboard') breadcrumbSubpage.textContent = 'Monitoring Headcount';
     else if (navKey === 'audit') breadcrumbSubpage.textContent = 'Audit Trail & Log';
@@ -1686,7 +1684,7 @@ function toggleSidebarSettingsPopover(e) {
   const reassignItem = document.getElementById('btnSidebarPopoverReassignToggle');
   const isApprover = (window.currentActor === 'approver' || window.currentActor === 'approver2');
   if (pinItem) {
-    pinItem.style.display = isApprover ? 'flex' : 'none';
+    pinItem.style.display = 'none';
   }
   if (reassignItem) {
     reassignItem.style.display = isApprover ? 'flex' : 'none';

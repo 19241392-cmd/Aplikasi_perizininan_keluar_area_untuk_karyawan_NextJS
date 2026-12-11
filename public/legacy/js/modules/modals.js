@@ -3465,7 +3465,7 @@ function handleOpenEmergency() {
     modalSubtitle.textContent = 'Gunakan hanya untuk evakuasi atau keadaan mendesak — Semua data wajib diisi';
   }
   if (btnSubmitEmergency) {
-    btnSubmitEmergency.textContent = 'Terbitkan QR Darurat';
+    btnSubmitEmergency.textContent = 'Kirim Izin Darurat (Prioritas)';
   }
 
   if (typeof window.syncApproversToForms === 'function') {
@@ -5513,7 +5513,7 @@ function resetAllPermitForms() {
   const btnSubmitNewRequest = document.getElementById('btnSubmitNewRequest');
   if (btnSubmitNewRequest) btnSubmitNewRequest.textContent = 'Kirim Pengajuan Izin';
   const btnSubmitEmergency = document.getElementById('btnSubmitEmergency');
-  if (btnSubmitEmergency) btnSubmitEmergency.textContent = 'Terbitkan QR Darurat';
+  if (btnSubmitEmergency) btnSubmitEmergency.textContent = 'Kirim Izin Darurat (Prioritas)';
 
   const selectReqCategory = document.getElementById('selectReqCategory');
   const selectReqType = document.getElementById('selectReqType');

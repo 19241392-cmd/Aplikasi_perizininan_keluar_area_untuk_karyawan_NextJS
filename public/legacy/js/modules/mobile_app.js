@@ -1011,13 +1011,6 @@
               </svg>
               <span>${isBlk ? 'Pengalihan: Ditutup (Hari Ini)' : 'Pengalihan: Aktif'}</span>
             </button>
-            <button type="button" class="mobile-btn-secondary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; border: 1.5px solid #cbd5e1;" onclick="window.mobileOpenAtasanPinSheet && window.mobileOpenAtasanPinSheet()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-              </svg>
-              <span>PIN Otorisasi Darurat</span>
-            </button>
           `; })() : ''}
           <!-- Logout Button (Pekerjaan B) -->
           <button type="button" class="mobile-btn-logout-item" onclick="window.openMobileLogoutConfirm('${profile.name.replace(/'/g, "\\'")}')" aria-label="Keluar dari akun SAKTI">
