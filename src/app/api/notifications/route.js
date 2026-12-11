@@ -124,7 +124,7 @@ export async function POST(request) {
           eventId,
         ]
       );
-      void sendTelegramNotification({
+      await sendTelegramNotification({
         title,
         message,
         recipientRole: input.recipientRole || 'karyawan',
