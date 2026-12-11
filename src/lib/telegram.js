@@ -143,7 +143,8 @@ export async function sendTelegramNotification({
   dedupeKey = null,
 }) {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const appUrl = (process.env.APP_BASE_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
+  const rawAppUrl = (process.env.APP_BASE_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
+  const appUrl = /^https?:\/\//i.test(rawAppUrl) ? rawAppUrl : `https://${rawAppUrl}`;
 
   if (!token || token === '...' || token.startsWith('@')) {
     return { ok: false, skipped: true, reason: 'Missing or placeholder TELEGRAM_BOT_TOKEN' };
@@ -199,7 +200,7 @@ export async function sendTelegramNotification({
     `📝 <b>Keterangan :</b>`,
     escapeHtml(message || '-'),
     '',
-    `🔗 <b>Buka (${escapeHtml(roleLabel)}) :</b> ${escapeHtml(deepLinkUrl)}`
+    `🔗 <b>Buka (${escapeHtml(roleLabel)}) :</b> <a href="${escapeHtml(deepLinkUrl)}">${escapeHtml(deepLinkUrl)}</a>`
   );
 
   try {
