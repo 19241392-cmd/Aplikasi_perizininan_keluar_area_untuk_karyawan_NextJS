@@ -351,34 +351,30 @@
       const savedScrollY = (typeof window !== 'undefined') ? (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0) : 0;
 
       // 1. Dashboard & Charts
-      if (typeof window.refreshAllDashboardData === 'function') {
-        window.refreshAllDashboardData();
-      } else if (typeof window.renderAllCharts === 'function') {
-        window.renderAllCharts();
-      }
+      try {
+        if (typeof window.refreshAllDashboardData === 'function') {
+          window.refreshAllDashboardData();
+        } else if (typeof window.renderAllCharts === 'function') {
+          window.renderAllCharts();
+        }
+      } catch (errDash) { console.warn('[SyncEngine] Error refresh dashboard:', errDash); }
 
-      // 2. Tampilan Web Desktop per Aktor
-      if (typeof window.renderKaryawanView === 'function') {
-        window.renderKaryawanView();
-      }
-      if (typeof window.renderApproverView === 'function') {
-        window.renderApproverView();
-      }
-      if (typeof window.renderSecurityView === 'function') {
-        window.renderSecurityView();
-      }
-      if (typeof window.renderAdminView === 'function') {
-        window.renderAdminView();
-      }
+      // 2. Tampilan Web Desktop per Aktor (terisolasi per aktor agar satu error tidak memblokir view lain)
+      try { if (typeof window.renderKaryawanView === 'function') window.renderKaryawanView(); } catch (errK) { console.warn('[SyncEngine] Error renderKaryawanView:', errK); }
+      try { if (typeof window.renderApproverView === 'function') window.renderApproverView(); } catch (errA) { console.warn('[SyncEngine] Error renderApproverView:', errA); }
+      try { if (typeof window.renderSecurityView === 'function') window.renderSecurityView(); } catch (errS) { console.warn('[SyncEngine] Error renderSecurityView:', errS); }
+      try { if (typeof window.renderAdminView === 'function') window.renderAdminView(); } catch (errAd) { console.warn('[SyncEngine] Error renderAdminView:', errAd); }
 
       // 3. Tampilan Mobile HP (Auto-update kartu status, riwayat, antrean secara real-time)
-      if (typeof window.renderMobileActiveView === 'function') {
-        window.renderMobileActiveView({ scrollToTop: false });
-      } else {
-        if (typeof window.renderMobileKaryawan === 'function') window.renderMobileKaryawan();
-        if (typeof window.renderMobileAtasan === 'function') window.renderMobileAtasan();
-        if (typeof window.renderMobileSecurity === 'function') window.renderMobileSecurity();
-      }
+      try {
+        if (typeof window.renderMobileActiveView === 'function') {
+          window.renderMobileActiveView({ scrollToTop: false });
+        } else {
+          if (typeof window.renderMobileKaryawan === 'function') window.renderMobileKaryawan();
+          if (typeof window.renderMobileAtasan === 'function') window.renderMobileAtasan();
+          if (typeof window.renderMobileSecurity === 'function') window.renderMobileSecurity();
+        }
+      } catch (errMob) { console.warn('[SyncEngine] Error renderMobileActiveView:', errMob); }
 
       // Pulihkan posisi scroll dengan aman
       if (savedScrollY > 0 && typeof window !== 'undefined') {

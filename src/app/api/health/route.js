@@ -9,7 +9,13 @@ export async function GET() {
     return NextResponse.json(
       {
         success: true,
-        data: info,
+        data: {
+          ...info,
+          telegramConfigured: Boolean(
+            process.env.TELEGRAM_BOT_TOKEN?.trim() && process.env.TELEGRAM_CHAT_ID?.trim()
+          ),
+          appBaseUrlSet: Boolean(process.env.APP_BASE_URL?.trim()),
+        },
         message: 'Koneksi database PostgreSQL (Supabase) aktif',
       },
       { status: 200 }

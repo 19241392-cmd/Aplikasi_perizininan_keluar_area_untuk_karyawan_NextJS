@@ -1972,7 +1972,7 @@ if (document.readyState === 'loading') {
 }
 
 window.addEventListener('pagehide', stopEmergencyFaceScanner);
-window.addEventListener('beforeunload', stopEmergencyFaceScanner);
+window.addEventListener('beforeunload', stopApproverEmergencyQrScanner);
 
 // EXPORT TO WINDOW GLOBAL
 window.generateEmergencyPasscode = generateEmergencyPasscode;
@@ -1983,15 +1983,20 @@ window.changeEmergencyMethod = changeEmergencyMethod;
 window.unlockEmergencyTicket = unlockEmergencyTicket;
 window.emergencyDirectApprove = emergencyDirectApprove;
 window.verifyEmergencyPasscode = verifyEmergencyPasscode;
-window.startEmergencyQrScanner = startEmergencyQrScanner;
-window.stopEmergencyQrScanner = stopEmergencyQrScanner;
-window.switchEmergencyQrCamera = switchEmergencyQrCamera;
-window.handleEmergencyQrDecoded = handleEmergencyQrDecoded;
-window.startEmergencyFaceScanner = startEmergencyQrScanner;
-window.switchEmergencyFaceCamera = switchEmergencyQrCamera;
-window.triggerEmergencyFaceScan = startEmergencyQrScanner;
+window.renderKaryawanEmergencyRequestQr = renderKaryawanEmergencyRequestQr;
+window.startApproverEmergencyQrScanner = startApproverEmergencyQrScanner;
+window.stopApproverEmergencyQrScanner = stopApproverEmergencyQrScanner;
+window.switchApproverEmergencyQrCamera = switchApproverEmergencyQrCamera;
+window.handleApproverEmergencyQrDecoded = handleApproverEmergencyQrDecoded;
+window.startEmergencyQrScanner = startApproverEmergencyQrScanner;
+window.stopEmergencyQrScanner = stopApproverEmergencyQrScanner;
+window.switchEmergencyQrCamera = switchApproverEmergencyQrCamera;
+window.handleEmergencyQrDecoded = handleApproverEmergencyQrDecoded;
+window.startEmergencyFaceScanner = startApproverEmergencyQrScanner;
+window.switchEmergencyFaceCamera = switchApproverEmergencyQrCamera;
+window.triggerEmergencyFaceScan = startApproverEmergencyQrScanner;
 window.completeEmergencyFaceScan = completeEmergencyFaceScan;
-window.stopEmergencyFaceScanner = stopEmergencyQrScanner;
+window.stopEmergencyFaceScanner = stopApproverEmergencyQrScanner;
 window.hasAtasanPin = hasAtasanPin;
 window.getAtasanPinMeta = getAtasanPinMeta;
 window.setAtasanPin = setAtasanPin;
