@@ -67,6 +67,23 @@ function showOnlyActorView(targetViewId) {
 window.showOnlyActorView = showOnlyActorView;
 
 // NAVIGATION PER ACTOR
+function updateTopBreadcrumb(sectionLabel, pageTitle) {
+  const breadcrumbRole = document.getElementById('breadcrumbRole');
+  const breadcrumbSubpage = document.getElementById('breadcrumbSubpage');
+  const breadcrumbSep = document.querySelector('.figma-breadcrumb .breadcrumb-sep');
+  const hasSection = Boolean(sectionLabel && String(sectionLabel).trim());
+  if (breadcrumbRole) {
+    breadcrumbRole.textContent = hasSection ? sectionLabel : '';
+    breadcrumbRole.style.display = hasSection ? '' : 'none';
+  }
+  if (breadcrumbSep) {
+    breadcrumbSep.style.display = hasSection ? '' : 'none';
+  }
+  if (breadcrumbSubpage && pageTitle) {
+    breadcrumbSubpage.textContent = pageTitle;
+  }
+}
+
 function setKaryawanNav(navKey) {
   currentKaryawanNav = navKey;
   window.currentKaryawanNav = navKey;
@@ -102,14 +119,13 @@ function setKaryawanNav(navKey) {
   if (karyawanPengajuanPage) karyawanPengajuanPage.style.display = navKey === 'pengajuan' ? 'block' : 'none';
   if (karyawanRiwayatPage) karyawanRiwayatPage.style.display = navKey === 'riwayat' ? 'block' : 'none';
 
-  const breadcrumbRole = document.getElementById('breadcrumbRole');
-  const breadcrumbSubpage = document.getElementById('breadcrumbSubpage');
-  if (breadcrumbRole) breadcrumbRole.textContent = 'Karyawan';
-  if (breadcrumbSubpage) {
-    if (navKey === 'dashboard') breadcrumbSubpage.textContent = 'Dashboard';
-    else if (navKey === 'pengajuan') breadcrumbSubpage.textContent = 'Pengajuan Saya';
-    else if (navKey === 'riwayat') breadcrumbSubpage.textContent = 'Riwayat Pengajuan';
-  }
+  const karyawanMap = {
+    dashboard: ['', 'Dashboard'],
+    pengajuan: ['MENU UTAMA', 'Pengajuan Saya'],
+    riwayat: ['MENU UTAMA', 'Riwayat Pengajuan'],
+  };
+  const [kSec, kTitle] = karyawanMap[navKey] || ['', 'Dashboard'];
+  updateTopBreadcrumb(kSec, kTitle);
 
   if (typeof window.renderKaryawanView === 'function') {
     window.renderKaryawanView();
@@ -183,16 +199,15 @@ function setApproverNav(navKey) {
     window.renderApproverBarChart();
   }
 
-  const breadcrumbRole = document.getElementById('breadcrumbRole');
-  const breadcrumbSubpage = document.getElementById('breadcrumbSubpage');
-  if (breadcrumbRole) breadcrumbRole.textContent = (window.currentActor === 'approver2') ? 'Atasan 2' : 'Atasan 1';
-  if (breadcrumbSubpage) {
-    if (navKey === 'dashboard') breadcrumbSubpage.textContent = 'Dashboard';
-    else if (navKey === 'antrian') breadcrumbSubpage.textContent = 'Antrean Persetujuan';
-    else if (navKey === 'tim') breadcrumbSubpage.textContent = 'Tim Saya';
-    else if (navKey === 'riwayat') breadcrumbSubpage.textContent = 'Riwayat Persetujuan';
-    else if (navKey === 'pelacakan') breadcrumbSubpage.textContent = 'Pelacakan Izin Karyawan';
-  }
+  const approverMap = {
+    dashboard: ['', 'Dashboard'],
+    antrian: ['PERSETUJUAN & PELACAKAN', 'Antrean Persetujuan'],
+    tim: ['PERSETUJUAN & PELACAKAN', 'Tim Saya'],
+    riwayat: ['PERSETUJUAN & PELACAKAN', 'Riwayat Izin Karyawan'],
+    pelacakan: ['PERSETUJUAN & PELACAKAN', 'Pelacakan Izin Karyawan'],
+  };
+  const [aSec, aTitle] = approverMap[navKey] || ['', 'Dashboard'];
+  updateTopBreadcrumb(aSec, aTitle);
 }
 
 function setSecurityNav(navKey) {
@@ -244,15 +259,14 @@ function setSecurityNav(navKey) {
     window.renderSecurityView();
   }
 
-  const breadcrumbRole = document.getElementById('breadcrumbRole');
-  const breadcrumbSubpage = document.getElementById('breadcrumbSubpage');
-  if (breadcrumbRole) breadcrumbRole.textContent = 'Pos Jaga';
-  if (breadcrumbSubpage) {
-    if (navKey === 'dashboard') breadcrumbSubpage.textContent = 'Dashboard';
-    else if (navKey === 'scanner') breadcrumbSubpage.textContent = 'Pemindai QR';
-    else if (navKey === 'pelacakan') breadcrumbSubpage.textContent = 'Pelacakan Personel';
-    else if (navKey === 'riwayat') breadcrumbSubpage.textContent = 'Riwayat Pos Jaga';
-  }
+  const securityMap = {
+    dashboard: ['', 'Dashboard'],
+    scanner: ['OPERASIONAL POS JAGA', 'Pemindai QR & Input Manual'],
+    pelacakan: ['OPERASIONAL POS JAGA', 'Pelacakan Karyawan di Luar'],
+    riwayat: ['OPERASIONAL POS JAGA', 'Riwayat Pemeriksaan'],
+  };
+  const [sSec, sTitle] = securityMap[navKey] || ['', 'Dashboard'];
+  updateTopBreadcrumb(sSec, sTitle);
 }
 
 function setAdminNav(navKey) {
@@ -294,15 +308,14 @@ function setAdminNav(navKey) {
     if (typeof window.renderAdminDeptChart === 'function') window.renderAdminDeptChart();
   }
 
-  const breadcrumbRole = document.getElementById('breadcrumbRole');
-  const breadcrumbSubpage = document.getElementById('breadcrumbSubpage');
-  if (breadcrumbRole) breadcrumbRole.textContent = 'Admin';
-  if (breadcrumbSubpage) {
-    if (navKey === 'dashboard') breadcrumbSubpage.textContent = 'Monitoring Headcount';
-    else if (navKey === 'audit') breadcrumbSubpage.textContent = 'Audit Trail & Log';
-    else if (navKey === 'report') breadcrumbSubpage.textContent = 'Rekapitulasi Data';
-    else if (navKey === 'users') breadcrumbSubpage.textContent = 'Hak Akses KUJANG ID';
-  }
+  const adminMap = {
+    dashboard: ['', 'Monitoring Headcount'],
+    audit: ['AUDIT & INVESTIGASI', 'Audit Trail & Log'],
+    report: ['LAPORAN & PENGGUNA', 'Rekapitulasi Data'],
+    users: ['LAPORAN & PENGGUNA', 'Hak Akses KUJANG ID'],
+  };
+  const [adSec, adTitle] = adminMap[navKey] || ['', 'Monitoring Headcount'];
+  updateTopBreadcrumb(adSec, adTitle);
 }
 
 // 4-ACTOR ROLE SWITCHING (Karyawan | Atasan | Pos Jaga | Admin)
