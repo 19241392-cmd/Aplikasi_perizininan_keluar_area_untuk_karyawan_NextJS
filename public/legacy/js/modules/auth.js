@@ -527,6 +527,8 @@
     window.setKujangCurrentUser(null);
     try {
       localStorage.removeItem('kujang_current_user');
+      localStorage.removeItem('KUJANG_ACTIVE_ROLE');
+      localStorage.removeItem('KUJANG_MOBILE_ACTIVE_ROLE');
       sessionStorage.removeItem('kujang_current_user');
       sessionStorage.clear();
     } catch (e) {}

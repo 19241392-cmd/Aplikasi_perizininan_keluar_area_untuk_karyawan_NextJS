@@ -255,7 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const savedAdminNav = (function () { try { return sessionStorage.getItem('KUJANG_ADMIN_NAV') || localStorage.getItem('KUJANG_ADMIN_NAV'); } catch (e) { return null; } })() || 'dashboard';
 
     const savedRole = (function () { try { return sessionStorage.getItem('KUJANG_ACTIVE_ROLE') || localStorage.getItem('KUJANG_ACTIVE_ROLE') || sessionStorage.getItem('KUJANG_MOBILE_ACTIVE_ROLE') || localStorage.getItem('KUJANG_MOBILE_ACTIVE_ROLE'); } catch (e) { return null; } })();
-    const targetRole = savedRole || activeUser.roleKey || activeUser.role || 'karyawan';
+    const targetRole = activeUser.roleKey || activeUser.role || savedRole || 'karyawan';
     if (typeof window.switchRole === 'function') window.switchRole(targetRole, activeUser);
 
     // Isolated navigation router: only activate the navigation matching the active role

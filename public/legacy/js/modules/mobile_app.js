@@ -35,7 +35,7 @@
       return;
     }
 
-    const validRoles = ['karyawan', 'karyawan2', 'approver', 'approver2', 'security'];
+    const validRoles = ['karyawan', 'karyawan2', 'approver', 'approver2', 'security', 'admin'];
     let savedRole = null;
     let savedTab = null;
     try {
@@ -46,10 +46,10 @@
     const currUser = (typeof window.getKujangCurrentUser === 'function') ? window.getKujangCurrentUser() : null;
     const userRoleKey = currUser ? (currUser.roleKey || (currUser.role ? currUser.role.toLowerCase() : null)) : null;
 
-    if (savedRole && validRoles.includes(savedRole)) {
-      currentMobileRole = savedRole;
-    } else if (userRoleKey && validRoles.includes(userRoleKey)) {
+    if (userRoleKey && validRoles.includes(userRoleKey)) {
       currentMobileRole = userRoleKey;
+    } else if (savedRole && validRoles.includes(savedRole)) {
+      currentMobileRole = savedRole;
     } else if (window.currentActor && validRoles.includes(window.currentActor)) {
       currentMobileRole = window.currentActor;
     } else {
