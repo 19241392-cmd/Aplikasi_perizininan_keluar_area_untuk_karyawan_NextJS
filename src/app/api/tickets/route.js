@@ -3,6 +3,7 @@ import {
   sendResponse,
   formatWibDisplay,
   toMysqlDatetime,
+  parseWibDate,
   generateNotifId,
 } from '@/lib/formatters';
 import { sendTelegramNotification } from '@/lib/telegram';
@@ -362,7 +363,7 @@ export async function POST(request) {
       existsRows[0].planned_exit
     ) {
       const serverNow = new Date();
-      const serverPlannedExit = new Date(existsRows[0].planned_exit);
+      const serverPlannedExit = parseWibDate(existsRows[0].planned_exit);
       if (!Number.isNaN(serverPlannedExit.getTime())) {
         const isSameServerDay =
           serverPlannedExit.getFullYear() === serverNow.getFullYear() &&

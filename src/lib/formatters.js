@@ -21,10 +21,24 @@ export function sendResponse(success, data = null, message = '', status = 200, e
 }
 
 /**
+ * Parse Date atau string tanggal WIB (tanpa offset zona waktu diasumsikan +07:00)
+ */
+export function parseWibDate(input = new Date()) {
+  if (input instanceof Date) return input;
+  const s = String(input ?? '').trim();
+  const naiveMatch = s.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?$/);
+  if (naiveMatch) {
+    const sec = naiveMatch[3] || '00';
+    return new Date(`${naiveMatch[1]}T${naiveMatch[2]}:${sec}+07:00`);
+  }
+  return new Date(s);
+}
+
+/**
  * Convert Date or date-string to WIB (UTC+7) Date parts
  */
 export function getWibParts(input = new Date()) {
-  const date = input instanceof Date ? input : new Date(input);
+  const date = parseWibDate(input);
   if (Number.isNaN(date.getTime())) {
     return getWibParts(new Date());
   }
@@ -56,7 +70,7 @@ export function formatWibDisplay(input = new Date()) {
  */
 export function toMysqlDatetime(input) {
   if (!input) return null;
-  const d = input instanceof Date ? input : new Date(input);
+  const d = parseWibDate(input);
   if (Number.isNaN(d.getTime())) return null;
   const p = getWibParts(d);
   return `${p.year}-${p.month}-${p.day} ${p.hours}:${p.minutes}:${p.seconds}`;
