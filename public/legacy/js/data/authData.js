@@ -14,7 +14,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Staf Rekayasa Mesin',
     department: 'Departemen Rekayasa & Pemeliharaan',
     phone: '0812-8841-0001',
-    password: '123',
     avatar: '👨‍💼',
     badgeColor: '#059669',
     roleLabel: 'Karyawan Pemohon'
@@ -29,7 +28,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Staf Instrumentasi & Otomasi Pabrik',
     department: 'Departemen Rekayasa & Pemeliharaan',
     phone: '0812-8841-0006',
-    password: '123',
     avatar: '🤠',
     badgeColor: '#059669',
     roleLabel: 'Karyawan Pemohon 2',
@@ -45,7 +43,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Staf Rekayasa Pemeliharaan',
     department: 'Departemen Rekayasa & Pemeliharaan',
     phone: '0812-8845-0010',
-    password: '123',
     avatar: '👨‍🔧',
     badgeColor: '#059669',
     roleLabel: 'Karyawan Pemohon (Moreno)',
@@ -61,7 +58,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Staf Instrumentasi Lapangan',
     department: 'Departemen Rekayasa & Pemeliharaan',
     phone: '0812-8846-0011',
-    password: '123',
     avatar: '👨‍💼',
     badgeColor: '#059669',
     roleLabel: 'Karyawan Pemohon (Gusti)',
@@ -77,7 +73,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Staf Sistem Kontrol Pabrik',
     department: 'Departemen Rekayasa & Pemeliharaan',
     phone: '0812-8847-0012',
-    password: '123',
     avatar: '👷‍♂️',
     badgeColor: '#059669',
     roleLabel: 'Karyawan Pemohon (Bima)',
@@ -94,7 +89,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Manager Rekayasa & Pemeliharaan',
     department: 'Departemen Rekayasa & Pemeliharaan',
     phone: '0813-1122-0002',
-    password: '123',
     avatar: '👔',
     badgeColor: '#0f766e',
     roleLabel: 'Atasan 1 (Manager)'
@@ -110,7 +104,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Supervisor Operasional Lapangan (Plt. Manager)',
     department: 'Departemen Rekayasa & Pemeliharaan',
     phone: '0813-3344-0003',
-    password: '123',
     avatar: '👩‍💼',
     badgeColor: '#0369a1',
     roleLabel: 'Atasan 2 (Supervisor / Plt)'
@@ -125,7 +118,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Petugas Pengamanan Pos 1',
     department: 'Departemen Pengamanan & K3',
     phone: '0815-5566-0004',
-    password: '123',
     avatar: '👮',
     badgeColor: '#1d4ed8',
     roleLabel: 'Petugas Pos Jaga'
@@ -140,7 +132,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Supervisi Pengamanan & K3',
     department: 'Departemen Pengamanan & K3',
     phone: '0811-7788-0005',
-    password: '123',
     avatar: '🛡️',
     badgeColor: '#7c3aed',
     roleLabel: 'Administrator Pengamanan & K3'
@@ -156,7 +147,6 @@ window.KUJANG_ACCOUNTS = [
     title: 'Manager Produksi Amonia-1A',
     department: 'Departemen Produksi Amonia-1A',
     phone: '0813-1122-0099',
-    password: '123',
     avatar: '👔',
     badgeColor: '#0f766e',
     roleLabel: 'Atasan 1 (Manager)'
@@ -217,7 +207,6 @@ window.findKujangAccount = function(identifier) {
       title: foundUser.role || (rawAccount ? rawAccount.title : 'Karyawan'),
       department: foundUser.department,
       phone: rawAccount ? rawAccount.phone : '0812-3456-7890',
-      password: rawAccount ? rawAccount.password : '123',
       status: foundUser.status || 'Aktif',
       roleLabel: foundUser.role || (rawAccount ? rawAccount.roleLabel : 'Karyawan'),
       directSupervisor: foundUser.directSupervisor || foundUser.supervisor
@@ -241,3 +230,33 @@ window.findKujangAccount = function(identifier) {
   }
   return null;
 };
+
+// Sinkronkan daftar akun non-sensitif (tanpa password) dari PostgreSQL Supabase
+(function syncKujangAccountsFromDb() {
+  if (typeof fetch !== 'function') return;
+  fetch('/api/users', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(json => {
+      if (json && json.success && Array.isArray(json.data) && json.data.length > 0) {
+        window.KUJANG_ACCOUNTS = json.data.map(u => ({
+          id: u.kujangId || String(u.id),
+          kujangId: u.kujangId,
+          role: u.roleKey || 'karyawan',
+          roleKey: u.roleKey || 'karyawan',
+          username: u.username,
+          email: u.email,
+          nip: u.nip,
+          name: u.name,
+          title: u.title || u.role,
+          department: u.department,
+          phone: u.phone,
+          avatar: u.avatar,
+          badgeColor: u.badgeColor,
+          status: u.status,
+          roleLabel: u.role,
+          directSupervisor: u.directSupervisor || u.supervisor
+        }));
+      }
+    })
+    .catch(() => {});
+})();

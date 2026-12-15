@@ -238,8 +238,7 @@
       name: targetUser.name,
       title: targetUser.role,
       department: targetUser.department,
-      phone: '0812-8841-0001',
-      password: '123',
+      phone: targetUser.phone || '0812-8841-0001',
       roleLabel: targetUser.role,
       status: targetUser.status || 'Aktif',
       directSupervisor: targetUser.directSupervisor || targetUser.supervisor

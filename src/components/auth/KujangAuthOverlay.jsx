@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { KUJANG_ACCOUNTS, maskPhoneNumber } from '@/lib/authAccounts';
+import { maskPhoneNumber } from '@/lib/authAccounts';
 
 function createOtpCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -140,7 +140,6 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
 
   const startOtpStep = (acc) => {
     setPendingAccount(acc);
-    setPassword('');
     setStep('otp');
     setOtpError('');
     setOtpVerified(false);
@@ -202,23 +201,12 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
         registerLoginFailure(json?.message || 'Username atau password tidak valid.');
         return;
       }
+      registerLoginFailure(json?.message || 'Gagal memverifikasi akun ke server.');
     } catch {
-      // Fallback jika API belum terjangkau
+      setLoginError('Tidak dapat terhubung ke server autentikasi. Periksa koneksi internet Anda lalu coba lagi.');
     } finally {
       setIsSubmitting(false);
     }
-
-    const q = uVal.toLowerCase();
-    const acc = KUJANG_ACCOUNTS.find(
-      (a) => a.username.toLowerCase() === q || a.email.toLowerCase() === q || a.nip.toLowerCase() === q
-    );
-    if (!acc || acc.password !== pVal) {
-      registerLoginFailure('Username atau password tidak valid.');
-      return;
-    }
-    setFailedAttempts(0);
-    setLoginError('');
-    startOtpStep(acc);
   };
 
   const verifyOtpCode = (codeStr) => {
@@ -458,7 +446,7 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
 
             {/* STEP 2: VERIFIKASI OTP */}
             {step === 'otp' && (
-              <div id="kujangStepOtp" data-lpignore="true" data-1p-ignore="true" data-form-type="other">
+              <div id="kujangStepOtp">
                 <button
                   type="button"
                   className="kujang-idp-back-link"
@@ -492,13 +480,10 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
                         otpInputRefs.current[idx] = el;
                       }}
                       type="text"
-                      name={`kujang_otp_digit_${idx}`}
                       maxLength={1}
                       className="kujang-otp-digit"
                       inputMode="numeric"
-                      autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                      data-lpignore="true"
-                      data-1p-ignore="true"
+                      autoComplete={idx === 0 ? 'one-time-code' : undefined}
                       value={digit}
                       onChange={(e) => handleOtpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(idx, e)}
