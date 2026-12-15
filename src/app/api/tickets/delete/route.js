@@ -1,9 +1,13 @@
 import { pool, query } from '@/lib/db';
 import { sendResponse } from '@/lib/formatters';
+import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
+  const session = getSessionFromRequest(request);
+  if (!session) return unauthorizedResponse();
+
   let input = {};
   try {
     input = await request.json();

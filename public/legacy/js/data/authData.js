@@ -232,8 +232,9 @@ window.findKujangAccount = function(identifier) {
 };
 
 // Sinkronkan daftar akun non-sensitif (tanpa password) dari PostgreSQL Supabase
-(function syncKujangAccountsFromDb() {
+window.syncKujangAccountsFromDb = function syncKujangAccountsFromDb() {
   if (typeof fetch !== 'function') return;
+  if (typeof window.getKujangCurrentUser === 'function' && !window.getKujangCurrentUser()) return;
   fetch('/api/users', { cache: 'no-store' })
     .then(r => r.ok ? r.json() : null)
     .then(json => {
@@ -259,4 +260,5 @@ window.findKujangAccount = function(identifier) {
       }
     })
     .catch(() => {});
-})();
+};
+window.syncKujangAccountsFromDb();

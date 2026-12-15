@@ -270,3 +270,15 @@ SELECT setval(pg_get_serial_sequence('ticket_timeline', 'id'), COALESCE((SELECT 
 SELECT setval(pg_get_serial_sequence('ticket_extensions', 'id'), COALESCE((SELECT MAX(id) FROM ticket_extensions), 1), true);
 SELECT setval(pg_get_serial_sequence('ticket_arrival_proofs', 'id'), COALESCE((SELECT MAX(id) FROM ticket_arrival_proofs), 1), true);
 SELECT setval(pg_get_serial_sequence('ticket_soft_deletes', 'id'), COALESCE((SELECT MAX(id) FROM ticket_soft_deletes), 1), true);
+
+-- Enable Row Level Security (RLS) on all public tables so Supabase Data API (anon key) cannot access data directly.
+-- Server-side PostgreSQL connections via DATABASE_URL (postgres role) bypass RLS automatically.
+ALTER TABLE public.gates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ticket_arrival_proofs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ticket_extensions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ticket_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ticket_soft_deletes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ticket_timeline ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tickets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;

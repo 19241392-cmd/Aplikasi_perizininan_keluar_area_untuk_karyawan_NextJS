@@ -72,6 +72,8 @@
 
   // 2. Fetch Tiket dari Database MySQL
   async function fetchTicketsFromMySQL(isInitial = false) {
+    const hasActiveUser = typeof window.getKujangCurrentUser === 'function' && Boolean(window.getKujangCurrentUser());
+    if (!hasActiveUser) return;
     if (isSyncing || softDeleteInFlight > 0 || mutationInFlight > 0) return;
     isSyncing = true;
 
@@ -82,6 +84,11 @@
         headers: { 'Accept': 'application/json' },
         cache: 'no-store'
       });
+
+      if (response.status === 401) {
+        isApiOnline = false;
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(`HTTP error ${response.status}`);

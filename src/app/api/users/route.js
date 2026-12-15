@@ -1,6 +1,14 @@
 import { query } from '@/lib/db';
 import { sendResponse, getWibParts } from '@/lib/formatters';
 import { sendTelegramNotification } from '@/lib/telegram';
+import { verifyPassword, hashPassword, isHashedPassword } from '@/lib/password';
+import {
+  getSessionFromRequest,
+  setSessionCookie,
+  clearSessionCookie,
+  unauthorizedResponse,
+} from '@/lib/session';
+import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +29,9 @@ async function ensureEmergencyPinColumn() {
 }
 
 export async function GET(request) {
+  const session = getSessionFromRequest(request);
+  if (!session) return unauthorizedResponse();
+
   try {
     await ensureEmergencyPinColumn();
     const { searchParams } = new URL(request.url);
@@ -88,6 +99,21 @@ export async function POST(request) {
   const action = String(input.action || 'login').trim();
 
   try {
+    if (action === 'logout') {
+      const res = NextResponse.json({
+        success: true,
+        data: null,
+        message: 'Logout berhasil',
+      });
+      return clearSessionCookie(res);
+    }
+
+    if (action === 'session') {
+      const session = getSessionFromRequest(request);
+      if (!session) return unauthorizedResponse();
+      return sendResponse(true, session, 'Sesi aktif');
+    }
+
     if (action === 'login') {
       const identifier = String(input.identifier || '').trim();
       const password = String(input.password || '').trim();
@@ -115,10 +141,14 @@ export async function POST(request) {
         );
       }
 
-      // Kompatibel dengan password demo plain-text di DB saat ini
-      const passwordValid = password === user.password;
+      const passwordValid = verifyPassword(password, user.password);
       if (!passwordValid) {
         return sendResponse(false, null, 'Password yang Anda masukkan salah', 401);
+      }
+
+      if (!isHashedPassword(user.password)) {
+        const upgradedHash = hashPassword(password);
+        await query('UPDATE users SET password = $1 WHERE id = $2', [upgradedHash, user.id]);
       }
 
       const p = getWibParts(new Date());
@@ -148,8 +178,20 @@ export async function POST(request) {
         hasTelegramConnected: Boolean(user.telegram_chat_id && String(user.telegram_chat_id).trim() !== ''),
       };
 
-      return sendResponse(true, userSession, 'Login berhasil');
+      const res = NextResponse.json({
+        success: true,
+        data: userSession,
+        message: 'Login berhasil',
+      });
+      return setSessionCookie(res, {
+        nip: user.nip,
+        role: user.role_key,
+        nama: user.name,
+      });
     }
+
+    const session = getSessionFromRequest(request);
+    if (!session) return unauthorizedResponse();
 
     if (action === 'update_telegram') {
       const kujangId = String(input.kujangId || '').trim();

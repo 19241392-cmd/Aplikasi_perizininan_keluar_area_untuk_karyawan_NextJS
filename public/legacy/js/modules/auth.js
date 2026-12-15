@@ -517,6 +517,12 @@
     if (!account) return;
     window.setKujangCurrentUser(account);
     completeLogin(account);
+    if (typeof window.syncKujangAccountsFromDb === 'function') {
+      window.syncKujangAccountsFromDb();
+    }
+    if (window.SyncEngine && typeof window.SyncEngine.fetchFromMySQL === 'function') {
+      window.SyncEngine.fetchFromMySQL(true);
+    }
   };
 
   /**
@@ -524,6 +530,13 @@
    */
   window.kujangLogout = function () {
     window.setKujangCurrentUser(null);
+    if (typeof fetch === 'function') {
+      fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'logout' })
+      }).catch(() => {});
+    }
     try {
       localStorage.removeItem('kujang_current_user');
       localStorage.removeItem('KUJANG_ACTIVE_ROLE');

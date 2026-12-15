@@ -1,10 +1,14 @@
 import { query } from '@/lib/db';
 import { sendResponse, generateNotifId } from '@/lib/formatters';
 import { sendTelegramNotification } from '@/lib/telegram';
+import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
+  const session = getSessionFromRequest(request);
+  if (!session) return unauthorizedResponse();
+
   try {
     const { searchParams } = new URL(request.url);
     const role = searchParams.get('role')?.trim() || null;
@@ -53,6 +57,9 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const session = getSessionFromRequest(request);
+  if (!session) return unauthorizedResponse();
+
   let input = {};
   try {
     input = await request.json();
