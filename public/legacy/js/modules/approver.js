@@ -275,6 +275,7 @@ function updateApproverMetrics() {
   const pendingInitial = ticketsList.filter(t =>
     t.status !== 'Dibatalkan' &&
     t.status !== 'Ditolak' &&
+    t.status !== 'Selesai' &&
     (t.status === 'Menunggu Persetujuan' || t.status === 'Menunggu Otorisasi Darurat' || t.status === 'Menunggu Verifikasi Atasan') &&
     isTicketAssignedToCurrentApprover(t)
   ).length;
@@ -285,6 +286,17 @@ function updateApproverMetrics() {
     t.pendingExtension.status === 'Menunggu Persetujuan' &&
     t.status !== 'Menunggu Verifikasi Atasan' &&
     isTicketAssignedToCurrentApprover(t)
+  ).length;
+
+  const directOnlyCount = ticketsList.filter(t =>
+    t.status !== 'Dibatalkan' &&
+    t.status !== 'Ditolak' &&
+    t.status !== 'Selesai' &&
+    isTicketDirectAssigned(t) &&
+    (t.status === 'Menunggu Persetujuan' ||
+      t.status === 'Menunggu Otorisasi Darurat' ||
+      t.status === 'Menunggu Verifikasi Atasan' ||
+      (t.pendingExtension && t.pendingExtension.status === 'Menunggu Persetujuan'))
   ).length;
 
   // Tiket bawahan langsung yang dialihkan ke atasan lain
@@ -337,9 +349,9 @@ function updateApproverMetrics() {
     sidebarPendingBadge.textContent = totalQueue;
     sidebarPendingBadge.style.display = totalQueue > 0 ? 'inline-block' : 'none';
   }
-  if (headingPendingBadge) {
-    headingPendingBadge.textContent = directPending;
-    headingPendingBadge.style.display = directPending > 0 ? 'inline-flex' : 'none';
+  if (headingPendingBadge && window.currentApproverNav !== 'antrian') {
+    headingPendingBadge.textContent = directOnlyCount;
+    headingPendingBadge.style.display = directOnlyCount > 0 ? 'inline-flex' : 'none';
   }
   if (bnavPendingBadge) {
     bnavPendingBadge.textContent = totalQueue;
