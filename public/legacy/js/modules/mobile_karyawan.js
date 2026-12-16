@@ -3937,11 +3937,10 @@
         reassignedTo: null,
         directSupervisor: resolvedSupervisorName,
         directSupervisorNip: resolvedSupervisorNip,
-        status: data.isEmergency ? 'Menunggu Otorisasi Darurat' : 'Menunggu Persetujuan',
+        status: 'Menunggu Persetujuan',
         isEmergency: !!data.isEmergency,
-        emergencyLocked: !!data.isEmergency,
-        qrLocked: !!data.isEmergency,
-        emergencyPasscode: data.isEmergency ? String(Math.floor(100000 + Math.random() * 900000)) : undefined,
+        emergencyLocked: false,
+        qrLocked: false,
         emergencyMethod: data.emergencyMethod || 'app',
         selectedMethod: data.emergencyMethod || 'app',
         createdAt: nowFormatted,
@@ -3951,7 +3950,7 @@
             time: nowFormatted,
             by: `${emp.name} (Karyawan)`,
             desc: data.isEmergency
-              ? 'Izin darurat dibuat via sistem bypass, menunggu otorisasi aplikasi Atasan atau scan wajah.'
+              ? `Izin darurat (prioritas utama) dikirim langsung ke antrean persetujuan Atasan (${data.approverName}).`
               : `Pengajuan tiket izin keluar area berhasil dikirim ke antrean Atasan (${data.approverName}).`
           }
         ]

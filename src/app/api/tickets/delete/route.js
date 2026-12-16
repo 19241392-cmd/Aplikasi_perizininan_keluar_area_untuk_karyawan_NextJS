@@ -31,6 +31,10 @@ export async function POST(request) {
   const role = String(input.role || 'karyawan').trim();
   const nip = String(input.nip || '').trim();
 
+  if (action === 'purge' && session.role !== 'admin') {
+    return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat menghapus permanen data tiket.', 403);
+  }
+
   try {
     if (action === 'purge') {
       const placeholders = ticketIds.map((_, i) => `$${i + 1}`).join(',');

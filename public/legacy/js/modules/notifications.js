@@ -309,6 +309,7 @@
           eventId: newNotif.eventId
         })
       })
+        .then(res => { if (res.status === 401 && typeof window.handleUnauthorizedSession === 'function') window.handleUnauthorizedSession(); })
         .catch(e => console.warn('[Notifications] Gagal push notifikasi ke server:', e))
         .finally(() => { pendingServerCreateIds.delete(newNotif.id); });
     } catch (e) {
@@ -520,7 +521,9 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'mark_read', id: notifId })
-        }).catch(() => {});
+        })
+          .then(res => { if (res.status === 401 && typeof window.handleUnauthorizedSession === 'function') window.handleUnauthorizedSession(); })
+          .catch(() => {});
       } catch (e) {}
       return true;
     }
@@ -552,6 +555,7 @@
           eventId: targetNotif ? targetNotif.eventId : null
         })
       })
+        .then(res => { if (res.status === 401 && typeof window.handleUnauthorizedSession === 'function') window.handleUnauthorizedSession(); })
         .catch(e => console.warn('[Notifications] Gagal hapus notifikasi di server:', e))
         .finally(() => {
           setTimeout(() => {
@@ -587,6 +591,7 @@
           nip: user.nip
         })
       })
+        .then(res => { if (res.status === 401 && typeof window.handleUnauthorizedSession === 'function') window.handleUnauthorizedSession(); })
         .catch(e => console.warn('[Notifications] Gagal hapus semua notifikasi di server:', e))
         .finally(() => {
           setTimeout(() => {
@@ -624,7 +629,9 @@
             role: normalizedRole,
             nip: user.nip
           })
-        }).catch(() => {});
+        })
+          .then(res => { if (res.status === 401 && typeof window.handleUnauthorizedSession === 'function') window.handleUnauthorizedSession(); })
+          .catch(() => {});
       } catch (e) {}
       if (typeof window.showToast === 'function') {
         window.showToast('Semua notifikasi telah ditandai dibaca.', 'info');

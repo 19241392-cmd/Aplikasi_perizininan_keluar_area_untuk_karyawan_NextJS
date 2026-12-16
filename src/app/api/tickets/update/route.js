@@ -28,6 +28,15 @@ export async function POST(request) {
     return sendResponse(false, null, 'Parameter ticketId dan action wajib disertakan', 400);
   }
 
+  const APPROVER_ACTIONS = ['approve', 'reject', 'approve_extension', 'reject_extension'];
+  const SECURITY_ACTIONS = ['scan_out'];
+  if (APPROVER_ACTIONS.includes(action) && !['approver', 'approver2', 'admin'].includes(session.role)) {
+    return sendResponse(false, null, 'Akses ditolak: hanya Atasan atau Admin yang dapat memproses persetujuan.', 403);
+  }
+  if (SECURITY_ACTIONS.includes(action) && !['security', 'admin'].includes(session.role)) {
+    return sendResponse(false, null, 'Akses ditolak: hanya Pos Jaga atau Admin yang dapat memproses scan keluar.', 403);
+  }
+
   const rows = await query('SELECT * FROM tickets WHERE id = $1', [ticketId]);
   const ticket = rows[0];
   if (!ticket) {

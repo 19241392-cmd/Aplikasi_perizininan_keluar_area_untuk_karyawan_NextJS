@@ -4819,10 +4819,10 @@ document.addEventListener('DOMContentLoaded', () => {
         reason: reason,
         plannedExit: plannedExitVal,
         estimatedReturn: estimatedReturnVal,
-        status: 'Menunggu Otorisasi Darurat',
+        status: 'Menunggu Persetujuan',
         isEmergency: true,
-        emergencyLocked: true,
-        qrLocked: true,
+        emergencyLocked: false,
+        qrLocked: false,
         emergencyPasscode: emergencyPasscode,
         selectedMethod: selectedMethod,
         emergencyUnlockMethod: null,
@@ -4830,11 +4830,7 @@ document.addEventListener('DOMContentLoaded', () => {
         createdAt: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
         approverName: chosenEmergApprover,
         approverNip: emergApproverNip,
-        approverNote: (selectedMethod === 'pin' || selectedMethod === 'passcode')
-          ? `[Izin Darurat - QR Terkunci]: Menunggu otorisasi PIN pribadi Atasan (${chosenEmergApprover}) secara tatap muka.`
-          : selectedMethod === 'facescan'
-            ? `[Izin Darurat - QR Terkunci]: Menunggu pemohon menunjukkan QR Darurat kepada Atasan (${chosenEmergApprover}) untuk dipindai.`
-            : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${chosenEmergApprover}) di App.`,
+        approverNote: `[Izin Darurat - Prioritas]: Menunggu Persetujuan Langsung Atasan (${chosenEmergApprover}) di App.`,
         reassignedFrom: isEmergReassigned ? emergDirectSup : null,
         reassignedFromNip: isEmergReassigned ? emergDirectSupNip : null,
         reassignedTo: isEmergReassigned ? chosenEmergApprover : null,

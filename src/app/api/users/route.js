@@ -200,6 +200,9 @@ export async function POST(request) {
       if (!kujangId && !nip) {
         return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
       }
+      if (session.role !== 'admin' && nip && nip !== session.nip) {
+        return sendResponse(false, null, 'Akses ditolak: tidak dapat mengubah Telegram akun lain.', 403);
+      }
       await query(
         'UPDATE users SET telegram_chat_id = $1, updated_at = NOW() WHERE kujang_id = $2 OR nip = $3',
         [telegramChatId || null, kujangId, nip]
@@ -218,6 +221,9 @@ export async function POST(request) {
       if (!avatar || (!kujangId && !nip)) {
         return sendResponse(false, null, 'kujangId/nip dan avatar wajib disertakan', 400);
       }
+      if (session.role !== 'admin' && nip && nip !== session.nip) {
+        return sendResponse(false, null, 'Akses ditolak: tidak dapat mengubah avatar akun lain.', 403);
+      }
       await query(
         'UPDATE users SET avatar = $1 WHERE kujang_id = $2 OR nip = $3',
         [avatar, kujangId, nip]
@@ -231,6 +237,9 @@ export async function POST(request) {
       const nip = String(input.nip || '').trim();
       if (!kujangId && !nip) {
         return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
+      }
+      if (session.role !== 'admin' && nip && nip !== session.nip) {
+        return sendResponse(false, null, 'Akses ditolak: tidak dapat mengubah Telegram akun lain.', 403);
       }
       const rows = await query(
         'SELECT nip, kujang_id, name, email, emergency_pin FROM users WHERE nip = $1 OR kujang_id = $2 LIMIT 1',
@@ -261,6 +270,9 @@ export async function POST(request) {
       const nip = String(input.nip || '').trim();
       if (!kujangId && !nip) {
         return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
+      }
+      if (session.role !== 'admin' && nip && nip !== session.nip) {
+        return sendResponse(false, null, 'Akses ditolak: tidak dapat mengubah Telegram akun lain.', 403);
       }
       const rows = await query(
         'SELECT nip, kujang_id, name, email FROM users WHERE nip = $1 OR kujang_id = $2 LIMIT 1',
@@ -310,6 +322,9 @@ export async function POST(request) {
       if (!kujangId && !nip) {
         return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
       }
+      if (session.role !== 'admin' && nip && nip !== session.nip) {
+        return sendResponse(false, null, 'Akses ditolak: tidak dapat mengubah Telegram akun lain.', 403);
+      }
       if (!/^\d{6}$/.test(otpInput)) {
         return sendResponse(false, null, 'Masukkan 6 digit kode OTP email yang valid', 400);
       }
@@ -347,6 +362,9 @@ export async function POST(request) {
       if (!kujangId && !nip) {
         return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
       }
+      if (session.role !== 'admin' && nip && nip !== session.nip) {
+        return sendResponse(false, null, 'Akses ditolak: tidak dapat mengubah Telegram akun lain.', 403);
+      }
       if (!/^\d{6}$/.test(pin)) {
         return sendResponse(false, null, 'PIN Otorisasi Atasan wajib terdiri dari 6 digit angka', 400);
       }
@@ -380,6 +398,9 @@ export async function POST(request) {
       const pin = String(input.pin || '').trim();
       if (!kujangId && !nip) {
         return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
+      }
+      if (session.role !== 'admin' && nip && nip !== session.nip) {
+        return sendResponse(false, null, 'Akses ditolak: tidak dapat mengubah Telegram akun lain.', 403);
       }
       if (!/^\d{6}$/.test(pin)) {
         return sendResponse(false, null, 'PIN Otorisasi Atasan wajib terdiri dari 6 digit angka', 400);

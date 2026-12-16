@@ -92,6 +92,7 @@
       isHandling401 = false;
     }, 3000);
   }
+  window.handleUnauthorizedSession = handleUnauthorizedSession;
 
   // 2. Fetch Tiket dari Database MySQL
   async function fetchTicketsFromMySQL(isInitial = false) {
@@ -667,7 +668,7 @@
     if (ids.length === 0) return;
     softDeleteInFlight++;
     try {
-      await fetch(`${API_BASE}/delete_ticket.php`, {
+      const res = await fetch(`${API_BASE}/delete_ticket.php`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -677,6 +678,9 @@
           nip: nip || ''
         })
       });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+      }
     } catch (e) {
       console.warn('[SyncEngine] Gagal sinkronisasi soft delete riwayat ke MySQL:', e);
     } finally {
@@ -738,6 +742,10 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ticketIds: ids, action: 'purge', role: 'admin' })
       });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return false;
+      }
       return res.ok;
     } catch (e) {
       console.warn('[SyncEngine] Gagal purge tiket simulasi ke MySQL:', e);
