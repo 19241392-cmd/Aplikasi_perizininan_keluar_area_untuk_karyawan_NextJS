@@ -62,16 +62,39 @@ export default function LegacyAppShell() {
       setAuthVisible(Boolean(nextVisible));
     };
 
-    const syncInitialAuth = () => {
+    const syncInitialAuth = async () => {
       try {
         const params = new URLSearchParams(window.location.search);
         const urlRole = params.get('role');
         const hasSession = Boolean(
           sessionStorage.getItem('kujang_current_user') || localStorage.getItem('kujang_current_user')
         );
-        if (urlRole || hasSession) {
-          setAuthVisible(false);
+        if (!urlRole && !hasSession) {
+          setAuthVisible(true);
+          return;
         }
+        if (hasSession) {
+          try {
+            const res = await fetch('/api/users', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'session' }),
+              cache: 'no-store',
+            });
+            if (res.status === 401) {
+              localStorage.removeItem('kujang_current_user');
+              sessionStorage.removeItem('kujang_current_user');
+              if (typeof window.setKujangCurrentUser === 'function') {
+                window.setKujangCurrentUser(null);
+              }
+              setAuthVisible(true);
+              return;
+            }
+          } catch {
+            // Biarkan fallback lokal jika jaringan sedang offline
+          }
+        }
+        setAuthVisible(false);
       } catch {
         setAuthVisible(true);
       }

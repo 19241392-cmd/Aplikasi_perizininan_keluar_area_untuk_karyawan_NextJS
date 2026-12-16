@@ -70,6 +70,29 @@
     return tickets.map(computeSingleHash).join('|');
   }
 
+  let isHandling401 = false;
+  function handleUnauthorizedSession() {
+    if (isHandling401) return;
+    isHandling401 = true;
+    isApiOnline = false;
+    try {
+      localStorage.removeItem('kujang_current_user');
+      sessionStorage.removeItem('kujang_current_user');
+      if (typeof window.setKujangCurrentUser === 'function') {
+        window.setKujangCurrentUser(null);
+      }
+      if (typeof window.__kujangSetAuthVisible === 'function') {
+        window.__kujangSetAuthVisible(true);
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast('Sesi login telah berakhir. Silakan login ulang.', 'warning');
+      }
+    } catch (e) {}
+    setTimeout(() => {
+      isHandling401 = false;
+    }, 3000);
+  }
+
   // 2. Fetch Tiket dari Database MySQL
   async function fetchTicketsFromMySQL(isInitial = false) {
     const hasActiveUser = typeof window.getKujangCurrentUser === 'function' && Boolean(window.getKujangCurrentUser());
@@ -86,7 +109,7 @@
       });
 
       if (response.status === 401) {
-        isApiOnline = false;
+        handleUnauthorizedSession();
         return;
       }
 
@@ -514,7 +537,13 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         })
-          .then(res => res.ok ? res.json() : null)
+          .then(res => {
+            if (res.status === 401) {
+              handleUnauthorizedSession();
+              return null;
+            }
+            return res.ok ? res.json() : null;
+          })
           .then(resJson => {
             if (resJson && resJson.success) {
               pendingCreateIds.delete(t.id);
@@ -667,6 +696,10 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return null;
+      }
       const json = res.ok ? await res.json() : null;
       if (json && json.success && Array.isArray(window.ticketsList)) {
         const localT = window.ticketsList.find(x => x && x.id === payload.ticketId);
