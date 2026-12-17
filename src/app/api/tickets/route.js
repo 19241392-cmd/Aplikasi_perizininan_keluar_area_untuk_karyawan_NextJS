@@ -372,13 +372,7 @@ export async function POST(request) {
       const serverNow = new Date();
       const serverPlannedExit = parseWibDate(existsRows[0].planned_exit);
       if (!Number.isNaN(serverPlannedExit.getTime())) {
-        const isSameServerDay =
-          serverPlannedExit.getFullYear() === serverNow.getFullYear() &&
-          serverPlannedExit.getMonth() === serverNow.getMonth() &&
-          serverPlannedExit.getDate() === serverNow.getDate();
-        const minAllowedExpireMs = isSameServerDay
-          ? serverPlannedExit.getTime() + 24 * 60 * 60 * 1000
-          : serverPlannedExit.getTime();
+        const minAllowedExpireMs = serverPlannedExit.getTime() - 5000;
         if (serverNow.getTime() <= minAllowedExpireMs) {
           await conn.commit();
           return sendResponse(
