@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { query } from '@/lib/db';
 import { sendResponse, getWibParts } from '@/lib/formatters';
 import { sendTelegramNotification } from '@/lib/telegram';
@@ -7,8 +8,73 @@ import {
   setSessionCookie,
   clearSessionCookie,
   unauthorizedResponse,
+  getOtpTokenFromRequest,
+  setOtpCookie,
+  clearOtpCookie,
+  verifyOtpChallengeToken,
 } from '@/lib/session';
 import { NextResponse } from 'next/server';
+
+function buildUserSession(user, lastLoginDisplay) {
+  return {
+    id: user.id,
+    kujangId: user.kujang_id,
+    nip: user.nip,
+    username: user.username,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    department: user.department,
+    title: user.title,
+    role: user.role_key,
+    roleKey: user.role_key,
+    roleLabel: user.role,
+    approverLevel: Number(user.approver_level || 1),
+    directSupervisor: user.direct_supervisor,
+    supervisor: user.supervisor,
+    avatar: user.avatar,
+    badgeColor: user.badge_color,
+    lastLogin: lastLoginDisplay || user.last_login,
+    telegramChatId: user.telegram_chat_id || null,
+    hasTelegramConnected: Boolean(user.telegram_chat_id && String(user.telegram_chat_id).trim() !== ''),
+  };
+}
+
+async function issueOtpResponse(user, message) {
+  const otpCode = String(crypto.randomInt(100000, 1000000));
+  const hasPersonalTelegram = Boolean(user.telegram_chat_id && String(user.telegram_chat_id).trim() !== '');
+  let otpDelivery = 'fallback';
+
+  if (hasPersonalTelegram) {
+    const tgRes = await sendTelegramNotification({
+      recipientRole: user.role_key,
+      recipientNip: user.nip,
+      recipientName: user.name,
+      title: 'Kode OTP Login KUJANG ID',
+      message: `Kode OTP login Anda: ${otpCode} (berlaku 5 menit). Jangan bagikan kode ini kepada siapa pun.`,
+      type: 'info',
+      priority: 'high',
+      dedupeKey: `otp:${user.nip}:${Date.now()}`,
+    });
+    if (tgRes?.ok && !tgRes?.skipped) {
+      otpDelivery = 'telegram';
+    }
+  }
+
+  const userSession = buildUserSession(user);
+  const payload = {
+    ...userSession,
+    otpDelivery,
+    ...(otpDelivery === 'fallback' ? { fallbackOtp: otpCode } : {}),
+  };
+
+  const res = NextResponse.json({
+    success: true,
+    data: payload,
+    message,
+  });
+  return setOtpCookie(res, user.nip, otpCode);
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -151,38 +217,61 @@ export async function POST(request) {
         await query('UPDATE users SET password = $1 WHERE id = $2', [upgradedHash, user.id]);
       }
 
+      return await issueOtpResponse(user, 'Kode OTP telah dikirim');
+    }
+
+    if (action === 'resend_otp') {
+      const identifier = String(input.nip || input.identifier || '').trim();
+      if (!identifier) {
+        return sendResponse(false, null, 'NIP atau identifier wajib diisi', 400);
+      }
+      const rows = await query(
+        'SELECT * FROM users WHERE nip = $1 OR username = $1 OR email = $1 LIMIT 1',
+        [identifier]
+      );
+      const user = rows[0];
+      if (!user) {
+        return sendResponse(false, null, 'Akun tidak ditemukan', 404);
+      }
+      if (user.status === 'Dicabut' || user.status === 'Nonaktif') {
+        return sendResponse(false, null, 'Hak akses akun Anda sedang dinonaktifkan', 403);
+      }
+      return await issueOtpResponse(user, 'Kode OTP baru telah dikirim');
+    }
+
+    if (action === 'verify_otp') {
+      const nip = String(input.nip || '').trim();
+      const code = String(input.code || '').trim();
+      if (!nip || !code) {
+        return sendResponse(false, null, 'NIP dan kode OTP wajib diisi', 400);
+      }
+
+      const otpToken = getOtpTokenFromRequest(request);
+      const isValidOtp = verifyOtpChallengeToken(otpToken, nip, code);
+      if (!isValidOtp) {
+        return sendResponse(false, null, 'Kode OTP tidak valid atau sudah kedaluwarsa. Silakan klik Kirim ulang OTP.', 401);
+      }
+
+      const rows = await query('SELECT * FROM users WHERE nip = $1 LIMIT 1', [nip]);
+      const user = rows[0];
+      if (!user) {
+        return sendResponse(false, null, 'Akun tidak ditemukan', 404);
+      }
+      if (user.status === 'Dicabut' || user.status === 'Nonaktif') {
+        return sendResponse(false, null, 'Hak akses akun Anda sedang dinonaktifkan oleh Administrator', 403);
+      }
+
       const p = getWibParts(new Date());
       const nowDisplay = `Hari ini, ${p.hours}:${p.minutes} WIB`;
       await query('UPDATE users SET last_login = $1 WHERE id = $2', [nowDisplay, user.id]);
 
-      const userSession = {
-        id: user.id,
-        kujangId: user.kujang_id,
-        nip: user.nip,
-        username: user.username,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        department: user.department,
-        title: user.title,
-        role: user.role_key,
-        roleKey: user.role_key,
-        roleLabel: user.role,
-        approverLevel: Number(user.approver_level || 1),
-        directSupervisor: user.direct_supervisor,
-        supervisor: user.supervisor,
-        avatar: user.avatar,
-        badgeColor: user.badge_color,
-        lastLogin: nowDisplay,
-        telegramChatId: user.telegram_chat_id || null,
-        hasTelegramConnected: Boolean(user.telegram_chat_id && String(user.telegram_chat_id).trim() !== ''),
-      };
-
+      const userSession = buildUserSession(user, nowDisplay);
       const res = NextResponse.json({
         success: true,
         data: userSession,
-        message: 'Login berhasil',
+        message: 'Verifikasi OTP berhasil',
       });
+      clearOtpCookie(res);
       return setSessionCookie(res, {
         nip: user.nip,
         role: user.role_key,

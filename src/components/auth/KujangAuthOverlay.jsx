@@ -3,10 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { maskPhoneNumber } from '@/lib/authAccounts';
 
-function createOtpCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
-}
-
 const PROVIDERS = [
   {
     key: 'ess',
@@ -94,7 +90,9 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
   const [lockSecondsLeft, setLockSecondsLeft] = useState(0);
 
   const [pendingAccount, setPendingAccount] = useState(null);
-  const [generatedOtp, setGeneratedOtp] = useState('884120');
+  const [generatedOtp, setGeneratedOtp] = useState('');
+  const [otpDelivery, setOtpDelivery] = useState('fallback');
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
@@ -143,20 +141,47 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
     setStep('otp');
     setOtpError('');
     setOtpVerified(false);
+    setIsVerifyingOtp(false);
     setOtpDigits(['', '', '', '', '', '']);
 
-    const code = createOtpCode();
-    setGeneratedOtp(code);
+    const delivery = acc?.otpDelivery === 'telegram' ? 'telegram' : 'fallback';
+    setOtpDelivery(delivery);
 
-    const now = new Date();
-    setWaTimeStr(
-      `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-    );
-    setWaPopupVisible(true);
     if (waTimerRef.current) clearTimeout(waTimerRef.current);
-    waTimerRef.current = setTimeout(() => setWaPopupVisible(false), 25000);
+    if (delivery === 'fallback' && acc?.fallbackOtp) {
+      setGeneratedOtp(String(acc.fallbackOtp));
+      const now = new Date();
+      setWaTimeStr(
+        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+      );
+      setWaPopupVisible(true);
+      waTimerRef.current = setTimeout(() => setWaPopupVisible(false), 25000);
+    } else {
+      setGeneratedOtp('');
+      setWaPopupVisible(false);
+    }
 
     setTimeout(() => otpInputRefs.current[0]?.focus(), 200);
+  };
+
+  const handleResendOtp = async () => {
+    if (!pendingAccount?.nip || isVerifyingOtp) return;
+    setOtpError('');
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'resend_otp', nip: pendingAccount.nip }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.success && json.data) {
+        startOtpStep(json.data);
+      } else {
+        setOtpError(json?.message || 'Gagal mengirim ulang kode OTP.');
+      }
+    } catch {
+      setOtpError('Gagal terhubung ke server saat mengirim ulang OTP.');
+    }
   };
 
   const registerLoginFailure = (msg) => {
@@ -209,28 +234,47 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
     }
   };
 
-  const verifyOtpCode = (codeStr) => {
-    if (otpVerified) return;
+  const verifyOtpCode = async (codeStr) => {
+    if (otpVerified || isVerifyingOtp) return;
     if (codeStr.length < 6) {
       setOtpError('Mohon masukkan 6 digit kode OTP secara lengkap.');
       return;
     }
-    if (codeStr !== generatedOtp && codeStr !== '884120') {
-      setOtpError('Kode OTP tidak sesuai. Periksa notifikasi WhatsApp atau klik Kirim Ulang.');
-      setOtpDigits(['', '', '', '', '', '']);
-      setTimeout(() => otpInputRefs.current[0]?.focus(), 60);
-      return;
-    }
 
-    setOtpError('');
-    setWaPopupVisible(false);
-    setOtpVerified(true);
-
-    setTimeout(() => {
-      if (pendingAccount) {
-        onLoginSuccess(pendingAccount);
+    setIsVerifyingOtp(true);
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'verify_otp',
+          nip: pendingAccount?.nip,
+          code: codeStr,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setOtpError(json?.message || 'Kode OTP tidak sesuai. Periksa kembali atau klik Kirim ulang OTP.');
+        setOtpDigits(['', '', '', '', '', '']);
+        setTimeout(() => otpInputRefs.current[0]?.focus(), 60);
+        return;
       }
-    }, 350);
+
+      const verifiedAcc = json.data || pendingAccount;
+      setOtpError('');
+      setWaPopupVisible(false);
+      setOtpVerified(true);
+
+      setTimeout(() => {
+        if (verifiedAcc) {
+          onLoginSuccess(verifiedAcc);
+        }
+      }, 350);
+    } catch {
+      setOtpError('Tidak dapat terhubung ke server untuk memverifikasi OTP.');
+    } finally {
+      setIsVerifyingOtp(false);
+    }
   };
 
   const fillOtp = (code) => {
@@ -464,11 +508,20 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
                     Verifikasi OTP
                   </div>
                   <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.35rem', lineHeight: 1.45 }}>
-                    Kode 6 digit telah dikirimkan ke nomor terdaftar milik{' '}
-                    <strong style={{ color: '#0f172a' }}>{pendingAccount?.name}</strong>:<br />
-                    <strong id="kujangOtpTargetPhone" style={{ color: '#2563eb', fontFamily: 'monospace', fontSize: '0.88rem' }}>
-                      {maskPhoneNumber(pendingAccount?.phone)}
-                    </strong>
+                    {otpDelivery === 'telegram' ? (
+                      <>
+                        Kode OTP 6 digit telah dikirimkan ke <strong>Telegram pribadi</strong> milik{' '}
+                        <strong style={{ color: '#0f172a' }}>{pendingAccount?.name}</strong>.
+                      </>
+                    ) : (
+                      <>
+                        Kode 6 digit telah dikirimkan ke nomor terdaftar milik{' '}
+                        <strong style={{ color: '#0f172a' }}>{pendingAccount?.name}</strong>:<br />
+                        <strong id="kujangOtpTargetPhone" style={{ color: '#2563eb', fontFamily: 'monospace', fontSize: '0.88rem' }}>
+                          {maskPhoneNumber(pendingAccount?.phone)}
+                        </strong>
+                      </>
+                    )}
                   </p>
                 </div>
 
@@ -518,7 +571,7 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
                     href="#"
                     onClick={(e) => {
                       e.preventDefault();
-                      if (pendingAccount) startOtpStep(pendingAccount);
+                      handleResendOtp();
                     }}
                     style={{ color: '#2563eb', fontWeight: 600, textDecoration: 'none' }}
                   >
