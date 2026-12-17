@@ -2731,8 +2731,34 @@ function saveAdminUserAccess(event) {
     fetch('/api/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'update_avatar', kujangId, nip, avatar }),
-    }).catch(() => {});
+      body: JSON.stringify({
+        action: 'upsert_user',
+        originalId,
+        kujangId,
+        nip,
+        name,
+        email,
+        department,
+        role: roleLabel,
+        roleKey,
+        directSupervisor,
+        status,
+        avatar,
+      }),
+    })
+      .then(res => {
+        if (res.status === 401 && typeof window.handleUnauthorizedSession === 'function') {
+          window.handleUnauthorizedSession();
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then(json => {
+        if (json && json.success && typeof window.syncKujangAccountsFromDb === 'function') {
+          window.syncKujangAccountsFromDb();
+        }
+      })
+      .catch(() => {});
   } catch (e) {}
 
   closeAdminUserModal();
@@ -2973,6 +2999,25 @@ function toggleUserAccess(kujangId, skipConfirm = false) {
       window.saveUsers(users);
     }
 
+    try {
+      fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'toggle_status',
+          kujangId: user.kujangId,
+          nip: user.nip,
+          status: user.status,
+        }),
+      })
+        .then(res => {
+          if (res.status === 401 && typeof window.handleUnauthorizedSession === 'function') {
+            window.handleUnauthorizedSession();
+          }
+        })
+        .catch(() => {});
+    } catch (e) {}
+
     renderAdminUsers();
     if (typeof window.syncApproversToForms === 'function') {
       window.syncApproversToForms();
@@ -3113,6 +3158,24 @@ function deleteAdminUser(kujangId) {
     if (typeof window.saveUsers === 'function') {
       window.saveUsers(users);
     }
+
+    try {
+      fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete_user',
+          kujangId: user.kujangId,
+          nip: user.nip,
+        }),
+      })
+        .then(res => {
+          if (res.status === 401 && typeof window.handleUnauthorizedSession === 'function') {
+            window.handleUnauthorizedSession();
+          }
+        })
+        .catch(() => {});
+    } catch (e) {}
 
     // 5. Bersihkan dari quick switch storage, KUJANG_ACCOUNTS, dan cache pengguna aktif
     try {

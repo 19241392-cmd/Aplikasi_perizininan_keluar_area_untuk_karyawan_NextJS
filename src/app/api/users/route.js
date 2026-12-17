@@ -193,6 +193,140 @@ export async function POST(request) {
     const session = getSessionFromRequest(request);
     if (!session) return unauthorizedResponse();
 
+    if (action === 'upsert_user') {
+      if (session.role !== 'admin') {
+        return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat menambah atau mengubah pengguna.', 403);
+      }
+
+      const originalId = String(input.originalId || '').trim();
+      const kujangId = String(input.kujangId || '').trim();
+      const nip = String(input.nip || '').trim();
+      const name = String(input.name || '').trim();
+      const email = String(input.email || '').trim();
+      const department = String(input.department || 'Departemen Rekayasa & Pemeliharaan').trim();
+      const roleLabel = String(input.role || 'Karyawan').trim();
+      const roleKey = String(input.roleKey || 'karyawan').trim();
+      const directSupervisor = input.directSupervisor ? String(input.directSupervisor).trim() : null;
+      const status = ['Aktif', 'Nonaktif', 'Dicabut'].includes(input.status) ? input.status : 'Aktif';
+      const avatar = String(input.avatar || '👷‍♂️').trim();
+      const phone = input.phone ? String(input.phone).trim() : null;
+      const title = String(input.title || roleLabel).trim();
+      const approverLevel = roleKey === 'approver2' ? 2 : 1;
+      const badgeColor = roleKey.startsWith('approver') ? '#0f766e' : roleKey === 'security' ? '#1e3a8a' : roleKey === 'admin' ? '#7c3aed' : '#059669';
+
+      if (!kujangId || !nip || !name || !email) {
+        return sendResponse(false, null, 'kujangId, nip, name, dan email wajib diisi', 400);
+      }
+
+      const existing = await query(
+        'SELECT id, username FROM users WHERE kujang_id = $1 OR kujang_id = $2 OR nip = $3 LIMIT 1',
+        [originalId || kujangId, kujangId, nip]
+      );
+
+      if (existing.length > 0) {
+        const targetId = existing[0].id;
+        await query(
+          `UPDATE users
+           SET kujang_id = $1, nip = $2, name = $3, email = $4, phone = COALESCE($5, phone),
+               department = $6, title = $7, role = $8, role_key = $9, approver_level = $10,
+               direct_supervisor = $11, supervisor = $12, status = $13, avatar = $14,
+               badge_color = $15, updated_at = NOW()
+           WHERE id = $16`,
+          [
+            kujangId,
+            nip,
+            name,
+            email,
+            phone,
+            department,
+            title,
+            roleLabel,
+            roleKey,
+            approverLevel,
+            directSupervisor,
+            directSupervisor,
+            status,
+            avatar,
+            badgeColor,
+            targetId,
+          ]
+        );
+        if (input.password && String(input.password).trim() !== '') {
+          const newHash = hashPassword(String(input.password).trim());
+          await query('UPDATE users SET password = $1 WHERE id = $2', [newHash, targetId]);
+        }
+        return sendResponse(true, { kujangId, nip, updated: true }, 'Data pengguna berhasil diperbarui di database');
+      }
+
+      const baseUsernameRaw = (String(input.username || '').trim() || email.split('@')[0] || nip)
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]/g, '');
+      let candidateUsername = baseUsernameRaw || nip.toLowerCase();
+      const dupUsername = await query('SELECT id FROM users WHERE username = $1 LIMIT 1', [candidateUsername]);
+      if (dupUsername.length > 0) {
+        candidateUsername = `${candidateUsername}_${Math.floor(100 + Math.random() * 900)}`;
+      }
+
+      const hashedPw = hashPassword(String(input.password || '123').trim() || '123');
+      await query(
+        `INSERT INTO users (
+          kujang_id, nip, username, name, email, phone, password,
+          department, title, role, role_key, approver_level,
+          direct_supervisor, supervisor, status, avatar, badge_color
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+        [
+          kujangId,
+          nip,
+          candidateUsername,
+          name,
+          email,
+          phone,
+          hashedPw,
+          department,
+          title,
+          roleLabel,
+          roleKey,
+          approverLevel,
+          directSupervisor,
+          directSupervisor,
+          status,
+          avatar,
+          badgeColor,
+        ]
+      );
+      return sendResponse(true, { kujangId, nip, username: candidateUsername, created: true }, 'Pengguna baru berhasil ditambahkan ke database');
+    }
+
+    if (action === 'toggle_status') {
+      if (session.role !== 'admin') {
+        return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat mengubah status akun.', 403);
+      }
+      const kujangId = String(input.kujangId || '').trim();
+      const nip = String(input.nip || '').trim();
+      const status = ['Aktif', 'Nonaktif', 'Dicabut'].includes(input.status) ? input.status : null;
+      if (!status || (!kujangId && !nip)) {
+        return sendResponse(false, null, 'Parameter status dan kujangId/nip wajib valid', 400);
+      }
+      await query(
+        'UPDATE users SET status = $1, updated_at = NOW() WHERE kujang_id = $2 OR nip = $3',
+        [status, kujangId, nip]
+      );
+      return sendResponse(true, { kujangId, nip, status }, 'Status pengguna berhasil diperbarui');
+    }
+
+    if (action === 'delete_user') {
+      if (session.role !== 'admin') {
+        return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat menghapus pengguna.', 403);
+      }
+      const kujangId = String(input.kujangId || '').trim();
+      const nip = String(input.nip || '').trim();
+      if (!kujangId && !nip) {
+        return sendResponse(false, null, 'kujangId atau nip wajib disertakan', 400);
+      }
+      await query('DELETE FROM users WHERE kujang_id = $1 OR nip = $2', [kujangId, nip]);
+      return sendResponse(true, { kujangId, nip }, 'Pengguna berhasil dihapus dari database');
+    }
+
     if (action === 'update_telegram') {
       const kujangId = String(input.kujangId || '').trim();
       const nip = String(input.nip || '').trim();
