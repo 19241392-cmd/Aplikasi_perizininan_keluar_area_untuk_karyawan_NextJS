@@ -12,9 +12,16 @@ import {
   setOtpCookie,
   clearOtpCookie,
   verifyOtpChallengeToken,
+  setPinResetOtpCookie,
+  clearPinResetOtpCookie,
+  verifyPinResetOtpCookie,
+  createPinResetGrantToken,
+  verifyPinResetGrantToken,
 } from '@/lib/session';
+import { validateUserUpsertInput, isValidSixDigitPin } from '@/services/validators';
 import { NextResponse } from 'next/server';
 
+// [PANDUAN:LOGIN-API] Menyusun objek profil sesi pengguna yang dikirim ke client tanpa menyertakan kolom password.
 function buildUserSession(user, lastLoginDisplay) {
   return {
     id: user.id,
@@ -40,6 +47,8 @@ function buildUserSession(user, lastLoginDisplay) {
   };
 }
 
+// [PANDUAN:OTP-API] Membuat kode OTP 6 digit acak, mengirimkannya ke Telegram pengguna bila tertaut, dan menyetel cookie tantangan OTP.
+// [PANDUAN:ALUR-LANJUT] Dilanjutkan ke: src/lib/telegram.js -> sendTelegramNotification
 async function issueOtpResponse(user, message) {
   const otpCode = String(crypto.randomInt(100000, 1000000));
   const hasPersonalTelegram = Boolean(user.telegram_chat_id && String(user.telegram_chat_id).trim() !== '');
@@ -94,6 +103,24 @@ async function ensureEmergencyPinColumn() {
   }
 }
 
+let hasCheckedAvatarColumn = false;
+async function ensureAvatarTextColumn() {
+  if (hasCheckedAvatarColumn) return;
+  try {
+    const colRows = await query(
+      `SELECT data_type FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'avatar' LIMIT 1`
+    );
+    if (colRows[0] && String(colRows[0].data_type).toLowerCase() !== 'text') {
+      await query('ALTER TABLE users ALTER COLUMN avatar TYPE TEXT');
+    }
+    hasCheckedAvatarColumn = true;
+  } catch {
+    hasCheckedAvatarColumn = true;
+  }
+}
+
+// [PANDUAN:KELOLA-USER] Mengambil daftar master pengguna dari tabel users PostgreSQL berdasarkan filter roleKey atau status.
 export async function GET(request) {
   const session = getSessionFromRequest(request);
   if (!session) return unauthorizedResponse();
@@ -154,6 +181,7 @@ export async function GET(request) {
   }
 }
 
+// [PANDUAN:LOGIN-API] Endpoint POST /api/users untuk autentikasi, OTP, manajemen akun Admin, tautan Telegram, dan PIN atasan.
 export async function POST(request) {
   let input = {};
   try {
@@ -180,6 +208,8 @@ export async function POST(request) {
       return sendResponse(true, session, 'Sesi aktif');
     }
 
+    // [PANDUAN:LOGIN-API] Memverifikasi username/NIP/email dan password terhadap database lalu menerbitkan tantangan OTP.
+    // [PANDUAN:ALUR-LANJUT] Dilanjutkan ke: src/lib/password.js -> verifyPassword
     if (action === 'login') {
       const identifier = String(input.identifier || '').trim();
       const password = String(input.password || '').trim();
@@ -239,6 +269,8 @@ export async function POST(request) {
       return await issueOtpResponse(user, 'Kode OTP baru telah dikirim');
     }
 
+    // [PANDUAN:OTP-VERIFY] Memvalidasi kode OTP 6 digit terhadap cookie kujang_otp dan menerbitkan cookie sesi kujang_session.
+    // [PANDUAN:ALUR-LANJUT] Dilanjutkan ke: src/lib/session.js -> setSessionCookie
     if (action === 'verify_otp') {
       const nip = String(input.nip || '').trim();
       const code = String(input.code || '').trim();
@@ -282,30 +314,34 @@ export async function POST(request) {
     const session = getSessionFromRequest(request);
     if (!session) return unauthorizedResponse();
 
+    // [PANDUAN:KELOLA-USER] Menambah pengguna baru atau memperbarui data pengguna di PostgreSQL (khusus peran admin).
     if (action === 'upsert_user') {
       if (session.role !== 'admin') {
         return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat menambah atau mengubah pengguna.', 403);
       }
+      await ensureAvatarTextColumn();
 
-      const originalId = String(input.originalId || '').trim();
-      const kujangId = String(input.kujangId || '').trim();
-      const nip = String(input.nip || '').trim();
-      const name = String(input.name || '').trim();
-      const email = String(input.email || '').trim();
-      const department = String(input.department || 'Departemen Rekayasa & Pemeliharaan').trim();
-      const roleLabel = String(input.role || 'Karyawan').trim();
-      const roleKey = String(input.roleKey || 'karyawan').trim();
-      const directSupervisor = input.directSupervisor ? String(input.directSupervisor).trim() : null;
-      const status = ['Aktif', 'Nonaktif', 'Dicabut'].includes(input.status) ? input.status : 'Aktif';
-      const avatar = String(input.avatar || '👷‍♂️').trim();
-      const phone = input.phone ? String(input.phone).trim() : null;
-      const title = String(input.title || roleLabel).trim();
-      const approverLevel = roleKey === 'approver2' ? 2 : 1;
-      const badgeColor = roleKey.startsWith('approver') ? '#0f766e' : roleKey === 'security' ? '#1e3a8a' : roleKey === 'admin' ? '#7c3aed' : '#059669';
-
-      if (!kujangId || !nip || !name || !email) {
-        return sendResponse(false, null, 'kujangId, nip, name, dan email wajib diisi', 400);
+      const validatedUser = validateUserUpsertInput(input);
+      if (!validatedUser.ok) {
+        return sendResponse(false, null, validatedUser.error, validatedUser.status);
       }
+      const {
+        originalId,
+        kujangId,
+        nip,
+        name,
+        email,
+        department,
+        roleLabel,
+        roleKey,
+        directSupervisor,
+        status,
+        avatar,
+        phone,
+        title,
+        approverLevel,
+        badgeColor,
+      } = validatedUser.data;
 
       const existing = await query(
         'SELECT id, username FROM users WHERE kujang_id = $1 OR kujang_id = $2 OR nip = $3 LIMIT 1',
@@ -356,7 +392,8 @@ export async function POST(request) {
         candidateUsername = `${candidateUsername}_${Math.floor(100 + Math.random() * 900)}`;
       }
 
-      const hashedPw = hashPassword(String(input.password || '123').trim() || '123');
+      const defaultPw = process.env.DEMO_DEFAULT_PASSWORD?.trim() || 'KujangDemo!2026';
+      const hashedPw = hashPassword(String(input.password || defaultPw).trim() || defaultPw);
       await query(
         `INSERT INTO users (
           kujang_id, nip, username, name, email, phone, password,
@@ -386,6 +423,7 @@ export async function POST(request) {
       return sendResponse(true, { kujangId, nip, username: candidateUsername, created: true }, 'Pengguna baru berhasil ditambahkan ke database');
     }
 
+    // [PANDUAN:KELOLA-USER] Mengubah status akses akun (Aktif, Nonaktif, atau Dicabut) di tabel users.
     if (action === 'toggle_status') {
       if (session.role !== 'admin') {
         return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat mengubah status akun.', 403);
@@ -403,6 +441,7 @@ export async function POST(request) {
       return sendResponse(true, { kujangId, nip, status }, 'Status pengguna berhasil diperbarui');
     }
 
+    // [PANDUAN:KELOLA-USER] Menghapus baris pengguna secara permanen dari tabel users berdasarkan kujang_id atau nip.
     if (action === 'delete_user') {
       if (session.role !== 'admin') {
         return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat menghapus pengguna.', 403);
@@ -416,6 +455,7 @@ export async function POST(request) {
       return sendResponse(true, { kujangId, nip }, 'Pengguna berhasil dihapus dari database');
     }
 
+    // [PANDUAN:TAUTAN-TELEGRAM] Menyimpan atau melepas telegram_chat_id pada akun pengguna untuk routing notifikasi.
     if (action === 'update_telegram') {
       const kujangId = String(input.kujangId || '').trim();
       const nip = String(input.nip || '').trim();
@@ -437,7 +477,9 @@ export async function POST(request) {
       );
     }
 
+    // [PANDUAN:FOTO-PROFIL] Memperbarui nilai avatar pada tabel users untuk pengguna terkait.
     if (action === 'update_avatar') {
+      await ensureAvatarTextColumn();
       const kujangId = String(input.kujangId || '').trim();
       const nip = String(input.nip || '').trim();
       const avatar = String(input.avatar || '').trim();
@@ -454,6 +496,7 @@ export async function POST(request) {
       return sendResponse(true, { kujangId, nip, avatar }, 'Foto profil berhasil diperbarui');
     }
 
+    // [PANDUAN:GANTI-PIN] Mengelola PIN otorisasi darurat atasan (cek status, minta OTP reset, verifikasi OTP, simpan PIN).
     if (action === 'get_pin') {
       await ensureEmergencyPinColumn();
       const kujangId = String(input.kujangId || '').trim();
@@ -510,17 +553,7 @@ export async function POST(request) {
       const head = local.slice(0, Math.min(2, local.length));
       const maskedEmail = `${head}${'*'.repeat(Math.max(3, local.length - head.length))}@${domain}`;
 
-      const otp = String(Math.floor(100000 + Math.random() * 900000));
-      if (!globalThis.__kujangPinResetOtps) {
-        globalThis.__kujangPinResetOtps = new Map();
-      }
-      globalThis.__kujangPinResetOtps.set(String(user.nip), {
-        otp,
-        expiresAt: Date.now() + 5 * 60 * 1000,
-        attempts: 0,
-        verified: false,
-        resetToken: '',
-      });
+      const otp = String(crypto.randomInt(100000, 1000000));
       await sendTelegramNotification({
         title: 'OTP Reset PIN Otorisasi Atasan',
         message: `Kode OTP Reset PIN untuk ${user.name} (${user.nip}): ${otp}\nBerlaku 5 menit. Jangan bagikan kode ini kepada siapa pun.`,
@@ -531,11 +564,12 @@ export async function POST(request) {
         priority: 'high',
         dedupeKey: `pin-otp|${user.nip}|${otp}`,
       });
-      return sendResponse(
+      const res = sendResponse(
         true,
         { email: rawEmail, maskedEmail, expiresInSeconds: 300, demoOtp: otp },
         `Kode OTP 6 digit telah dikirim ke email ${maskedEmail}`
       );
+      return setPinResetOtpCookie(res, user.nip, otp);
     }
 
     if (action === 'verify_pin_reset_otp') {
@@ -556,23 +590,10 @@ export async function POST(request) {
       if (!user) {
         return sendResponse(false, null, 'Akun atasan tidak ditemukan', 404);
       }
-      const store = globalThis.__kujangPinResetOtps;
-      const entry = store ? store.get(String(user.nip)) : null;
-      if (!entry || Date.now() > entry.expiresAt) {
-        if (store && entry) store.delete(String(user.nip));
-        return sendResponse(false, null, 'Kode OTP sudah kedaluwarsa atau belum diminta. Silakan kirim ulang OTP.', 400);
+      if (!verifyPinResetOtpCookie(request, user.nip, otpInput)) {
+        return sendResponse(false, null, 'Kode OTP email tidak sesuai atau sudah kedaluwarsa. Silakan kirim ulang OTP.', 401);
       }
-      if (entry.attempts >= 5) {
-        store.delete(String(user.nip));
-        return sendResponse(false, null, 'Terlalu banyak percobaan OTP salah. Silakan kirim ulang kode OTP baru.', 429);
-      }
-      if (entry.otp !== otpInput) {
-        entry.attempts += 1;
-        return sendResponse(false, null, `Kode OTP email tidak sesuai (sisa ${5 - entry.attempts} percobaan).`, 401);
-      }
-      const resetToken = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      entry.verified = true;
-      entry.resetToken = resetToken;
+      const resetToken = createPinResetGrantToken(user.nip);
       return sendResponse(true, { verified: true, resetToken }, 'OTP email terverifikasi. Silakan buat PIN baru.');
     }
 
@@ -599,9 +620,7 @@ export async function POST(request) {
       if (!user) {
         return sendResponse(false, null, 'Akun atasan tidak ditemukan', 404);
       }
-      const store = globalThis.__kujangPinResetOtps;
-      const entry = store ? store.get(String(user.nip)) : null;
-      if (!entry || !entry.verified || !resetToken || entry.resetToken !== resetToken || Date.now() > entry.expiresAt) {
+      if (!verifyPinResetGrantToken(resetToken, user.nip)) {
         return sendResponse(false, null, 'Sesi verifikasi OTP tidak valid atau sudah kedaluwarsa. Ulangi verifikasi email.', 401);
       }
       const currentPin = user.emergency_pin ? String(user.emergency_pin).trim() : '';
@@ -609,8 +628,8 @@ export async function POST(request) {
         return sendResponse(false, null, 'PIN baru sebaiknya berbeda dari PIN lama Anda', 400);
       }
       await query('UPDATE users SET emergency_pin = $1 WHERE nip = $2', [pin, user.nip]);
-      store.delete(String(user.nip));
-      return sendResponse(true, { nip: user.nip, kujangId, hasPin: true }, 'PIN Otorisasi Atasan berhasil direset via Email');
+      const res = sendResponse(true, { nip: user.nip, kujangId, hasPin: true }, 'PIN Otorisasi Atasan berhasil direset via Email');
+      return clearPinResetOtpCookie(res);
     }
 
     if (action === 'update_pin') {
@@ -651,12 +670,13 @@ export async function POST(request) {
       return sendResponse(true, { nip, kujangId, hasPin: true }, 'PIN Otorisasi Atasan berhasil disimpan');
     }
 
+    // [PANDUAN:GANTI-PIN] Memverifikasi 6 digit PIN atasan untuk otorisasi izin darurat.
     if (action === 'verify_pin') {
       await ensureEmergencyPinColumn();
       const approverNip = String(input.approverNip || '').trim();
       const approverName = String(input.approverName || '').trim();
       const pin = String(input.pin || '').trim();
-      if (!/^\d{6}$/.test(pin)) {
+      if (!isValidSixDigitPin(pin)) {
         return sendResponse(false, null, 'Masukkan 6 digit angka PIN Atasan yang valid', 400);
       }
       let rows = [];

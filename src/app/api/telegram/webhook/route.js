@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import dns from 'node:dns';
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
@@ -28,7 +29,31 @@ async function replyTelegram(token, chatId, text) {
   }
 }
 
+// [PANDUAN:WEBHOOK-TELEGRAM] Memvalidasi header X-Telegram-Bot-Api-Secret-Token dan menyaring HTML sebelum membalas pesan Telegram.
+function escapeTelegramHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function isValidWebhookSecret(request) {
+  const expected = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+  if (!expected) {
+    return process.env.NODE_ENV !== 'production';
+  }
+  const provided = request.headers.get('x-telegram-bot-api-secret-token')?.trim() || '';
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const providedBuf = Buffer.from(provided, 'utf8');
+  if (expectedBuf.length !== providedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, providedBuf);
+}
+
+// [PANDUAN:WEBHOOK-TELEGRAM] Endpoint POST webhook Telegram untuk menautkan akun via perintah /start dan NIP/username.
 export async function POST(request) {
+  if (!isValidWebhookSecret(request)) {
+    return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 });
+  }
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   let update = {};
   try {
@@ -67,7 +92,7 @@ export async function POST(request) {
         await replyTelegram(
           token,
           chatId,
-          `❌ Akun dengan identitas <code>${identifier}</code> tidak ditemukan di SAKTI GatePass.\nPastikan NIP / Username benar.`
+          `❌ Akun dengan identitas <code>${escapeTelegramHtml(identifier)}</code> tidak ditemukan di SAKTI GatePass.\nPastikan NIP / Username benar.`
         );
         return NextResponse.json({ ok: true });
       }
@@ -79,10 +104,10 @@ export async function POST(request) {
       await replyTelegram(
         token,
         chatId,
-        `✅ <b>Telegram Terhubung!</b>\n\n👤 <b>Nama:</b> ${user.name}\n🪪 <b>NIP:</b> <code>${user.nip}</code>\n🏷️ <b>Peran:</b> ${user.role}\n\nNotifikasi izin keluar dan kode OTP Reset PIN Anda akan dikirim langsung ke chat ini.`
+        `✅ <b>Telegram Terhubung!</b>\n\n👤 <b>Nama:</b> ${escapeTelegramHtml(user.name)}\n🪪 <b>NIP:</b> <code>${escapeTelegramHtml(user.nip)}</code>\n🏷️ <b>Peran:</b> ${escapeTelegramHtml(user.role)}\n\nNotifikasi izin keluar dan kode OTP Reset PIN Anda akan dikirim langsung ke chat ini.`
       );
-    } catch (error) {
-      await replyTelegram(token, chatId, `⚠️ Gagal menghubungkan akun: ${error.message}`);
+    } catch {
+      await replyTelegram(token, chatId, '⚠️ Gagal menghubungkan akun. Silakan coba lagi beberapa saat lagi.');
     }
   }
 

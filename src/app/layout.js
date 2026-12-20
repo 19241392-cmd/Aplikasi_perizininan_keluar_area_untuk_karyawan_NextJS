@@ -1,9 +1,5 @@
 import { Inter } from "next/font/google";
 import "../styles/globals.css";
-import "../styles/style.css";
-import "../styles/auth.css";
-import "../styles/mobile.css";
-import "../styles/motion.css";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -14,26 +10,27 @@ const inter = Inter({
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
 };
 
 export const metadata = {
   title: "Sistem Perizinan Keluar Area | PT Pupuk Kujang",
   description: "Portal Sistem Perizinan Keluar Area Karyawan PT Pupuk Kujang Cikampek",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+  },
   icons: {
     icon: "/pupuk-kujang-cikampek-seeklogo.png",
   },
 };
 
+// [PANDUAN:ENTRY-POINT] Mengonfigurasi font, viewport aksesibel, metadata, serta skrip inisialisasi tema gelap/terang pada root layout Next.js.
 export default function RootLayout({ children }) {
   return (
     <html lang="id" className={inter.variable} suppressHydrationWarning>
       <head>
-        <meta httpEquiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-        <meta httpEquiv="Pragma" content="no-cache" />
-        <meta httpEquiv="Expires" content="0" />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function () {
