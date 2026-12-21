@@ -1,10 +1,12 @@
 import { query } from '@/lib/db';
 import { sendResponse, generateNotifId } from '@/lib/formatters';
+import { validateNotificationCreateInput } from '@/services/validators';
 import { sendTelegramNotification } from '@/lib/telegram';
 import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
+// [PANDUAN:NOTIFIKASI] Mengambil daftar notifikasi dari tabel notifications berdasarkan role dan nip penerima.
 export async function GET(request) {
   const session = getSessionFromRequest(request);
   if (!session) return unauthorizedResponse();
@@ -56,6 +58,7 @@ export async function GET(request) {
   }
 }
 
+// [PANDUAN:NOTIFIKASI] Mengelola penandaan dibaca, pembuatan notifikasi baru plus Telegram, serta penghapusan notifikasi.
 export async function POST(request) {
   const session = getSessionFromRequest(request);
   if (!session) return unauthorizedResponse();
@@ -98,13 +101,24 @@ export async function POST(request) {
     }
 
     if (action === 'create') {
-      const title = String(input.title || '').trim();
-      const message = String(input.message || '').trim();
-      if (!title || !message) {
-        return sendResponse(false, null, 'Title dan message notifikasi wajib diisi', 400);
+      const validated = validateNotificationCreateInput(input);
+      if (!validated.ok) {
+        return sendResponse(false, null, validated.error, validated.status);
       }
+      const {
+        id: providedId,
+        title,
+        message,
+        eventId,
+        recipientRole,
+        recipientNip,
+        recipientName,
+        actorSource,
+        type,
+        priority,
+        ticketId,
+      } = validated.data;
 
-      const eventId = input.eventId && String(input.eventId).trim() ? String(input.eventId).trim() : null;
       if (eventId) {
         const existing = await query('SELECT id FROM notifications WHERE event_id = $1 LIMIT 1', [eventId]);
         if (existing.length > 0) {
@@ -112,35 +126,35 @@ export async function POST(request) {
         }
       }
 
-      const id = input.id ? String(input.id).trim() : generateNotifId();
+      const id = providedId || generateNotifId();
       await query(
         `INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, event_id, is_read, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, NOW())
          ON CONFLICT (id) DO NOTHING`,
         [
           id,
-          input.recipientRole || 'karyawan',
-          input.recipientNip ?? null,
-          input.recipientName ?? null,
-          input.actorSource || 'system',
-          input.type || 'info',
-          input.priority || 'normal',
+          recipientRole,
+          recipientNip,
+          recipientName,
+          actorSource,
+          type,
+          priority,
           title,
           message,
-          input.ticketId ?? null,
+          ticketId,
           eventId,
         ]
       );
       await sendTelegramNotification({
         title,
         message,
-        recipientRole: input.recipientRole || 'karyawan',
-        recipientNip: input.recipientNip ?? null,
-        recipientName: input.recipientName ?? null,
-        ticketId: input.ticketId ?? null,
-        type: input.type || 'info',
-        priority: input.priority || 'normal',
-        dedupeKey: eventId || `${input.ticketId || id}|${input.recipientRole || 'karyawan'}|${input.recipientNip || ''}|${input.type || 'info'}`,
+        recipientRole,
+        recipientNip,
+        recipientName,
+        ticketId,
+        type,
+        priority,
+        dedupeKey: eventId || `${ticketId || id}|${recipientRole}|${recipientNip || ''}|${type}`,
       });
       return sendResponse(true, { id }, 'Notifikasi baru berhasil dibuat', 201);
     }
@@ -194,6 +208,7 @@ export async function POST(request) {
 
     return sendResponse(false, null, `Aksi '${action}' tidak dikenal`, 400);
   } catch (error) {
-    return sendResponse(false, null, 'Gagal memproses notifikasi: ' + error.message, 500);
+    console.error('[api/notifications POST]', error);
+    return sendResponse(false, null, 'Gagal memproses notifikasi di server', 500);
   }
 }

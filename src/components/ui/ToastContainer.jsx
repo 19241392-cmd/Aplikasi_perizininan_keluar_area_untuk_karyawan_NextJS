@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+// [PANDUAN:TOAST-UI] Memicu CustomEvent 'kujang-toast' agar notifikasi toast React tampil.
 export function emitToast(message, type = 'info') {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent('kujang-toast', { detail: { message, type } }));
@@ -37,6 +38,7 @@ const TOAST_STYLES = {
   },
 };
 
+// [PANDUAN:TOAST-CONTAINER] Komponen React penampung notifikasi toast dan mendaftarkan window.showToast.
 export default function ToastContainer() {
   const [toasts, setToasts] = useState([]);
 

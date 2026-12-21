@@ -27,19 +27,27 @@ const maxConnections = parseInt(
   10
 );
 
+const sslCa = process.env.DB_SSL_CA
+  ? process.env.DB_SSL_CA.replace(/\\n/g, '\n')
+  : undefined;
+
+const sslConfig = useSsl
+  ? {
+      ssl: {
+        rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+        ...(sslCa ? { ca: sslCa } : {}),
+      },
+    }
+  : {};
+
+// [PANDUAN:DATABASE] Mengonfigurasi pool koneksi PostgreSQL menggunakan DATABASE_URL atau parameter DB_HOST individual.
 const poolConfig = connectionString
   ? {
       connectionString,
       max: maxConnections,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 15000,
-      ...(useSsl
-        ? {
-            ssl: {
-              rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
-            },
-          }
-        : {}),
+      ...sslConfig,
     }
   : {
       host: dbHost,
@@ -50,13 +58,7 @@ const poolConfig = connectionString
       max: maxConnections,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 15000,
-      ...(useSsl
-        ? {
-            ssl: {
-              rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
-            },
-          }
-        : {}),
+      ...sslConfig,
     };
 
 const globalForDb = globalThis;
@@ -67,6 +69,7 @@ globalForDb.__kujangPgPool = pgPool;
 /**
  * Wrapper kompatibel transaksi untuk pool.getConnection()
  */
+// [PANDUAN:DATABASE] Wrapper pool untuk menyediakan antarmuka getConnection, beginTransaction, commit, dan rollback.
 export const pool = {
   async getConnection() {
     const client = await pgPool.connect();
@@ -101,6 +104,7 @@ export const pool = {
  * @param {Array} params
  * @returns {Promise<Array>}
  */
+// [PANDUAN:DATABASE] Menjalankan query SQL berparameter pada pool PostgreSQL dan mengembalikan array baris hasil.
 export async function query(sql, params = []) {
   const res = await pgPool.query(sql, params);
   return res.rows;
@@ -109,6 +113,8 @@ export async function query(sql, params = []) {
 /**
  * Uji koneksi ke database PostgreSQL / Supabase
  */
+// [PANDUAN:DATABASE] Menguji konektivitas PostgreSQL dan mengambil metadata database serta daftar tabel publik.
+// [PANDUAN:ALUR-DARI] Dipanggil dari: src/app/api/health/route.js -> GET
 export async function testDbConnection() {
   const client = await pgPool.connect();
   try {

@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { maskPhoneNumber } from '@/lib/authAccounts';
+import '@/styles/auth.css';
 
+// [PANDUAN:LOGIN-PROVIDER] Daftar penyedia identitas portal korporat yang ditampilkan pada layar pemilihan metode masuk.
 const PROVIDERS = [
   {
     key: 'ess',
@@ -72,6 +74,8 @@ function ProviderIcon({ providerKey }) {
   );
 }
 
+// [PANDUAN:LOGIN-WEB] Komponen overlay autentikasi utama React untuk alur pemilihan metode, kredensial, dan verifikasi OTP.
+// [PANDUAN:ALUR-DARI] Dipanggil dari: src/components/LegacyAppShell.jsx -> LegacyAppShell
 export default function KujangAuthOverlay({ visible, onLoginSuccess }) {
   if (!visible) return null;
   return <KujangAuthOverlayContent onLoginSuccess={onLoginSuccess} />;
@@ -136,6 +140,7 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
     setShowPassword(false);
   };
 
+  // [PANDUAN:OTP-STEP] Menginisialisasi langkah verifikasi OTP dan menampilkan notifikasi pengiriman ke Telegram atau popup lokal.
   const startOtpStep = (acc) => {
     setPendingAccount(acc);
     setStep('otp');
@@ -164,6 +169,7 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
     setTimeout(() => otpInputRefs.current[0]?.focus(), 200);
   };
 
+  // [PANDUAN:OTP-RESEND] Meminta penerbitan ulang kode OTP 6 digit ke endpoint POST /api/users (action: resend_otp).
   const handleResendOtp = async () => {
     if (!pendingAccount?.nip || isVerifyingOtp) return;
     setOtpError('');
@@ -196,6 +202,8 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
     }
   };
 
+  // [PANDUAN:LOGIN-WEB] Mengirim kredensial username/NIP dan password ke POST /api/users (action: login) lalu melanjutkan ke tahap OTP.
+  // [PANDUAN:ALUR-LANJUT] Dilanjutkan ke: src/app/api/users/route.js -> POST
   const handleLoginSubmit = async (e) => {
     if (e?.preventDefault) e.preventDefault();
     if (lockSecondsLeft > 0 || isSubmitting) return;
@@ -234,6 +242,8 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
     }
   };
 
+  // [PANDUAN:OTP-VERIFY] Mengirim 6 digit OTP ke POST /api/users (action: verify_otp) dan memicu onLoginSuccess menuju dashboard.
+  // [PANDUAN:ALUR-LANJUT] Dilanjutkan ke: src/components/LegacyAppShell.jsx -> handleReactLoginSuccess
   const verifyOtpCode = async (codeStr) => {
     if (otpVerified || isVerifyingOtp) return;
     if (codeStr.length < 6) {
@@ -399,6 +409,7 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
 
   return (
     <>
+      {/* [PANDUAN:LOGIN-WEB] Kontainer utama kartu login KUJANG ID (pilihan metode, form kredensial, dan input OTP) */}
       <div id="kujangAuthOverlay" className="kujang-auth-overlay kujang-idp-page">
         <div className="kujang-idp-shell">
           {/* Header KUJANG ID di atas card (Web & Mobile) */}
@@ -585,6 +596,7 @@ function KujangAuthOverlayContent({ onLoginSuccess }) {
       </div>
 
       {/* Floating WhatsApp OTP Simulation Popup */}
+      {/* [PANDUAN:OTP-POPUP] Popup notifikasi pengiriman kode OTP lokal ketika akun menggunakan jalur fallback */}
       {waPopupVisible && pendingAccount && (
         <div id="kujangWaPopup" className="kujang-wa-popup" style={{ display: 'block' }}>
           <div className="kujang-wa-header">

@@ -101,6 +101,7 @@ function isValidChatId(val) {
   return Boolean(s && s !== '...' && !s.startsWith('isi_'));
 }
 
+// [PANDUAN:TAUTAN-TELEGRAM] Mencari chat_id Telegram penerima pada tabel users berdasarkan NIP atau nama.
 async function resolveRecipientChatId({ recipientNip, recipientName }) {
   try {
     if (recipientNip) {
@@ -131,6 +132,8 @@ async function resolveRecipientChatId({ recipientNip, recipientName }) {
 /**
  * Mengirim notifikasi ke Telegram secara fail-safe (tidak melempar error ke caller).
  */
+// [PANDUAN:NOTIFIKASI-TELEGRAM] Mengirim pesan notifikasi HTML beserta tombol deep-link via Telegram Bot API.
+// [PANDUAN:ALUR-DARI] Dipanggil dari: src/app/api/tickets/route.js, src/app/api/tickets/update/route.js, src/app/api/notifications/route.js
 export async function sendTelegramNotification({
   title,
   message,
