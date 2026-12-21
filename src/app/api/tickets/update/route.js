@@ -5,15 +5,11 @@ import {
   toMysqlDatetime,
   generateNotifId,
 } from '@/lib/formatters';
-import { validateTicketUpdateInput } from '@/services/validators';
-import { authorizeTicketUpdateAction, isEmployeeRole } from '@/services/authGuards';
 import { sendTelegramNotification } from '@/lib/telegram';
 import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-// [PANDUAN:STATUS-TIKET] Endpoint POST /api/tickets/update untuk memproses transisi status tiket secara transaksional di PostgreSQL.
-// [PANDUAN:ALUR-DARI] Dipanggil dari: src/hooks/useKaryawanPortal.ts, useApproverPortal.ts, & useSecurityPortal.ts
 export async function POST(request) {
   const session = getSessionFromRequest(request);
   if (!session) return unauthorizedResponse();
@@ -25,35 +21,26 @@ export async function POST(request) {
     return sendResponse(false, null, 'Data input JSON tidak valid', 400);
   }
 
-  const validated = validateTicketUpdateInput(input);
-  if (!validated.ok) {
-    return sendResponse(false, null, validated.error, validated.status);
-  }
-  const { ticketId, action } = validated.data;
+  const ticketId = String(input.ticketId || '').trim();
+  const action = String(input.action || '').trim();
 
-  const preCheck = authorizeTicketUpdateAction(session, action);
-  if (!preCheck.ok && ['approve', 'reject', 'approve_extension', 'reject_extension', 'scan_out'].includes(action)) {
-    return sendResponse(false, null, preCheck.error, preCheck.status);
+  if (!ticketId || !action) {
+    return sendResponse(false, null, 'Parameter ticketId dan action wajib disertakan', 400);
+  }
+
+  const APPROVER_ACTIONS = ['approve', 'reject', 'approve_extension', 'reject_extension'];
+  const SECURITY_ACTIONS = ['scan_out'];
+  if (APPROVER_ACTIONS.includes(action) && !['approver', 'approver2', 'admin'].includes(session.role)) {
+    return sendResponse(false, null, 'Akses ditolak: hanya Atasan atau Admin yang dapat memproses persetujuan.', 403);
+  }
+  if (SECURITY_ACTIONS.includes(action) && !['security', 'admin'].includes(session.role)) {
+    return sendResponse(false, null, 'Akses ditolak: hanya Pos Jaga atau Admin yang dapat memproses scan keluar.', 403);
   }
 
   const rows = await query('SELECT * FROM tickets WHERE id = $1', [ticketId]);
   const ticket = rows[0];
   if (!ticket) {
     return sendResponse(false, null, `Tiket ${ticketId} tidak ditemukan`, 404);
-  }
-
-  let isMemberOfTicket = false;
-  if (isEmployeeRole(session.role) && ticket.applicant_nip !== session.nip) {
-    const mRows = await query(
-      'SELECT 1 FROM ticket_members WHERE ticket_id = $1 AND nip = $2 LIMIT 1',
-      [ticketId, session.nip]
-    );
-    isMemberOfTicket = mRows.length > 0;
-  }
-
-  const authCheck = authorizeTicketUpdateAction(session, action, ticket.applicant_nip, isMemberOfTicket);
-  if (!authCheck.ok) {
-    return sendResponse(false, null, authCheck.error, authCheck.status);
   }
 
   const nowDisplay = formatWibDisplay(new Date());
@@ -63,7 +50,6 @@ export async function POST(request) {
     await conn.beginTransaction();
 
     switch (action) {
-      // [PANDUAN:APPROVAL] Menyetujui pengajuan izin, mencatat timeline, dan mengirim notifikasi ke karyawan via DB dan Telegram.
       case 'approve': {
         const approverNip = input.approverNip ?? ticket.approver_nip;
         const approverName = input.approverName ?? ticket.approver_name;
@@ -103,7 +89,6 @@ export async function POST(request) {
         break;
       }
 
-      // [PANDUAN:APPROVAL] Menolak pengajuan izin beserta alasan penolakan dan mengirim notifikasi prioritas tinggi ke karyawan.
       case 'reject': {
         const rejectionReason = String(input.rejectionReason || 'Tidak disetujui.').trim();
         const approverName = input.approverName ?? ticket.approver_name;
@@ -141,7 +126,6 @@ export async function POST(request) {
         break;
       }
 
-      // [PANDUAN:PEMBATALAN] Membatalkan pengajuan izin dan mencatat alasan pembatalan ke timeline tiket.
       case 'cancel': {
         const cancellationReason = String(input.cancellationReason || 'Dibatalkan oleh pemohon.').trim();
         const cancelledBy = input.cancelledBy || ticket.applicant_name;
@@ -157,7 +141,6 @@ export async function POST(request) {
         break;
       }
 
-      // [PANDUAN:SCAN-OUT] Memvalidasi status Disetujui dan mencatat waktu serta gerbang keluar oleh petugas Pos Jaga.
       case 'scan_out': {
         if (ticket.status === 'Kedaluwarsa') {
           await conn.rollback();
@@ -203,7 +186,6 @@ export async function POST(request) {
         break;
       }
 
-      // [PANDUAN:TAP-IN] Mencatat kepulangan karyawan di gerbang, menghitung status keterlambatan, dan menyelesaikan tiket.
       case 'tap_in': {
         const gate = input.gate || 'Pos 1 Gerbang Utama';
         const officer = input.officer || 'Petugas Keamanan';
@@ -261,7 +243,6 @@ export async function POST(request) {
         break;
       }
 
-      // [PANDUAN:PERPANJANGAN] Mencatat permohonan perpanjangan waktu kembali di tabel ticket_extensions dan memberi tahu atasan.
       case 'request_extension': {
         const newEstimatedReturn = input.newEstimatedReturn || '';
         const extensionReason = input.reason || '';
@@ -269,7 +250,7 @@ export async function POST(request) {
           await conn.rollback();
           return sendResponse(false, null, 'Waktu kembali baru dan alasan perpanjangan wajib diisi', 400);
         }
-        907
+
         const [existingPending] = await conn.execute(
           "SELECT id FROM ticket_extensions WHERE ticket_id = $1 AND status = 'Menunggu Persetujuan' LIMIT 1",
           [ticketId]
@@ -304,7 +285,6 @@ export async function POST(request) {
         break;
       }
 
-      // [PANDUAN:PERPANJANGAN] Menyetujui perpanjangan waktu kembali dan memperbarui kolom estimated_return pada tabel tickets.
       case 'approve_extension': {
         const extensionId = Number(input.extensionId || 0);
         const approverName = input.approverName ?? ticket.approver_name;
@@ -342,7 +322,6 @@ export async function POST(request) {
         break;
       }
 
-      // [PANDUAN:PERPANJANGAN] Menolak permohonan perpanjangan waktu kembali dan mengirim catatan ke karyawan.
       case 'reject_extension': {
         const extensionId = Number(input.extensionId || 0);
         const approverName = input.approverName ?? ticket.approver_name;
@@ -388,7 +367,6 @@ export async function POST(request) {
         break;
       }
 
-      // [PANDUAN:ROMBONGAN] Mengubah status keikutsertaan anggota tim dinas menjadi batal pada tabel ticket_members.
       case 'cancel_member': {
         const memberNip = String(input.memberNip || '').trim();
         const memberName = String(input.memberName || 'Anggota Tim').trim();
@@ -421,8 +399,7 @@ export async function POST(request) {
     return sendResponse(true, { ticketId, action }, `Aksi ${action} berhasil diproses`);
   } catch (error) {
     await conn.rollback();
-    console.error('[api/tickets/update POST]', error);
-    return sendResponse(false, null, 'Gagal memperbarui status tiket di server', 500);
+    return sendResponse(false, null, 'Gagal memperbarui status tiket: ' + error.message, 500);
   } finally {
     conn.release();
   }

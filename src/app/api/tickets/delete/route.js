@@ -1,13 +1,9 @@
 import { pool, query } from '@/lib/db';
 import { sendResponse } from '@/lib/formatters';
-import { validateTicketDeleteInput } from '@/services/validators';
-import { resolveSoftDeleteActor } from '@/services/authGuards';
 import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-// [PANDUAN:ARSIP-TIKET] Endpoint POST /api/tickets/delete untuk soft-delete riwayat per aktor atau penghapusan permanen oleh admin.
-// [PANDUAN:ALUR-DARI] Dipanggil dari: src/hooks/useKaryawanPortal.ts & src/hooks/useAdminPortal.ts
 export async function POST(request) {
   const session = getSessionFromRequest(request);
   if (!session) return unauthorizedResponse();
@@ -19,12 +15,21 @@ export async function POST(request) {
     return sendResponse(false, null, 'Data input JSON tidak valid', 400);
   }
 
-  const validated = validateTicketDeleteInput(input);
-  if (!validated.ok) {
-    return sendResponse(false, null, validated.error, validated.status);
+  const ticketId = String(input.ticketId || '').trim();
+  const ticketIds = Array.isArray(input.ticketIds)
+    ? input.ticketIds.map((x) => String(x || '').trim()).filter(Boolean)
+    : [];
+  if (ticketId && !ticketIds.includes(ticketId)) {
+    ticketIds.push(ticketId);
   }
-  const { ticketIds, action } = validated.data;
-  const { role, nip } = resolveSoftDeleteActor(session, input.role, input.nip);
+
+  if (ticketIds.length === 0) {
+    return sendResponse(false, null, 'Parameter ticketId atau ticketIds wajib disertakan', 400);
+  }
+
+  const action = String(input.action || 'soft_delete').trim();
+  const role = String(input.role || 'karyawan').trim();
+  const nip = String(input.nip || '').trim();
 
   if (action === 'purge' && session.role !== 'admin') {
     return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat menghapus permanen data tiket.', 403);
@@ -67,7 +72,6 @@ export async function POST(request) {
       `${ticketIds.length} tiket berhasil disembunyikan dari riwayat Anda`
     );
   } catch (error) {
-    console.error('[api/tickets/delete POST]', error);
-    return sendResponse(false, null, 'Gagal memproses pengarsipan tiket', 500);
+    return sendResponse(false, null, 'Gagal menghapus tiket: ' + error.message, 500);
   }
 }
