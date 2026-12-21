@@ -5141,14 +5141,22 @@
 
     if (t.status === 'Kedaluwarsa') {
       if (typeof window.showToast === 'function') {
-        window.showToast(`Tiket #${t.id} telah KEDALUWARSA dan tidak dapat digunakan untuk Scan Out.`, 'danger');
+        window.showToast(`Tiket #${t.id} telah KEDALUWARSA dan tidak dapat diperpanjang.`, 'danger');
       }
       renderMobileKaryawan();
       return;
     }
-    if (t.status !== 'Disetujui') {
+    if (t.status === 'Terlambat' || t.isLate) {
       if (typeof window.showToast === 'function') {
-        window.showToast(`QR Tiket #${t.id} tidak dapat digunakan (Status: ${t.status}).`, 'warning');
+        window.showToast('Izin telah berstatus Terlambat! Anda tidak dapat mengajukan perpanjangan dan wajib melakukan Tap In.', 'danger');
+      } else {
+        alert('Izin telah berstatus Terlambat! Anda tidak dapat mengajukan perpanjangan dan wajib melakukan Tap In.');
+      }
+      return;
+    }
+    if (t.status !== 'Sedang di Luar') {
+      if (typeof window.showToast === 'function') {
+        window.showToast('Perpanjangan waktu hanya dapat diajukan saat status izin Sedang di Luar area.', 'warning');
       }
       return;
     }
