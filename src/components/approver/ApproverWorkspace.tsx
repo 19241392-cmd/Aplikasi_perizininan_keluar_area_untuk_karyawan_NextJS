@@ -32,6 +32,12 @@ import {
   ApproverPinModal,
   ExtensionDecisionModal,
 } from '@/components/approver/ApproverModals';
+import { ApproverDashboardTab } from '@/components/approver/ApproverDashboardTab';
+import { ApproverAntreanTab, type AntreanSubTab } from '@/components/approver/ApproverAntreanTab';
+import {
+  ApproverHistoryTab,
+  ApproverTrackingTab,
+} from '@/components/approver/ApproverTrackingHistoryTabs';
 import { useApproverPortal } from '@/hooks/useApproverPortal';
 import type { ApproverTicket } from '@/services/approverHelpers';
 import { isFinalStatus } from '@/services/ticketRules';
@@ -370,6 +376,19 @@ export default function ApproverWorkspace({
             </section>
           </div>
         </div>
+        <ApproverDashboardTab
+          currentApprover={portal.currentApprover}
+          queues={queues}
+          onGoToAntrean={(sub) => {
+            setActiveTab('antrean');
+            if (sub) setAntreanSub(sub);
+          }}
+          onGoToPelacakan={() => setActiveTab('pelacakan')}
+          onGoToRiwayat={() => setActiveTab('riwayat')}
+          onSelectDetail={setDetailTicket}
+          onOpenDecision={(ticket, mode) => setDecisionState({ ticket, mode })}
+          onOpenExtension={setExtTicket}
+        />
       )}
 
       {activeTab === 'antrean' && (
@@ -540,6 +559,24 @@ export default function ApproverWorkspace({
             />
           )}
         </div>
+        <ApproverAntreanTab
+          antreanSub={antreanSub}
+          onSubTabChange={setAntreanSub}
+          queues={queues}
+          loading={portal.loading}
+          submitting={portal.submitting}
+          error={portal.error}
+          onRetry={() => void portal.refresh()}
+          trackingColumns={trackingColumns}
+          onSelectDetail={setDetailTicket}
+          onOpenDecision={(ticket, mode) => setDecisionState({ ticket, mode })}
+          onOpenExtension={setExtTicket}
+          onAskPhoto={(t) => {
+            setAskPhotoTicket(t);
+            setPhotoReason('');
+          }}
+          onConfirmArrival={(t) => void portal.confirmArrival(t)}
+        />
       )}
 
       {activeTab === 'pelacakan' && (
@@ -576,6 +613,18 @@ export default function ApproverWorkspace({
             )}
           />
         </div>
+        <ApproverTrackingTab
+          items={filteredTracking}
+          search={search}
+          onSearchChange={setSearch}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          loading={portal.loading}
+          error={portal.error}
+          onRetry={() => void portal.refresh()}
+          columns={trackingColumns}
+          onSelectDetail={setDetailTicket}
+        />
       )}
 
       {activeTab === 'riwayat' && (
@@ -652,6 +701,19 @@ export default function ApproverWorkspace({
             )}
           />
         </div>
+        <ApproverHistoryTab
+          items={filteredHistory}
+          search={search}
+          onSearchChange={setSearch}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          loading={portal.loading}
+          error={portal.error}
+          onRetry={() => void portal.refresh()}
+          columns={trackingColumns}
+          onSelectDetail={setDetailTicket}
+          onArchive={setArchiveIds}
+        />
       )}
 
       {detailTicket && (

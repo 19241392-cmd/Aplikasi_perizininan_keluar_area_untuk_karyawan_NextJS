@@ -13,6 +13,7 @@ function getLocalDateTimeValue(offsetMinutes: number): string {
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
+// [PANDUAN:FORM-IZIN-KARYAWAN] Formulir pengajuan izin keluar (reguler, dinas rombongan, darurat, lampiran dokumen).
 export function KaryawanPermitForm({
   currentEmployee,
   approvers,

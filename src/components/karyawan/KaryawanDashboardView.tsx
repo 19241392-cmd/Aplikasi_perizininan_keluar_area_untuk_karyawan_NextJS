@@ -14,6 +14,7 @@ import { PermitCard, StatCard, StatGrid, StatusBadge } from '@/components/ui';
 import type { EmployeeStatsSummary, EmployeeTicket } from '@/services/karyawanHelpers';
 import type { PortalUserProfile } from '@/hooks/useKaryawanPortal';
 
+// [PANDUAN:DASHBOARD-KARYAWAN] Tampilan ringkasan utama karyawan: statistik izin, tiket aktif, aksi cepat QR/perpanjangan/darurat.
 export function KaryawanDashboardView({
   currentEmployee,
   stats,

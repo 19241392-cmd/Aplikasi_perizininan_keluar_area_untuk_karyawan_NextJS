@@ -1,5 +1,6 @@
 import { Inter } from "next/font/google";
 import "../styles/globals.css";
+import "../styles/auth.css";
 
 const inter = Inter({
   subsets: ["latin"],
