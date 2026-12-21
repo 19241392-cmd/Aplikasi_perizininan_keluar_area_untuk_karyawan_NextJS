@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 
-// [PANDUAN:ERROR-BOUNDARY] Error boundary App Router Next.js 16 untuk menangani error runtime dengan tombol coba lagi (retry).
 export default function Error({
   error,
   retry,

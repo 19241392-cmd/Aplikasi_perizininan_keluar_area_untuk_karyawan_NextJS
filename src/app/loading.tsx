@@ -1,4 +1,3 @@
-// [PANDUAN:LOADING-STATE] Tampilan fallback loading global App Router Next.js saat segmen halaman sedang dimuat.
 export default function Loading() {
   return (
     <div

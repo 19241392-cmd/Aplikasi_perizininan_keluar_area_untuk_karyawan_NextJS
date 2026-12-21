@@ -17,7 +17,6 @@ import {
 } from '@/services/karyawanHelpers';
 import { isFinalStatus } from '@/services/ticketRules';
 
-// [PANDUAN:RIWAYAT-KARYAWAN] Tampilan daftar riwayat izin karyawan dengan pencarian, filter status, QR ulang, dan arsip mandiri.
 export function KaryawanRiwayatView({
   nip,
   tickets,

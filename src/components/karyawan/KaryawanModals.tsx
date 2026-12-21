@@ -23,7 +23,6 @@ import {
 } from '@/services/karyawanHelpers';
 import { cn } from '@/lib/utils';
 
-// [PANDUAN:MODAL-KARYAWAN] Kumpulan modal karyawan: Digital Pass QR, detail tiket, perpanjangan, PIN darurat, dan bukti kedatangan.
 export function DigitalPassModal({
   ticket,
   open,

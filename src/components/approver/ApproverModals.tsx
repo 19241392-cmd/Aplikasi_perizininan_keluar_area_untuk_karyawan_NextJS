@@ -6,7 +6,6 @@ import { QrScannerBox, ResponsiveModal } from '@/components/ui';
 import type { ApproverTicket } from '@/services/approverHelpers';
 import type { PortalUserProfile } from '@/hooks/useKaryawanPortal';
 
-// [PANDUAN:MODAL-ATASAN] Kumpulan modal keputusan izin, perpanjangan, pengaturan PIN otorisasi, dan scan QR darurat atasan.
 export function ApproveDecisionModal({
   ticket,
   mode,

@@ -1,7 +1,5 @@
 # PANDUAN KODE — Sistem Perizinan Keluar Area Karyawan (SAKTI GatePass)
 
-> **Catatan Pembaruan:** Panduan kode yang aktif dan terbaru sekarang berada **langsung di dalam file kode** melalui tag komentar `[PANDUAN:...]` (100% cakupan file `src/`). Gunakan **`Ctrl+Shift+F`** di editor untuk mencari `[PANDUAN:` atau kata kunci fitur (mis. `APPROVAL`, `AUDIT`, `DASHBOARD`, `LAPORAN`, `PENGAJUAN`, `RIWAYAT`, `SCAN-OUT`) agar langsung menuju ke baris kodenya tanpa mencari dua kali. Isi dokumen di bawah ini merupakan catatan arsip dari versi *legacy* sebelumnya (`public/legacy/js/**`).
-
 Dokumen ini memetakan arsitektur, struktur direktori, indeks tag pencarian `[PANDUAN:...]`, alur proses bisnis utama, struktur elemen HTML di `src/lib/legacyBodyHtml.js`, serta arah pengembangan lanjutan pada proyek portal perizinan keluar area karyawan **PT Pupuk Kujang Cikampek**.
 
 ---

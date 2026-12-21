@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { maskPhoneNumber } from '@/lib/authAccounts';
+import '@/styles/auth.css';
 
 // [PANDUAN:LOGIN-PROVIDER] Daftar penyedia identitas portal korporat yang ditampilkan pada layar pemilihan metode masuk.
 const PROVIDERS = [

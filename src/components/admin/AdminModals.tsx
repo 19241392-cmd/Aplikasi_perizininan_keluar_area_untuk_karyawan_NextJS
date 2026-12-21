@@ -27,7 +27,6 @@ function generateDefaultKujangId(): string {
   return `KJG-${Math.floor(100000 + Math.random() * 900000)}`;
 }
 
-// [PANDUAN:MODAL-ADMIN] Modal tambah/edit pengguna KUJANG ID serta pratinjau & ekspor PDF resmi laporan/audit K3.
 export function AdminUserModal({
   editUser,
   approvers,

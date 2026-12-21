@@ -14,7 +14,6 @@ import { KaryawanPermitForm } from '@/components/karyawan/KaryawanPermitForm';
 import type { CreatePermitFormPayload, PortalUserProfile } from '@/hooks/useKaryawanPortal';
 import type { EmployeeTicket } from '@/services/karyawanHelpers';
 
-// [PANDUAN:PENGAJUAN-KARYAWAN] Tampilan pengajuan izin karyawan: kontrol tiket aktif, pembatalan, Tap In dinas, dan form pengajuan baru.
 export function KaryawanPengajuanView({
   currentEmployee,
   activeTicket,

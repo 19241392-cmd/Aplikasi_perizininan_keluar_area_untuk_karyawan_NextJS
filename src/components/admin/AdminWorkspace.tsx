@@ -31,10 +31,6 @@ import {
 } from '@/components/ui';
 import { TicketDetailModal } from '@/components/karyawan/KaryawanModals';
 import { AdminPdfPreviewModal, AdminUserModal } from '@/components/admin/AdminModals';
-import { AdminDashboardTab } from '@/components/admin/AdminDashboardTab';
-import { AdminAuditTab } from '@/components/admin/AdminAuditTab';
-import { AdminReportTab } from '@/components/admin/AdminReportTab';
-import { AdminUsersTab } from '@/components/admin/AdminUsersTab';
 import { useAdminPortal } from '@/hooks/useAdminPortal';
 import {
   filterAdminReportTickets,
@@ -527,25 +523,6 @@ export default function AdminWorkspace({
             />
           </div>
         </div>
-        <AdminDashboardTab
-          metrics={metrics}
-          trafficStats={trafficStats}
-          departmentStats={departmentStats}
-          maxTraffic={maxTraffic}
-          ticketsCount={portal.tickets.length}
-          filteredTracking={filteredTracking}
-          search={search}
-          onSearchChange={setSearch}
-          statusTrackFilter={statusTrackFilter}
-          onStatusTrackFilterChange={setStatusTrackFilter}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          loading={portal.loading}
-          error={portal.error}
-          onRetry={() => void portal.refresh()}
-          ticketColumns={ticketColumns}
-          onSelectDetail={setDetailTicket}
-        />
       )}
 
       {activeTab === 'audit' && (
@@ -602,19 +579,6 @@ export default function AdminWorkspace({
             )}
           />
         </div>
-        <AdminAuditTab
-          auditEvents={auditEvents}
-          search={search}
-          onSearchChange={setSearch}
-          auditEventFilter={auditEventFilter}
-          onAuditEventFilterChange={setAuditEventFilter}
-          loading={portal.loading}
-          error={portal.error}
-          onRetry={() => void portal.refresh()}
-          onOpenPdf={() => setPdfModalMode('audit')}
-          onSelectDetail={setDetailTicket}
-          onArchiveAudit={setArchiveAuditIds}
-        />
       )}
 
       {activeTab === 'report' && (
@@ -700,24 +664,6 @@ export default function AdminWorkspace({
             )}
           />
         </div>
-        <AdminReportTab
-          reportTickets={reportTickets}
-          search={search}
-          onSearchChange={setSearch}
-          reportStatusFilter={reportStatusFilter}
-          onReportStatusFilterChange={setReportStatusFilter}
-          reportCategoryFilter={reportCategoryFilter}
-          onReportCategoryFilterChange={setReportCategoryFilter}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          loading={portal.loading}
-          error={portal.error}
-          onRetry={() => void portal.refresh()}
-          ticketColumns={ticketColumns}
-          onExportExcel={() => void portal.exportExcel(reportTickets)}
-          onOpenPdf={() => setPdfModalMode('report')}
-          onSelectDetail={setDetailTicket}
-        />
       )}
 
       {activeTab === 'users' && (
@@ -813,22 +759,6 @@ export default function AdminWorkspace({
             )}
           />
         </div>
-        <AdminUsersTab
-          filteredUsers={filteredUsers}
-          search={search}
-          onSearchChange={setSearch}
-          userRoleFilter={userRoleFilter}
-          onUserRoleFilterChange={setUserRoleFilter}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          loading={portal.loading}
-          error={portal.error}
-          onRetry={() => void portal.refresh()}
-          onAddUser={() => setUserModalState({ open: true, editUser: null })}
-          onEditUser={(u) => setUserModalState({ open: true, editUser: u })}
-          onToggleUser={setConfirmToggleUser}
-          onDeleteUser={setConfirmDeleteUser}
-        />
       )}
 
       {detailTicket && (
