@@ -3,19 +3,16 @@ import {
   sendResponse,
   formatWibDisplay,
   toMysqlDatetime,
+  parseWibDate,
   generateNotifId,
 } from '@/lib/formatters';
-import { isPlannedExitExpired } from '@/services/wibTime';
-import { FINAL_STATUSES, isPreGateStatus, sanitizeGateFieldsForStatus } from '@/services/ticketRules';
-import { validateTicketPayload } from '@/services/validators';
-import { isEmployeeRole, authorizeTicketSyncMutation } from '@/services/authGuards';
 import { sendTelegramNotification } from '@/lib/telegram';
 import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-// [PANDUAN:SINKRON-API] Mengambil tiket (dengan dukungan filter ID serta paginasi limit/offset opsional) beserta timeline, anggota, perpanjangan, bukti, dan soft-delete.
-// [PANDUAN:ALUR-DARI] Dipanggil dari: src/hooks/useSharedPortalData.ts & src/hooks/useKaryawanPortal.ts
+const FINAL_STATUSES = ['Selesai', 'Selesai (Terlambat)', 'Dibatalkan', 'Ditolak', 'Kedaluwarsa'];
+
 export async function GET(request) {
   const session = getSessionFromRequest(request);
   if (!session) return unauthorizedResponse();
@@ -23,10 +20,6 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const ticketId = searchParams.get('id')?.trim() || null;
-    const rawLimit = searchParams.get('limit');
-    const rawOffset = searchParams.get('offset');
-    const parsedLimit = rawLimit !== null ? Math.min(Math.max(Number.parseInt(rawLimit, 10) || 150, 1), 500) : null;
-    const parsedOffset = rawOffset !== null ? Math.max(Number.parseInt(rawOffset, 10) || 0, 0) : 0;
 
     let sql = 'SELECT * FROM tickets';
     const params = [];
@@ -35,14 +28,6 @@ export async function GET(request) {
       params.push(ticketId);
     }
     sql += ' ORDER BY created_at DESC';
-    if (parsedLimit !== null) {
-      params.push(parsedLimit);
-      sql += ` LIMIT $${params.length}`;
-      if (parsedOffset > 0) {
-        params.push(parsedOffset);
-        sql += ` OFFSET $${params.length}`;
-      }
-    }
 
     const rawTickets = await query(sql, params);
     if (rawTickets.length === 0) {
@@ -176,27 +161,35 @@ export async function GET(request) {
 
       const createdDt = row.created_at ? formatWibDisplay(row.created_at) : '';
 
-      const curStatus = row.status;
-      const sanitizedGate = isPreGateStatus(curStatus)
-        ? sanitizeGateFieldsForStatus(curStatus, {})
-        : {
-            scanOutGate: row.scan_out_gate,
-            securityOfficerOut: row.security_officer_out,
-            scanOutTime: row.scan_out_time,
-            scanInGate: row.scan_in_gate,
-            securityOfficerIn: row.security_officer_in,
-            scanInTime: row.scan_in_time,
-            tapInTime: row.tap_in_time || null,
-          };
-      const {
-        scanOutTime: sOut,
-        scanInTime: sIn,
-        scanOutGate,
-        securityOfficerOut,
-        scanInGate,
-        securityOfficerIn,
-        tapInTime,
-      } = sanitizedGate;
+      let curStatus = row.status;
+      let sOut = row.scan_out_time;
+      let sIn = row.scan_in_time;
+      let scanOutGate = row.scan_out_gate;
+      let securityOfficerOut = row.security_officer_out;
+      let scanInGate = row.scan_in_gate;
+      let securityOfficerIn = row.security_officer_in;
+      let tapInTime = row.tap_in_time || null;
+
+      if (sIn && !FINAL_STATUSES.includes(curStatus)) {
+        curStatus = 'Selesai';
+      } else if (
+        sOut &&
+        !sIn &&
+        ['Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat'].includes(curStatus)
+      ) {
+        curStatus = 'Sedang di Luar';
+      } else if (['Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat'].includes(curStatus)) {
+        sOut = null;
+        scanOutGate = null;
+        securityOfficerOut = null;
+        sIn = null;
+        scanInGate = null;
+        securityOfficerIn = null;
+        tapInTime = null;
+      }
+
+      // Sama persis dengan api/get_tickets.php baris 192
+      curStatus = row.status;
 
       const canHaveExtension = curStatus === 'Sedang di Luar' || curStatus === 'Terlambat';
       const hasPendingExt = canHaveExtension && Boolean(pendingExtMap[id]);
@@ -282,13 +275,10 @@ export async function GET(request) {
 
     return sendResponse(true, formattedTickets, 'Data tiket berhasil dimuat');
   } catch (error) {
-    console.error('[api/tickets GET]', error);
-    return sendResponse(false, null, 'Terjadi kesalahan server saat memuat data tiket', 500);
+    return sendResponse(false, null, 'Terjadi kesalahan server: ' + error.message, 500);
   }
 }
 
-// [PANDUAN:PENGAJUAN] Menyimpan tiket baru atau menyinkronkan pembaruan tiket beserta anggota rombongan, timeline, dan notifikasi atasan.
-// [PANDUAN:ALUR-DARI] Dipanggil dari: src/hooks/useKaryawanPortal.ts -> submitPermitRequest
 export async function POST(request) {
   const session = getSessionFromRequest(request);
   if (!session) return unauthorizedResponse();
@@ -300,54 +290,67 @@ export async function POST(request) {
     return sendResponse(false, null, 'Data input JSON tidak boleh kosong', 400);
   }
 
-  const validated = validateTicketPayload(input);
-  if (!validated.ok) {
-    return sendResponse(false, null, validated.error, validated.status);
+  if (!input || Object.keys(input).length === 0) {
+    return sendResponse(false, null, 'Data input JSON tidak boleh kosong', 400);
   }
 
-  const {
-    id: ticketId,
-    applicantNip,
-    applicantName,
-    department,
-    category,
-    type,
-    destination,
-    reason,
-    plannedExit,
-    estimatedReturn,
-    isEmergency,
-    isGroupDinas,
-    requestedStatus,
-  } = validated.data;
-  let status = requestedStatus;
+  const applicantNip = String(input.applicantNip || '').trim();
+  const applicantName = String(input.applicantName || '').trim();
+  const department = String(input.department || '').trim();
+  const category = String(input.category || 'Dinas Kantor').trim();
+  const type = String(input.type || 'Kembali ke Area').trim();
+  const destination = String(input.destination || '').trim();
+  const reason = String(input.reason || '').trim();
+  const plannedExit = String(input.plannedExit || '').trim();
+  const estimatedReturn = String(input.estimatedReturn || '').trim();
 
-  const {
-    scanOutGate,
-    securityOfficerOut,
-    scanOutTime,
-    scanInGate,
-    securityOfficerIn,
-    scanInTime,
-    tapInTime,
-  } = sanitizeGateFieldsForStatus(status, {
-    scanOutGate: input.scanOutGate ?? null,
-    securityOfficerOut: input.securityOfficerOut ?? null,
-    scanOutTime: input.scanOutTime ?? null,
-    scanInGate: input.scanInGate ?? null,
-    securityOfficerIn: input.securityOfficerIn ?? null,
-    scanInTime: input.scanInTime ?? null,
-    tapInTime: input.tapInTime ?? null,
-  });
+  const isPulangAwal = type === 'Pulang Mendahului' || type === 'Tidak Kembali (Pulang)';
+  if (!applicantNip || !applicantName || !destination || !reason || !plannedExit || (!isPulangAwal && !estimatedReturn)) {
+    return sendResponse(false, null, 'Harap lengkapi semua data wajib pengajuan izin', 400);
+  }
+
+  let ticketId = input.id ? String(input.id).trim() : '';
+  if (!ticketId) {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const randNum = Math.floor(100 + Math.random() * 900);
+    ticketId = `TK-${y}${m}${d}-${randNum}`;
+  }
+
+  const isEmergency = input.isEmergency ? 1 : 0;
+  const isGroupDinas = input.isGroupDinas ? 1 : 0;
+  const status = input.status ? String(input.status) : isEmergency ? 'Sedang di Luar' : 'Menunggu Persetujuan';
+
+  let scanOutGate = input.scanOutGate ?? null;
+  let securityOfficerOut = input.securityOfficerOut ?? null;
+  let scanOutTime = input.scanOutTime ?? null;
+  let scanInGate = input.scanInGate ?? null;
+  let securityOfficerIn = input.securityOfficerIn ?? null;
+  let scanInTime = input.scanInTime ?? null;
+  let tapInTime = input.tapInTime ?? null;
+
+  if (['Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat'].includes(status)) {
+    scanOutGate = null;
+    securityOfficerOut = null;
+    scanOutTime = null;
+    scanInGate = null;
+    securityOfficerIn = null;
+    scanInTime = null;
+    tapInTime = null;
+  } else if (status === 'Sedang di Luar' || status === 'Terlambat') {
+    scanInGate = null;
+    securityOfficerIn = null;
+    scanInTime = null;
+    tapInTime = null;
+  }
 
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
 
-    const [existsRows] = await conn.execute(
-      'SELECT id, status, planned_exit, applicant_nip, is_emergency FROM tickets WHERE id = $1 LIMIT 1',
-      [ticketId]
-    );
+    const [existsRows] = await conn.execute('SELECT id, status, planned_exit FROM tickets WHERE id = $1 LIMIT 1', [ticketId]);
     const ticketAlreadyExists = existsRows.length > 0;
 
     if (input.updateOnly && !ticketAlreadyExists) {
@@ -359,45 +362,26 @@ export async function POST(request) {
       );
     }
 
-    const existingTicket = existsRows[0] || null;
-    let isMemberOfTicket = false;
-    if (isEmployeeRole(session.role) && ticketAlreadyExists && existingTicket.applicant_nip !== session.nip) {
-      const [memberRows] = await conn.execute(
-        'SELECT 1 FROM ticket_members WHERE ticket_id = $1 AND nip = $2 LIMIT 1',
-        [ticketId, session.nip]
-      );
-      isMemberOfTicket = memberRows.length > 0;
-    }
-
-    const authCheck = authorizeTicketSyncMutation(session, {
-      ticketAlreadyExists,
-      existingApplicantNip: existingTicket?.applicant_nip,
-      existingStatus: existingTicket?.status,
-      existingIsEmergency: existingTicket?.is_emergency,
-      isMemberOfTicket,
-      requestedStatus: status,
-      isEmergency,
-    });
-    if (!authCheck.ok) {
-      await conn.rollback();
-      return sendResponse(false, null, authCheck.error, authCheck.status);
-    }
-    status = authCheck.data.effectiveStatus;
-
     if (
       ticketAlreadyExists &&
       (status === 'Kedaluwarsa' || status === 'Kadaluwarsa') &&
-      existingTicket.status !== 'Kedaluwarsa' &&
-      existingTicket.status !== 'Kadaluwarsa' &&
-      existingTicket.planned_exit &&
-      !isPlannedExitExpired(existingTicket.planned_exit, new Date(), 5000)
+      existsRows[0].status !== 'Kedaluwarsa' &&
+      existsRows[0].status !== 'Kadaluwarsa' &&
+      existsRows[0].planned_exit
     ) {
-      await conn.commit();
-      return sendResponse(
-        true,
-        { id: ticketId, status: existingTicket.status, skippedPrematureExpire: true },
-        'Kedaluwarsa prematur ditolak karena belum melewati batas waktu server'
-      );
+      const serverNow = new Date();
+      const serverPlannedExit = parseWibDate(existsRows[0].planned_exit);
+      if (!Number.isNaN(serverPlannedExit.getTime())) {
+        const minAllowedExpireMs = serverPlannedExit.getTime() - 5000;
+        if (serverNow.getTime() <= minAllowedExpireMs) {
+          await conn.commit();
+          return sendResponse(
+            true,
+            { id: ticketId, status: existsRows[0].status, skippedPrematureExpire: true },
+            'Kedaluwarsa prematur ditolak karena belum melewati batas waktu server'
+          );
+        }
+      }
     }
 
     await conn.execute(
@@ -494,7 +478,6 @@ export async function POST(request) {
       ]
     );
 
-    // [PANDUAN:ROMBONGAN] Menyimpan atau memperbarui daftar anggota tim dinas pada tabel ticket_members.
     // Members
     if (isGroupDinas && Array.isArray(input.members)) {
       for (const mbr of input.members) {
@@ -520,7 +503,6 @@ export async function POST(request) {
       }
     }
 
-    // [PANDUAN:TIMELINE] Menyinkronkan catatan kronologi aktivitas tiket ke tabel ticket_timeline.
     // Timeline
     const currentTimeDisplay = formatWibDisplay(new Date());
     if (Array.isArray(input.timeline) && input.timeline.length > 0) {
@@ -555,8 +537,6 @@ export async function POST(request) {
       }
     }
 
-    // [PANDUAN:PENGAJUAN-KE-ATASAN] Membuat notifikasi database dan mengirim pesan Telegram ke atasan untuk tiket baru.
-    // [PANDUAN:ALUR-LANJUT] Dilanjutkan ke: src/lib/telegram.js -> sendTelegramNotification
     // Notification for Approver (only on brand-new non-final ticket)
     const isFinalStatus = FINAL_STATUSES.includes(status);
     if (!ticketAlreadyExists && !input.updateOnly && !isFinalStatus && (input.approverNip || input.approverName)) {
@@ -693,7 +673,6 @@ export async function POST(request) {
       }
     }
 
-    // [PANDUAN:BUKTI-KEDATANGAN] Menyimpan foto bukti kedatangan beserta metadata pengunggah ke tabel ticket_arrival_proofs.
     if (input.arrivalProofPhoto) {
       const proofPhotoUrl = String(input.arrivalProofPhoto);
       const proofCaption = JSON.stringify({
@@ -722,8 +701,7 @@ export async function POST(request) {
     );
   } catch (error) {
     await conn.rollback();
-    console.error('[api/tickets POST]', error);
-    return sendResponse(false, null, 'Gagal menyimpan data tiket ke server', 500);
+    return sendResponse(false, null, 'Gagal menyimpan tiket: ' + error.message, 500);
   } finally {
     conn.release();
   }

@@ -1,272 +1,202 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { LEGACY_BODY_HTML } from '@/lib/legacyBodyHtml';
+import KujangAuthOverlay from '@/components/auth/KujangAuthOverlay';
 import ToastContainer from '@/components/ui/ToastContainer';
-import {
-  getStoredActiveRole,
-  getStoredCurrentUser,
-  LOGOUT_EVENT_NAME,
-  setStoredActiveRole,
-  setStoredCurrentUser,
-} from '@/lib/clientSession';
 
-function WorkspaceLoadingFallback() {
-  return (
-    <div
-      className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-background text-foreground"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-600" />
-      <p className="text-sm font-semibold">Memuat ruang kerja...</p>
-    </div>
-  );
-}
+const LEGACY_SCRIPTS = [
+  '/qrcode.min.js',
+  '/html5-qrcode.min.js',
+  '/html2pdf.bundle.min.js',
+  '/xlsx.full.min.js',
+  '/legacy/js/data/mockData.js',
+  '/legacy/js/data/syncApi.js',
+  '/legacy/js/data/authData.js',
+  '/legacy/js/modules/auth.js',
+  '/legacy/js/modules/notifications.js',
+  '/legacy/js/modules/ui.js',
+  '/legacy/js/modules/scheduler.js',
+  '/legacy/js/modules/navigation.js',
+  '/legacy/js/modules/karyawan.js',
+  '/legacy/js/modules/approver.js',
+  '/legacy/js/modules/security.js',
+  '/legacy/js/modules/admin.js',
+  '/legacy/js/modules/charts.js',
+  '/legacy/js/modules/emergency.js',
+  '/legacy/js/modules/modals.js',
+  '/legacy/js/modules/mobile_karyawan.js',
+  '/legacy/js/modules/mobile_atasan.js',
+  '/legacy/js/modules/mobile_security.js',
+  '/legacy/js/modules/mobile_app.js',
+  '/legacy/js/modules/export_pdf.js',
+  '/legacy/js/app.js',
+  '/legacy/js/modules/motion.js',
+];
 
-const KujangAuthOverlay = dynamic(() => import('@/components/auth/KujangAuthOverlay'), {
-  ssr: false,
-  loading: WorkspaceLoadingFallback,
-});
-const KaryawanWorkspace = dynamic(() => import('@/components/karyawan/KaryawanWorkspace'), {
-  ssr: false,
-  loading: WorkspaceLoadingFallback,
-});
-const ApproverWorkspace = dynamic(() => import('@/components/approver/ApproverWorkspace'), {
-  ssr: false,
-  loading: WorkspaceLoadingFallback,
-});
-const SecurityWorkspace = dynamic(() => import('@/components/security/SecurityWorkspace'), {
-  ssr: false,
-  loading: WorkspaceLoadingFallback,
-});
-const AdminWorkspace = dynamic(() => import('@/components/admin/AdminWorkspace'), {
-  ssr: false,
-  loading: WorkspaceLoadingFallback,
-});
-
-function normalizeActorRole(rawRole) {
-  const role = String(rawRole || '').trim().toLowerCase();
-  if (role === 'karyawan2') return 'karyawan2';
-  if (role === 'approver') return 'approver';
-  if (role === 'approver2') return 'approver2';
-  if (role === 'security') return 'security';
-  if (role === 'admin') return 'admin';
-  return 'karyawan';
-}
-
-function detectInitialActorRole(sessionUser) {
-  if (typeof window === 'undefined') return 'karyawan';
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const urlRole = params.get('role');
-    if (urlRole) return normalizeActorRole(urlRole);
-  } catch {}
-
-  const storedRole = getStoredActiveRole();
-  if (storedRole) return normalizeActorRole(storedRole);
-
-  const user = sessionUser || getStoredCurrentUser();
-  if (user?.roleKey || user?.role) {
-    return normalizeActorRole(user.roleKey || user.role);
-  }
-  return 'karyawan';
-}
-
-// [PANDUAN:ENTRY-POINT] Shell aplikasi React murni yang mengelola verifikasi sesi server, autentikasi KUJANG ID, dan peralihan peran.
-export default function LegacyAppShell() {
-  // 'checking' | 'login' | 'authenticated' | 'error'
-  const [authStatus, setAuthStatus] = useState('checking');
-  const [activeActorRole, setActiveActorRole] = useState('karyawan');
-
-  const syncInitialAuth = useCallback(async (isCancelled = () => false) => {
-    try {
-      const storedUser = getStoredCurrentUser();
-      const res = await fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'session' }),
-        cache: 'no-store',
-      });
-
-      if (isCancelled()) return;
-
-      if (res.status === 401 || !res.ok) {
-        setStoredCurrentUser(null);
-        setStoredActiveRole(null);
-        setAuthStatus('login');
-        return;
-      }
-
-      const json = await res.json().catch(() => null);
-      const sessionData = json?.success ? json.data : null;
-      const resolvedRole = detectInitialActorRole(
-        storedUser || (sessionData ? { roleKey: sessionData.role, nip: sessionData.nip } : null)
-      );
-      setActiveActorRole(resolvedRole);
-      setAuthStatus('authenticated');
-    } catch {
-      if (isCancelled()) return;
-      setAuthStatus('error');
+function loadScriptSequential(src) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[data-kujang-src="${src}"]`);
+    if (existing) {
+      resolve();
+      return;
     }
-  }, []);
+    const script = document.createElement('script');
+    script.src = src.startsWith('/legacy/') ? `${src}?v=20261217-2` : src;
+    script.async = false;
+    script.dataset.kujangSrc = src;
+    script.onload = () => resolve();
+    script.onerror = (err) => reject(err);
+    document.body.appendChild(script);
+  });
+}
+
+export default function LegacyAppShell() {
+  // 'checking' | 'login' | 'authenticated'
+  const [authStatus, setAuthStatus] = useState('checking');
+  const [legacyReady, setLegacyReady] = useState(false);
+  const pendingAccountRef = useRef(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    let cancelled = false;
 
-    const handleLogoutEvent = () => {
-      if (!cancelled) {
-        setAuthStatus('login');
-      }
+    window.__kujangSetAuthVisible = (nextVisible) => {
+      setAuthStatus(nextVisible ? 'login' : 'authenticated');
     };
-    window.addEventListener(LOGOUT_EVENT_NAME, handleLogoutEvent);
 
-    const runInitialAuth = async () => {
+    const syncInitialAuth = async () => {
       try {
-        const storedUser = getStoredCurrentUser();
-        const res = await fetch('/api/users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'session' }),
-          cache: 'no-store',
-        });
-
-        if (cancelled) return;
-
-        if (res.status === 401 || !res.ok) {
-          setStoredCurrentUser(null);
-          setStoredActiveRole(null);
+        const params = new URLSearchParams(window.location.search);
+        const urlRole = params.get('role');
+        const hasSession = Boolean(
+          sessionStorage.getItem('kujang_current_user') || localStorage.getItem('kujang_current_user')
+        );
+        if (!urlRole && !hasSession) {
           setAuthStatus('login');
           return;
         }
-
-        const json = await res.json().catch(() => null);
-        const sessionData = json?.success ? json.data : null;
-        const resolvedRole = detectInitialActorRole(
-          storedUser || (sessionData ? { roleKey: sessionData.role, nip: sessionData.nip } : null)
-        );
-        setActiveActorRole(resolvedRole);
+        // Tampilkan state loading dashboard (tanpa flash halaman login maupun dashboard karyawan)
         setAuthStatus('authenticated');
+        if (hasSession) {
+          try {
+            const res = await fetch('/api/users', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'session' }),
+              cache: 'no-store',
+            });
+            if (res.status === 401) {
+              localStorage.removeItem('kujang_current_user');
+              sessionStorage.removeItem('kujang_current_user');
+              if (typeof window.setKujangCurrentUser === 'function') {
+                window.setKujangCurrentUser(null);
+              }
+              setAuthStatus('login');
+              return;
+            }
+          } catch {
+            // Biarkan fallback lokal jika jaringan sedang offline
+          }
+        }
       } catch {
-        if (cancelled) return;
-        setAuthStatus('error');
+        setAuthStatus('login');
       }
     };
+    syncInitialAuth();
 
-    void runInitialAuth();
+    if (!window.__kujangLegacyBootPromise) {
+      window.__kujangLegacyBootPromise = (async () => {
+        try {
+          for (const src of LEGACY_SCRIPTS) {
+            await loadScriptSequential(src);
+          }
+          if (!window.__kujangDomLoadedDispatched) {
+            window.__kujangDomLoadedDispatched = true;
+            document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true, cancelable: true }));
+          }
+          if (pendingAccountRef.current && typeof window.completeKujangLogin === 'function') {
+            const acc = pendingAccountRef.current;
+            pendingAccountRef.current = null;
+            window.completeKujangLogin(acc);
+          }
+        } catch (err) {
+          console.error('[LegacyAppShell] Gagal memuat script:', err);
+        }
+      })();
+    }
+
+    let cancelled = false;
+    window.__kujangLegacyBootPromise.finally(() => {
+      if (!cancelled) {
+        setLegacyReady(true);
+      }
+    });
 
     return () => {
       cancelled = true;
-      window.removeEventListener(LOGOUT_EVENT_NAME, handleLogoutEvent);
+      if (window.__kujangSetAuthVisible) {
+        delete window.__kujangSetAuthVisible;
+      }
     };
   }, []);
 
-  // [PANDUAN:LOGIN-KE-DASHBOARD] Callback ketika login OTP React selesai, menyimpan sesi client dan mengaktifkan dashboard sesuai peran.
   const handleReactLoginSuccess = useCallback((account) => {
     if (!account) return;
-    const role = normalizeActorRole(account.roleKey || account.role || 'karyawan');
-    setStoredCurrentUser(account);
-    setStoredActiveRole(role);
-    setActiveActorRole(role);
+    try {
+      sessionStorage.setItem('kujang_current_user', JSON.stringify(account));
+    } catch {}
     setAuthStatus('authenticated');
+
+    if (typeof window.completeKujangLogin === 'function') {
+      window.completeKujangLogin(account);
+    } else {
+      pendingAccountRef.current = account;
+    }
   }, []);
 
-  const handleRoleSwitchFromReact = useCallback((nextRole) => {
-    const normalized = normalizeActorRole(nextRole);
-    setActiveActorRole(normalized);
-    setStoredActiveRole(normalized);
-  }, []);
-
-  const renderWorkspace = () => {
-    if (authStatus !== 'authenticated') return null;
-
-    if (activeActorRole === 'approver' || activeActorRole === 'approver2') {
-      return (
-        <ApproverWorkspace
-          activeRole={activeActorRole}
-          onSwitchRole={handleRoleSwitchFromReact}
-        />
-      );
-    }
-    if (activeActorRole === 'security') {
-      return (
-        <SecurityWorkspace
-          activeRole={activeActorRole}
-          onSwitchRole={handleRoleSwitchFromReact}
-        />
-      );
-    }
-    if (activeActorRole === 'admin') {
-      return (
-        <AdminWorkspace
-          activeRole={activeActorRole}
-          onSwitchRole={handleRoleSwitchFromReact}
-        />
-      );
-    }
-    return (
-      <KaryawanWorkspace
-        activeRole={activeActorRole}
-        onSwitchRole={handleRoleSwitchFromReact}
-      />
-    );
-  };
+  const showLoginOverlay = authStatus === 'login';
+  const showDashboard = authStatus === 'authenticated' && legacyReady;
+  const showDashboardLoader = authStatus === 'authenticated' && !legacyReady;
 
   return (
     <>
-      {/* [PANDUAN:LOGIN-WEB] Overlay autentikasi KUJANG ID yang dimuat on-demand hanya saat authStatus bernilai login */}
-      {authStatus === 'login' && (
-        <KujangAuthOverlay
-          visible
-          onLoginSuccess={handleReactLoginSuccess}
-        />
-      )}
-      {authStatus === 'checking' && (
+      <KujangAuthOverlay visible={showLoginOverlay} onLoginSuccess={handleReactLoginSuccess} />
+      {showDashboardLoader && (
         <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-background text-foreground"
-          role="status"
-          aria-live="polite"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9998,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: '#f4f7f5',
+            color: '#064e3b',
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+            gap: '12px',
+          }}
         >
-          <div className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-600" />
-          <p className="text-sm font-semibold">Memeriksa sesi aplikasi...</p>
+          <div
+            style={{
+              width: '36px',
+              height: '36px',
+              border: '3px solid #d1fae5',
+              borderTopColor: '#059669',
+              borderRadius: '50%',
+              animation: 'spin 0.8s linear infinite',
+            }}
+          />
+          <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>Memuat Dashboard...</div>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
         </div>
       )}
-      {authStatus === 'error' && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background px-6 text-center text-foreground"
-          role="alert"
-        >
-          <p className="text-base font-semibold">Tidak dapat terhubung ke server untuk memverifikasi sesi.</p>
-          <p className="max-w-md text-sm text-muted-foreground">
-            Periksa koneksi jaringan Anda lalu coba muat ulang sesi aplikasi.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthStatus('checking');
-                void syncInitialAuth();
-              }}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-            >
-              Coba Lagi
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setStoredCurrentUser(null);
-                setStoredActiveRole(null);
-                setAuthStatus('login');
-              }}
-              className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"
-            >
-              Ke Halaman Login
-            </button>
-          </div>
-        </div>
-      )}
-      {renderWorkspace()}
+      <div
+        id="kujangLegacyRoot"
+        suppressHydrationWarning
+        style={showDashboard ? undefined : { display: 'none' }}
+        dangerouslySetInnerHTML={{ __html: LEGACY_BODY_HTML }}
+      />
       <ToastContainer />
     </>
   );

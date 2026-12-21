@@ -8,7 +8,6 @@ const KEY_LENGTH = 64;
  * @param {string} stored
  * @returns {boolean}
  */
-// [PANDUAN:PASSWORD-CHECK] Memeriksa apakah nilai password di database sudah memakai format hash scrypt.
 export function isHashedPassword(stored) {
   if (typeof stored !== 'string') return false;
   const parts = stored.split('$');
@@ -20,7 +19,6 @@ export function isHashedPassword(stored) {
  * @param {string} plainPassword
  * @returns {string}
  */
-// [PANDUAN:PASSWORD-HASH] Menghasilkan hash password scrypt dengan salt acak 16-byte untuk penyimpanan aman.
 export function hashPassword(plainPassword) {
   const salt = crypto.randomBytes(16).toString('hex');
   const derivedKey = crypto.scryptSync(String(plainPassword), salt, KEY_LENGTH).toString('hex');
@@ -33,8 +31,6 @@ export function hashPassword(plainPassword) {
  * @param {string} storedPassword
  * @returns {boolean}
  */
-// [PANDUAN:PASSWORD-VERIFY] Memverifikasi password input terhadap hash scrypt atau teks biasa transisi dengan perbandingan konstan.
-// [PANDUAN:ALUR-DARI] Dipanggil dari: src/app/api/users/route.js -> POST (action: login)
 export function verifyPassword(plainPassword, storedPassword) {
   if (typeof plainPassword !== 'string' || typeof storedPassword !== 'string' || !plainPassword || !storedPassword) {
     return false;

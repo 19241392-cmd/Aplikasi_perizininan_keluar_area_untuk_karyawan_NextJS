@@ -3,31 +3,29 @@ import { testDbConnection } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
-// [PANDUAN:HEALTH-API] Endpoint GET /api/health untuk memeriksa status koneksi PostgreSQL dan kesiapan environment aplikasi.
-// [PANDUAN:ALUR-LANJUT] Dilanjutkan ke: src/lib/db.js -> testDbConnection
 export async function GET() {
   try {
-    await testDbConnection();
+    const info = await testDbConnection();
     return NextResponse.json(
       {
         success: true,
         data: {
-          status: 'ok',
-          database: 'connected',
+          ...info,
+          telegramConfigured: Boolean(
+            process.env.TELEGRAM_BOT_TOKEN?.trim() && process.env.TELEGRAM_CHAT_ID?.trim()
+          ),
+          appBaseUrlSet: Boolean(process.env.APP_BASE_URL?.trim()),
         },
-        message: 'Layanan dan koneksi database aktif',
+        message: 'Koneksi database PostgreSQL (Supabase) aktif',
       },
       { status: 200 }
     );
-  } catch {
+  } catch (error) {
     return NextResponse.json(
       {
         success: false,
-        data: {
-          status: 'error',
-          database: 'disconnected',
-        },
-        message: 'Koneksi database sedang tidak tersedia',
+        data: null,
+        message: 'Gagal terkoneksi ke database PostgreSQL: ' + error.message,
       },
       { status: 500 }
     );

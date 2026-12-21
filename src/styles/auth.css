@@ -3,7 +3,6 @@
    Modern Corporate Authentication Styles (Clean, Professional, No AI Slop)
    ========================================================================== */
 
-/* [PANDUAN:CSS-LOGIN] Tata letak overlay login, kartu autentikasi, tombol SSO/OTP, dan tampilan responsif auth. */
 /* Fullscreen Auth Overlay */
 .kujang-auth-overlay {
   position: fixed;
