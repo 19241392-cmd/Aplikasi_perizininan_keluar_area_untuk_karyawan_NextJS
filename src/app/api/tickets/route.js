@@ -1,4 +1,4 @@
-import { pool, query } from '@/lib/db';
+import { pool, query, isMysql } from '@/lib/db';
 import {
   sendResponse,
   formatWibDisplay,
@@ -416,7 +416,31 @@ export async function POST(request) {
         $35, $36, $37,
         $38, $39, NOW()
       )
-      ON CONFLICT (id) DO UPDATE SET
+      ${isMysql ? `ON DUPLICATE KEY UPDATE
+        category = VALUES(category),
+        type = VALUES(type),
+        destination = VALUES(destination),
+        reason = VALUES(reason),
+        planned_exit = VALUES(planned_exit),
+        estimated_return = VALUES(estimated_return),
+        status = VALUES(status),
+        approver_nip = COALESCE(VALUES(approver_nip), approver_nip),
+        approver_name = COALESCE(VALUES(approver_name), approver_name),
+        approver_title = COALESCE(VALUES(approver_title), approver_title),
+        approver_note = COALESCE(VALUES(approver_note), approver_note),
+        scan_out_gate = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat') THEN NULL ELSE COALESCE(VALUES(scan_out_gate), scan_out_gate) END,
+        security_officer_out = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat') THEN NULL ELSE COALESCE(VALUES(security_officer_out), security_officer_out) END,
+        scan_out_time = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Menunggu Otorisasi Darurat') THEN NULL ELSE COALESCE(VALUES(scan_out_time), scan_out_time) END,
+        scan_in_gate = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(VALUES(scan_in_gate), scan_in_gate) END,
+        security_officer_in = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(VALUES(security_officer_in), security_officer_in) END,
+        scan_in_time = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(VALUES(scan_in_time), scan_in_time) END,
+        tap_in_time = CASE WHEN VALUES(status) IN ('Menunggu Persetujuan', 'Disetujui', 'Sedang di Luar', 'Terlambat') THEN NULL ELSE COALESCE(VALUES(tap_in_time), tap_in_time) END,
+        tap_in_member = COALESCE(VALUES(tap_in_member), tap_in_member),
+        tap_in_nip = COALESCE(VALUES(tap_in_nip), tap_in_nip),
+        arrival_reported_time = COALESCE(VALUES(arrival_reported_time), arrival_reported_time),
+        arrival_reported_at = COALESCE(VALUES(arrival_reported_at), arrival_reported_at),
+        time_frozen = VALUES(time_frozen),
+        updated_at = NOW()` : `ON CONFLICT (id) DO UPDATE SET
         category = EXCLUDED.category,
         type = EXCLUDED.type,
         destination = EXCLUDED.destination,
@@ -440,7 +464,7 @@ export async function POST(request) {
         arrival_reported_time = COALESCE(EXCLUDED.arrival_reported_time, tickets.arrival_reported_time),
         arrival_reported_at = COALESCE(EXCLUDED.arrival_reported_at, tickets.arrival_reported_at),
         time_frozen = EXCLUDED.time_frozen,
-        updated_at = NOW()`,
+        updated_at = NOW()`}`,
       [
         ticketId,
         applicantNip,
@@ -584,13 +608,15 @@ export async function POST(request) {
 
     // Soft deletes sync
     const upsertSoftDelete = async (role, nip) => {
-      await conn.execute(
-        `INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at)
-         VALUES ($1, $2, $3, NOW())
-         ON CONFLICT (ticket_id, deleted_by_role, deleted_by_nip)
-         DO UPDATE SET deleted_at = NOW()`,
-        [ticketId, role, nip]
-      );
+      const softDeleteSql = isMysql
+        ? `INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at)
+           VALUES ($1, $2, $3, NOW())
+           ON DUPLICATE KEY UPDATE deleted_at = NOW()`
+        : `INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at)
+           VALUES ($1, $2, $3, NOW())
+           ON CONFLICT (ticket_id, deleted_by_role, deleted_by_nip)
+           DO UPDATE SET deleted_at = NOW()`;
+      await conn.execute(softDeleteSql, [ticketId, role, nip]);
     };
     if (Array.isArray(input.deletedByKaryawanNips) && input.deletedByKaryawanNips.length > 0) {
       for (const knip of input.deletedByKaryawanNips) {

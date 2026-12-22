@@ -16,7 +16,7 @@ export async function GET() {
           ),
           appBaseUrlSet: Boolean(process.env.APP_BASE_URL?.trim()),
         },
-        message: 'Koneksi database PostgreSQL (Supabase) aktif',
+        message: `Koneksi database ${info.provider} aktif`,
       },
       { status: 200 }
     );

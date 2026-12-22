@@ -1,4 +1,4 @@
-import { query } from '@/lib/db';
+import { query, isMysql } from '@/lib/db';
 import { sendResponse, generateNotifId } from '@/lib/formatters';
 import { sendTelegramNotification } from '@/lib/telegram';
 import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
@@ -113,10 +113,15 @@ export async function POST(request) {
       }
 
       const id = input.id ? String(input.id).trim() : generateNotifId();
+      const insertNotifSql = isMysql
+        ? `INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, event_id, is_read, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, NOW())
+           ON DUPLICATE KEY UPDATE id = id`
+        : `INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, event_id, is_read, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, NOW())
+           ON CONFLICT (id) DO NOTHING`;
       await query(
-        `INSERT INTO notifications (id, recipient_role, recipient_nip, recipient_name, actor_source, type, priority, title, message, ticket_id, event_id, is_read, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, NOW())
-         ON CONFLICT (id) DO NOTHING`,
+        insertNotifSql,
         [
           id,
           input.recipientRole || 'karyawan',
