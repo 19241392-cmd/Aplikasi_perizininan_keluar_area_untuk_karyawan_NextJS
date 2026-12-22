@@ -89,12 +89,12 @@ Setelah mengimpor salah satu file seed SQL di atas, akun berikut siap digunakan 
 
 | Peran | Username | NIP | Password Awal |
 | --- | --- | --- | --- |
-| Karyawan | `karyawan` | `PK-2024-8841` | `123` |
-| Karyawan 2 | `karyawan2` | `PK-2024-8842` | `123` |
-| Atasan 1 (Manager) | `atasan1` | `PK-2015-1002` | `123` |
-| Atasan 2 (Supervisor / Plt) | `atasan2` | `PK-2012-0845` | `123` |
-| Pos Jaga (Pos 1) | `posjaga` | `SEC-2018-042` | `123` |
-| Admin Pengamanan & K3 | `admin` | `ADM-2016-019` | `123` |
+| Karyawan | `karyawan` | `PK-2024-8841` | `KujangDemo!2026` |
+| Karyawan 2 | `karyawan2` | `PK-2024-8842` | `KujangDemo!2026` |
+| Atasan 1 (Manager) | `atasan1` | `PK-2015-1002` | `KujangDemo!2026` |
+| Atasan 2 (Supervisor / Plt) | `atasan2` | `PK-2012-0845` | `KujangDemo!2026` |
+| Pos Jaga (Pos 1) | `posjaga` | `SEC-2018-042` | `KujangDemo!2026` |
+| Admin Pengamanan & K3 | `admin` | `ADM-2016-019` | `KujangDemo!2026` |
 
 *(Saat login pertama kali, password plain-text dari seed otomatis di-upgrade ke hash `scrypt` di database.)*
 
