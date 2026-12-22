@@ -5,7 +5,7 @@
  */
 
 import dns from 'node:dns';
-import { query } from '@/lib/db';
+import { query, isMysql } from '@/lib/db';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -114,7 +114,9 @@ async function resolveRecipientChatId({ recipientNip, recipientName }) {
     }
     if (recipientName) {
       const rows = await query(
-        'SELECT telegram_chat_id FROM users WHERE name ILIKE $1 LIMIT 1',
+        isMysql
+          ? 'SELECT telegram_chat_id FROM users WHERE LOWER(name) LIKE LOWER($1) LIMIT 1'
+          : 'SELECT telegram_chat_id FROM users WHERE name ILIKE $1 LIMIT 1',
         [String(recipientName).trim()]
       );
       if (isValidChatId(rows[0]?.telegram_chat_id)) {

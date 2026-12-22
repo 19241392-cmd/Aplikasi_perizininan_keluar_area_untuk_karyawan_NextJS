@@ -1,4 +1,4 @@
-import { pool, query } from '@/lib/db';
+import { pool, query, isMysql } from '@/lib/db';
 import { sendResponse } from '@/lib/formatters';
 import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 
@@ -49,14 +49,16 @@ export async function POST(request) {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
-      for (const tid of ticketIds) {
-        await conn.execute(
-          `INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at)
+      const softDeleteSql = isMysql
+        ? `INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at)
+           VALUES ($1, $2, $3, NOW())
+           ON DUPLICATE KEY UPDATE deleted_at = NOW()`
+        : `INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at)
            VALUES ($1, $2, $3, NOW())
            ON CONFLICT (ticket_id, deleted_by_role, deleted_by_nip)
-           DO UPDATE SET deleted_at = NOW()`,
-          [tid, role, nip]
-        );
+           DO UPDATE SET deleted_at = NOW()`;
+      for (const tid of ticketIds) {
+        await conn.execute(softDeleteSql, [tid, role, nip]);
       }
       await conn.commit();
     } catch (err) {

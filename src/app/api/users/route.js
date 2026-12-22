@@ -1,4 +1,4 @@
-import { query } from '@/lib/db';
+import { query, isMysql } from '@/lib/db';
 import { sendResponse, getWibParts } from '@/lib/formatters';
 import { sendTelegramNotification } from '@/lib/telegram';
 import { verifyPassword, hashPassword, isHashedPassword } from '@/lib/password';
@@ -17,15 +17,31 @@ async function ensureEmergencyPinColumn() {
   if (hasCheckedPinColumn) return;
   try {
     await query('SELECT emergency_pin FROM users LIMIT 1');
-    hasCheckedPinColumn = true;
   } catch {
     try {
-      await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_pin VARCHAR(20) NULL');
-      hasCheckedPinColumn = true;
+      await query(
+        isMysql
+          ? 'ALTER TABLE users ADD COLUMN emergency_pin VARCHAR(20) NULL'
+          : 'ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_pin VARCHAR(20) NULL'
+      );
     } catch {
       // Ignore if column already exists or user lacks ALTER privilege
     }
   }
+  try {
+    await query('SELECT telegram_chat_id FROM users LIMIT 1');
+  } catch {
+    try {
+      await query(
+        isMysql
+          ? 'ALTER TABLE users ADD COLUMN telegram_chat_id VARCHAR(64) NULL'
+          : 'ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id VARCHAR(64) NULL'
+      );
+    } catch {
+      // Ignore if column already exists or user lacks ALTER privilege
+    }
+  }
+  hasCheckedPinColumn = true;
 }
 
 export async function GET(request) {
@@ -442,7 +458,9 @@ export async function POST(request) {
       }
       if (!rows.length && approverName) {
         rows = await query(
-          "SELECT id, nip, name, emergency_pin FROM users WHERE name ILIKE $1 AND (role_key = 'approver' OR role_key = 'approver2') LIMIT 1",
+          isMysql
+            ? "SELECT id, nip, name, emergency_pin FROM users WHERE LOWER(name) LIKE LOWER($1) AND (role_key = 'approver' OR role_key = 'approver2') LIMIT 1"
+            : "SELECT id, nip, name, emergency_pin FROM users WHERE name ILIKE $1 AND (role_key = 'approver' OR role_key = 'approver2') LIMIT 1",
           [`%${approverName}%`]
         );
       }
