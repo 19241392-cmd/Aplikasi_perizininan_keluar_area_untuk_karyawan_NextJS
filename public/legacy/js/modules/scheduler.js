@@ -334,7 +334,8 @@ function _executeCheckOverdueAndExpiredTickets(silent = true) {
     // -------------------------------------------------------------------------
     const isOutside = statusNormalized.toLowerCase() === 'sedang di luar';
     const isAlreadyLate = statusNormalized.toLowerCase() === 'terlambat';
-    const isReturnTrip = ticket.type !== 'Pulang Mendahului' || (ticket.type && ticket.type.toLowerCase().includes('kembali')) || Boolean(ticket.estimatedReturn);
+    const isOneWayTrip = ticket.type === 'Pulang Mendahului' || ticket.type === 'Tidak Kembali (Pulang)';
+    const isReturnTrip = !isOneWayTrip;
 
     if ((isOutside || isAlreadyLate) && isReturnTrip && ticket.estimatedReturn && !ticket.scanInTime) {
       const returnTime = parseTicketDateTime(ticket.estimatedReturn);
@@ -471,8 +472,8 @@ function _executeCheckOverdueAndExpiredTickets(silent = true) {
       }
 
       // Auto-refresh tampilan Mobile secara real-time saat status tiket berganti di latar belakang
-      if (typeof window.renderActiveView === 'function' && window.innerWidth <= 768) {
-        window.renderActiveView();
+      if (typeof window.renderMobileActiveView === 'function' && window.innerWidth <= 768) {
+        window.renderMobileActiveView({ scrollToTop: false });
       }
     }
   }

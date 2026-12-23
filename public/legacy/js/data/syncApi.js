@@ -496,6 +496,7 @@
           approverName: t.approverName,
           approverTitle: t.approverTitle,
           approverNote: t.approverNote,
+          selectedMethod: t.selectedMethod || null,
           approvedAt: t.approvedAt || null,
           rejectionReason: t.rejectionReason || t.rejectReason || null,
           cancellationReason: t.cancellationReason || null,

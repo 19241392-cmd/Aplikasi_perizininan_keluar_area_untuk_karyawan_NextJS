@@ -1012,15 +1012,23 @@ function loadUsers() {
       }
     } catch (e) { }
 
-    // Pulihkan activeApproverUser dari localStorage jika tersimpan
+    // Pulihkan activeApproverUser dari sesi tab aktif (sessionStorage) agar tidak bocor lintas tab
     try {
-      const savedApprNip = localStorage.getItem('KUJANG_ACTIVE_APPR_NIP');
-      if (savedApprNip) {
-        const found = users.find(u => u.nip === savedApprNip && u.status === 'Aktif');
-        if (found) {
-          window.activeApproverUser = found;
+      const sessionUser = typeof window.getKujangCurrentUser === 'function' ? window.getKujangCurrentUser() : null;
+      const sRole = sessionUser ? (sessionUser.roleKey || sessionUser.role || '') : '';
+      if (sessionUser && sessionUser.nip && (sRole === 'approver' || sRole === 'approver2')) {
+        window.activeApproverUser = sessionUser;
+      } else {
+        const savedApprNip = sessionStorage.getItem('KUJANG_ACTIVE_APPR_NIP');
+        if (savedApprNip) {
+          const found = users.find(u => u.nip === savedApprNip && u.status === 'Aktif');
+          if (found) {
+            window.activeApproverUser = found;
+          }
         }
       }
+      localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+      localStorage.removeItem('KUJANG_ACTIVE_APPROVER_NIP');
     } catch (e) { }
 
     // Pulihkan activeSecurityUser dari localStorage jika tersimpan
@@ -1216,14 +1224,25 @@ const MOCK_USERS = loadUsers();
 syncActorsFromUsers(MOCK_USERS);
 
 // Fungsi sentral untuk mendapatkan seluruh Atasan yang HAK AKSESNYA AKTIF
-function getTodayWibDateStr() {
-  const now = new Date();
-  const wibMs = now.getTime() + (7 * 60 * 60 * 1000);
-  const wib = new Date(wibMs);
+// Helper global WIB YYYY-MM-DD & escapeHtml
+window.toWibDateStr = function (input) {
+  const d = input ? (input instanceof Date ? input : new Date(input)) : new Date();
+  if (isNaN(d.getTime())) return '';
+  const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
   const y = wib.getUTCFullYear();
   const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(wib.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  const day = String(wib.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+if (typeof window.escapeHtml !== 'function') {
+  window.escapeHtml = function (str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+  };
+}
+
+function getTodayWibDateStr() {
+  return window.toWibDateStr(new Date());
 }
 
 function getApproverReassignOptOutMap() {

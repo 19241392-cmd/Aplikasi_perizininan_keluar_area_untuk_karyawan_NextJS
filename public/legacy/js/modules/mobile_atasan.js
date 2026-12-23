@@ -57,6 +57,21 @@
   let currentAtasanDetailTab = 'info'; // 'info' | 'jejak'
 
   function getActiveApprover() {
+    // Prioritaskan sesi login tab aktif (sessionStorage) agar tidak tertukar antar tab/akun
+    try {
+      const sessionUser = typeof window.getKujangCurrentUser === 'function' ? window.getKujangCurrentUser() : null;
+      const sRole = sessionUser ? (sessionUser.roleKey || sessionUser.role || '') : '';
+      if (sessionUser && sessionUser.nip && (sRole === 'approver' || sRole === 'approver2')) {
+        window.activeApproverUser = sessionUser;
+        return {
+          ...sessionUser,
+          title: sessionUser.title || sessionUser.role || (sRole === 'approver2' ? 'Supervisor Operasional Lapangan (Plt. Manager)' : 'Manajer'),
+          dept: sessionUser.department || sessionUser.dept || 'Departemen Rekayasa & Pemeliharaan',
+          department: sessionUser.department || sessionUser.dept || 'Departemen Rekayasa & Pemeliharaan'
+        };
+      }
+    } catch (e) {}
+
     const currentRole = (typeof window.getCurrentMobileRole === 'function' ? window.getCurrentMobileRole() : null) || window.currentMobileRole || window.currentActor || 'approver';
     const users = (typeof window.loadUsers === 'function' ? window.loadUsers() : window.MOCK_USERS) || [];
 
@@ -95,7 +110,7 @@
     }
 
     try {
-      const savedApprNip = localStorage.getItem('KUJANG_ACTIVE_APPR_NIP');
+      const savedApprNip = sessionStorage.getItem('KUJANG_ACTIVE_APPR_NIP');
       if (savedApprNip) {
         const found = users.find(u => u.nip === savedApprNip && u.status === 'Aktif');
         if (found) {
@@ -2222,14 +2237,14 @@
       filtered = filtered.filter(t => {
         const raw = t.approvedAt || t.rejectedAt || t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) >= atasanRiwayatDateStart;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) >= atasanRiwayatDateStart;
       });
     }
     if (atasanRiwayatDateEnd) {
       filtered = filtered.filter(t => {
         const raw = t.approvedAt || t.rejectedAt || t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) <= atasanRiwayatDateEnd;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) <= atasanRiwayatDateEnd;
       });
     }
 
@@ -2870,7 +2885,7 @@
                     <div style="font-size: 0.675rem; color: #64748b;">${escapeHtml(t.suratPerintah.size || 'Dokumen Resmi')} • Terlampir</div>
                   </div>
                 </div>
-                <button type="button" class="mobile-btn-secondary" style="padding: 4px 8px; font-size: 0.725rem; font-weight: 700; width: auto; min-height: 30px;" onclick="window.viewMobileSuratPerintah('${escapeHtml(t.suratPerintah.dataUrl || '')}', '${escapeHtml(t.suratPerintah.name)}')">
+                <button type="button" class="mobile-btn-secondary" style="padding: 4px 8px; font-size: 0.725rem; font-weight: 700; width: auto; min-height: 30px;" onclick="if(typeof window.viewSuratPerintahDetail==='function'){window.viewSuratPerintahDetail('${escapeHtml(t.id)}');}else if('${escapeHtml(t.suratPerintah.dataUrl || '')}'){window.open('${escapeHtml(t.suratPerintah.dataUrl || '')}','_blank');}else if(typeof window.showToast==='function'){window.showToast('Lampiran surat perintah belum tersedia untuk pratinjau.','info');}">
                   Lihat
                 </button>
               </div>
@@ -3157,14 +3172,14 @@
       tickets = tickets.filter(t => {
         const raw = t.approvedAt || t.rejectedAt || t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) >= atasanRiwayatDateStart;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) >= atasanRiwayatDateStart;
       });
     }
     if (atasanRiwayatDateEnd) {
       tickets = tickets.filter(t => {
         const raw = t.approvedAt || t.rejectedAt || t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) <= atasanRiwayatDateEnd;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) <= atasanRiwayatDateEnd;
       });
     }
 
@@ -3543,6 +3558,7 @@
     }
 
     isExecutingAtasanDecision = true;
+    try {
     const note = defaultNote || document.getElementById('mAtasanDetailNote')?.value || (decision === 'approve' ? 'Disetujui. Pastikan koordinasi selesai tepat waktu.' : 'Ditolak: Alasan dinas belum memadai.');
 
     if (t) {
@@ -3748,6 +3764,9 @@
       if (typeof window.renderSecurityView === 'function') window.renderSecurityView();
       if (typeof window.updateSecurityMetrics === 'function') window.updateSecurityMetrics();
     }
+    } finally {
+      isExecutingAtasanDecision = false;
+    }
 
     if (typeof window.mobileCloseSheet === 'function') {
       window.mobileCloseSheet();
@@ -3802,7 +3821,7 @@
         } else if (typeof normalizeReturnDateTime === 'function') {
           newReturn = normalizeReturnDateTime(newReturn);
         } else if (!newReturn.includes('T') && !/\d{4}-\d{2}-\d{2}/.test(newReturn)) {
-          const today = new Date().toISOString().split('T')[0];
+          const today = typeof window.toWibDateStr === 'function' ? window.toWibDateStr(new Date()) : new Date().toISOString().split('T')[0];
           newReturn = `${today}T${newReturn.replace('.', ':')}:00`;
         }
         if (newReturn) {
@@ -4035,60 +4054,12 @@
   window.getTName = getTName;
 
   // -------------------------------------------------------------------
-  // B1: FORM PENOLAKAN DENGAN ALASAN WAJIB (BRULE-04)
+  // B1: FORM PENOLAKAN DENGAN ALASAN WAJIB (BRULE-04) — alias ke modal utama agar guard & layout tidak rusak
   // -------------------------------------------------------------------
   window.mobileOpenRejectSheet = function (ticketId) {
-    const list = window.ticketsList || [];
-    const t = list.find(x => x.id === ticketId);
-    if (t && isTicketReassignedFromMobileApprover(t)) {
-      if (typeof window.showToast === 'function') {
-        window.showToast('Gagal: Pengajuan ini telah dialihkan ke atasan lain.', 'danger');
-      }
-      return;
+    if (typeof window.mobileOpenAtasanRejectModal === 'function') {
+      return window.mobileOpenAtasanRejectModal(ticketId);
     }
-    const sheet = document.getElementById('mobileActionSheet');
-    const backdrop = document.getElementById('mobileModalBackdrop');
-    if (!sheet || !backdrop) return;
-    if (!t) return;
-
-    const defaultReason = (t.isEmergency || (t.id && t.id.includes('-EMG-')))
-      ? 'Kondisi kedaruratan belum memenuhi kriteria evakuasi mendesak.'
-      : 'Alasan keperluan dinas/operasional belum memadai.';
-
-    sheet.innerHTML = `
-      <div class="mobile-sheet-handle-bar"></div>
-      <div class="mobile-sheet-header" style="border-bottom: 1px solid #f1f5f9; padding: 12px 16px;">
-        <div>
-          <h3 style="font-size: 1.05rem; font-weight: 800; color: #dc2626; margin: 0;">Tolak Pengajuan Izin</h3>
-          <p style="font-size: 0.725rem; color: #64748b; margin: 2px 0 0 0;">Tiket ${t.id} • ${getTName(t)}</p>
-        </div>
-        <button type="button" class="mobile-sheet-close" style="width: 44px; height: 44px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background: #f1f5f9; border: none; border-radius: 50%; font-size: 1.1rem; color: #64748b; cursor: pointer;" onclick="window.mobileCloseSheet()">✕</button>
-      </div>
-      
-        <form onsubmit="event.preventDefault(); window.mobileConfirmRejectSubmit('${t.id}');">
-          <div class="mobile-form-group">
-            <label class="mobile-form-label" style="font-weight: 700;">Alasan Penolakan <span class="req" style="color: #dc2626;">*</span></label>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
-              <button type="button" class="mobile-chip-btn" style="font-size: 0.7rem; padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer;" onclick="document.getElementById('mRejectReasonInput').value='Alasan keperluan dinas belum memadai.'; window.mobileCheckRejectInput(document.getElementById('mRejectReasonInput').value)">Dinas belum memadai</button>
-              <button type="button" class="mobile-chip-btn" style="font-size: 0.7rem; padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer;" onclick="document.getElementById('mRejectReasonInput').value='Prioritas penugasan operasional di area kerja.'; window.mobileCheckRejectInput(document.getElementById('mRejectReasonInput').value)">Prioritas operasional</button>
-              <button type="button" class="mobile-chip-btn" style="font-size: 0.7rem; padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer;" onclick="document.getElementById('mRejectReasonInput').value='Dokumen pendukung atau justifikasi tidak lengkap.'; window.mobileCheckRejectInput(document.getElementById('mRejectReasonInput').value)">Justifikasi tidak lengkap</button>
-            </div>
-            <textarea class="mobile-textarea" id="mRejectReasonInput" placeholder="Tuliskan alasan penolakan..." required style="min-height: 80px; font-size: 0.8125rem;" oninput="window.mobileCheckRejectInput(this.value)">${defaultReason}</textarea>
-            <div id="mRejectCharHint" style="font-size: 0.7rem; color: #059669; margin-top: 4px; font-weight: 600;">✓ Alasan memenuhi syarat (${defaultReason.length} karakter)</div>
-          </div>
-
-          <div style="display: flex; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9;">
-            <button type="button" class="mobile-btn-secondary" style="flex: 1; min-height: 44px;" onclick="window.mobileCloseSheet()">Batal</button>
-            <button type="submit" id="mBtnConfirmReject" class="mobile-btn-danger" style="flex: 1.5; min-height: 44px; background: #dc2626; border: 1.5px solid #dc2626; color: #ffffff; font-weight: 800; cursor: pointer;">
-              Tolak Pengajuan
-            </button>
-          </div>
-        </form>
-      </div>
-    `;
-
-    backdrop.classList.add('open');
-    sheet.classList.add('open');
   };
 
   window.mobileCheckRejectInput = function (val) {
@@ -4223,7 +4194,7 @@
     if (typeof window.confirmArrivalByApprover === 'function') {
       window.confirmArrivalByApprover(ticketId);
     } else {
-      const tickets = (typeof MOCK_TICKETS !== 'undefined') ? MOCK_TICKETS : [];
+      const tickets = window.ticketsList || [];
       const t = tickets.find(x => x.id === ticketId);
       if (t) {
         const approver = getActiveApprover();
@@ -4354,6 +4325,18 @@
     const tickets = (typeof window.getTickets === 'function') ? window.getTickets() : (window.ticketsList || []);
     const t = tickets.find(x => x.id === ticketId);
     if (!t) return;
+    if (!['Sedang di Luar', 'Terlambat', 'Menunggu Verifikasi Atasan'].includes(t.status)) {
+      if (typeof window.showToast === 'function') {
+        window.showToast(`Tap In tidak dapat diproses karena tiket berstatus "${t.status}".`, 'warning');
+      }
+      return;
+    }
+    if (isTicketReassignedFromMobileApprover(t)) {
+      if (typeof window.showToast === 'function') {
+        window.showToast('Gagal: Tiket ini telah dialihkan ke atasan lain.', 'danger');
+      }
+      return;
+    }
     const approver = getActiveApprover();
     const nowTime = (typeof formatNow === 'function') ? formatNow() : new Date().toISOString();
     t.status = 'Selesai';
@@ -4371,8 +4354,8 @@
     } else {
       localStorage.setItem(window.STORAGE_KEY || 'KUJANG_GATEPASS_TICKETS_V9', JSON.stringify(tickets));
     }
-    if (typeof showMobileToast === 'function') {
-      showMobileToast('Tap In atasan berhasil. Tiket resmi Selesai.', 'success');
+    if (typeof window.showToast === 'function') {
+      window.showToast('Tap In atasan berhasil. Tiket resmi Selesai.', 'success');
     }
     renderMobileAtasan(null, currentAtasanTab);
   };
@@ -4485,10 +4468,7 @@
         mobileAtasanEmail = json.data.maskedEmail || json.data.email || '';
       }
     } catch {
-      try {
-        const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
-        hasPin = Boolean(nip && localPins[nip]);
-      } catch { }
+      hasPin = false;
     }
 
     mobileAtasanHasPin = hasPin;
@@ -4558,24 +4538,28 @@
       });
       const json = await res.json();
       if (res.ok && json && json.success && json.data) {
-        const targetEmail = json.data.maskedEmail || json.data.email || mobileAtasanEmail || 'email terdaftar';
+        const targetEmail = json.data.maskedEmail || 'email terdaftar';
         mobileAtasanDemoOtp = json.data.demoOtp || '';
-        if (emailTextEl) emailTextEl.innerHTML = `Kode OTP 6 digit telah dikirim ke email <strong>${targetEmail}</strong>.`;
-        if (previewCard && demoCodeEl && mobileAtasanDemoOtp) {
-          demoCodeEl.textContent = mobileAtasanDemoOtp;
-          previewCard.style.display = 'block';
+        if (emailTextEl) {
+          emailTextEl.innerHTML = json.data.deliveredViaTelegram
+            ? 'Kode OTP 6 digit telah dikirim ke Telegram terdaftar Anda.'
+            : `Kode OTP 6 digit telah dikirim ke email <strong>${targetEmail}</strong>.`;
+        }
+        if (previewCard && demoCodeEl) {
+          if (mobileAtasanDemoOtp) {
+            demoCodeEl.textContent = mobileAtasanDemoOtp;
+            previewCard.style.display = 'block';
+          } else {
+            previewCard.style.display = 'none';
+          }
         }
         if (otpInput) otpInput.focus();
-        if (typeof showMobileToast === 'function') showMobileToast(`OTP reset PIN dikirim ke email ${targetEmail}`, 'info');
+        if (typeof window.showToast === 'function') window.showToast(json.message || 'OTP reset PIN dikirim.', 'info');
         return;
       }
-    } catch { }
-
-    mobileAtasanDemoOtp = String(Math.floor(100000 + Math.random() * 900000));
-    if (emailTextEl) emailTextEl.innerHTML = `Kode OTP 6 digit telah dikirim ke email terdaftar Anda.`;
-    if (previewCard && demoCodeEl) {
-      demoCodeEl.textContent = mobileAtasanDemoOtp;
-      previewCard.style.display = 'block';
+      if (typeof window.showToast === 'function') window.showToast((json && json.message) || 'Gagal meminta OTP reset PIN dari server.', 'danger');
+    } catch {
+      if (typeof window.showToast === 'function') window.showToast('Tidak dapat terhubung ke server untuk meminta OTP reset PIN.', 'danger');
     }
   };
 
@@ -4588,7 +4572,7 @@
     const otpInput = document.getElementById('mInputAtasanPinOtp');
     const otp = otpInput ? otpInput.value.trim() : '';
     if (!/^\d{6}$/.test(otp)) {
-      if (typeof showMobileToast === 'function') showMobileToast('Masukkan 6 digit kode OTP email!', 'warning');
+      if (typeof window.showToast === 'function') window.showToast('Masukkan 6 digit kode OTP email!', 'warning');
       if (otpInput) otpInput.focus();
       return;
     }
@@ -4617,16 +4601,11 @@
         errMsg = json.message;
       }
     } catch {
-      if (mobileAtasanDemoOtp && otp === mobileAtasanDemoOtp) {
-        ok = true;
-        mobileAtasanResetToken = 'offline-verified';
-      } else {
-        errMsg = 'Kode OTP email tidak sesuai!';
-      }
+      errMsg = 'Tidak dapat terhubung ke server untuk memverifikasi OTP.';
     }
 
     if (!ok) {
-      if (typeof showMobileToast === 'function') showMobileToast(errMsg || 'Verifikasi OTP gagal!', 'danger');
+      if (typeof window.showToast === 'function') window.showToast(errMsg || 'Verifikasi OTP gagal!', 'danger');
       if (otpInput) otpInput.focus();
       return;
     }
@@ -4640,7 +4619,7 @@
       statusEl.textContent = 'OTP email terverifikasi. Silakan buat PIN 6 digit baru Anda.';
     }
     if (newPinInput) newPinInput.focus();
-    if (typeof showMobileToast === 'function') showMobileToast('OTP email terverifikasi! Silakan masukkan PIN baru.', 'success');
+    if (typeof window.showToast === 'function') window.showToast('OTP email terverifikasi! Silakan masukkan PIN baru.', 'success');
   };
 
   window.mobileToggleAtasanPinVisibility = function (which = 'new') {
@@ -4664,7 +4643,7 @@
 
     const isOtpReset = Boolean(mobileAtasanOtpMode && mobileAtasanOtpVerified);
     if (mobileAtasanOtpMode && !mobileAtasanOtpVerified) {
-      if (typeof showMobileToast === 'function') showMobileToast('Verifikasi kode OTP email terlebih dahulu!', 'warning');
+      if (typeof window.showToast === 'function') window.showToast('Verifikasi kode OTP email terlebih dahulu!', 'warning');
       return;
     }
 
@@ -4672,17 +4651,17 @@
     const pin = inputEl.value.trim();
 
     if (!isOtpReset && mobileAtasanHasPin && !/^\d{6}$/.test(oldPin)) {
-      if (typeof showMobileToast === 'function') showMobileToast('Masukkan 6 digit PIN lama Anda terlebih dahulu!', 'warning');
+      if (typeof window.showToast === 'function') window.showToast('Masukkan 6 digit PIN lama Anda terlebih dahulu!', 'warning');
       if (oldEl) oldEl.focus();
       return;
     }
     if (!/^\d{6}$/.test(pin)) {
-      if (typeof showMobileToast === 'function') showMobileToast('PIN baru wajib terdiri dari tepat 6 digit angka!', 'warning');
+      if (typeof window.showToast === 'function') window.showToast('PIN baru wajib terdiri dari tepat 6 digit angka!', 'warning');
       inputEl.focus();
       return;
     }
     if (!isOtpReset && mobileAtasanHasPin && oldPin === pin) {
-      if (typeof showMobileToast === 'function') showMobileToast('PIN baru tidak boleh sama dengan PIN lama!', 'warning');
+      if (typeof window.showToast === 'function') window.showToast('PIN baru tidak boleh sama dengan PIN lama!', 'warning');
       inputEl.focus();
       return;
     }
@@ -4709,33 +4688,21 @@
         apiErr = json.message;
       }
     } catch {
-      try {
-        const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
-        const existingLocal = nip ? localPins[nip] : '';
-        if (existingLocal && oldPin !== String(existingLocal)) {
-          apiErr = 'PIN lama yang Anda masukkan tidak sesuai!';
-        } else {
-          apiOk = true;
-        }
-      } catch {
-        apiOk = true;
-      }
+      apiErr = 'Tidak dapat terhubung ke server untuk menyimpan PIN. Periksa koneksi Anda.';
     }
 
-    if (!apiOk && apiErr) {
-      if (typeof showMobileToast === 'function') showMobileToast(apiErr, 'danger');
+    if (!apiOk) {
+      if (typeof window.showToast === 'function') window.showToast(apiErr || 'Gagal menyimpan PIN Otorisasi Atasan ke server.', 'danger');
       if (oldEl) { oldEl.value = ''; oldEl.focus(); }
       return;
     }
 
     try {
-      const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
-      if (nip) localPins[nip] = pin;
-      localStorage.setItem('KUJANG_APPROVER_PINS', JSON.stringify(localPins));
+      localStorage.removeItem('KUJANG_APPROVER_PINS');
     } catch { }
 
-    if (typeof showMobileToast === 'function') {
-      showMobileToast('PIN Otorisasi Darurat berhasil disimpan! Jaga kerahasiaan PIN Anda.', 'success');
+    if (typeof window.showToast === 'function') {
+      window.showToast('PIN Otorisasi Darurat berhasil disimpan! Jaga kerahasiaan PIN Anda.', 'success');
     }
     if (typeof window.mobileCloseSheet === 'function') window.mobileCloseSheet();
   };

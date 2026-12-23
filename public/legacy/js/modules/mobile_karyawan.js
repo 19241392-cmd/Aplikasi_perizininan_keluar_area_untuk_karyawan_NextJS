@@ -764,7 +764,7 @@
         const raw = t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
         if (!d || isNaN(d.getTime())) return true;
-        const dStr = d.toISOString().slice(0, 10);
+        const dStr = (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10));
         return dStr >= riwayatStartDate;
       });
     }
@@ -773,7 +773,7 @@
         const raw = t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
         if (!d || isNaN(d.getTime())) return true;
-        const dStr = d.toISOString().slice(0, 10);
+        const dStr = (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10));
         return dStr <= riwayatEndDate;
       });
     }
@@ -1077,7 +1077,7 @@
         const raw = t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
         if (!d || isNaN(d.getTime())) return true;
-        return d.toISOString().slice(0, 10) >= riwayatStartDate;
+        return (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) >= riwayatStartDate;
       });
     }
     if (riwayatEndDate) {
@@ -1085,7 +1085,7 @@
         const raw = t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
         if (!d || isNaN(d.getTime())) return true;
-        return d.toISOString().slice(0, 10) <= riwayatEndDate;
+        return (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) <= riwayatEndDate;
       });
     }
 
@@ -1281,14 +1281,14 @@
       tickets = tickets.filter(t => {
         const raw = t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) >= riwayatStartDate;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) >= riwayatStartDate;
       });
     }
     if (riwayatEndDate) {
       tickets = tickets.filter(t => {
         const raw = t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) <= riwayatEndDate;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) <= riwayatEndDate;
       });
     }
 
@@ -2323,6 +2323,8 @@
     window.mobileOpenCreateModal(Boolean(t.isEmergency || (t.id && t.id.includes('-EMG-'))), {
       approver: t.approverName,
       approverName: t.approverName,
+      approverNip: t.approverNip || '',
+      reassignmentReason: t.reassignmentReason || '',
       category: t.category,
       type: t.type || t.returnType,
       destination: t.destination,
@@ -2537,7 +2539,7 @@
     }
 
     const rawReason = (document.getElementById('mCancelReason')?.value || '').trim();
-    const reason = rawReason ? escapeHtml(rawReason) : 'Dibatalkan mandiri oleh pemohon.';
+    const reason = rawReason || 'Dibatalkan mandiri oleh pemohon.';
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -2557,7 +2559,7 @@
     if (typeof window.saveTickets === 'function') {
       window.saveTickets(tickets);
     } else {
-      localStorage.setItem('kujang_tickets', JSON.stringify(tickets));
+      localStorage.setItem(window.STORAGE_KEY || 'KUJANG_GATEPASS_TICKETS_V9', JSON.stringify(tickets));
       window.ticketsList = tickets;
     }
 
@@ -2572,7 +2574,7 @@
       if (window.SyncEngine && typeof window.SyncEngine.callUpdateTicket === 'function') {
         window.SyncEngine.callUpdateTicket(cancelTicketPayload);
       } else {
-        fetch('api/update_ticket.php', {
+        fetch('/perizinan/api/update_ticket.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(cancelTicketPayload)
@@ -2683,7 +2685,7 @@
     if (typeof window.saveTickets === 'function') {
       window.saveTickets(tickets);
     } else {
-      localStorage.setItem('kujang_tickets', JSON.stringify(tickets));
+      localStorage.setItem(window.STORAGE_KEY || 'KUJANG_GATEPASS_TICKETS_V9', JSON.stringify(tickets));
       window.ticketsList = tickets;
     }
     if (window.SyncEngine && typeof window.SyncEngine.callUpdateTicket === 'function') {
@@ -3386,8 +3388,8 @@
   window.mobileSubmitPermitForm = function (e, isEmergency) {
     e.preventDefault();
 
-    // 0. Validasi Jam Kerja Reguler Pengiriman (Senin - Kamis max 16:00, Jumat max 16:30, Sabtu/Minggu libur)
-    if (typeof window.isWithinOperationalHours === 'function') {
+    // 0. Validasi Jam Kerja Reguler Pengiriman (dikecualikan untuk izin DARURAT)
+    if (!isEmergency && typeof window.isWithinOperationalHours === 'function') {
       const opCheck = window.isWithinOperationalHours(new Date());
       if (!opCheck.allowed) {
         if (typeof window.showToast === 'function') {
@@ -3859,7 +3861,7 @@
           if (typeof window.saveTickets === 'function') {
             window.saveTickets(tickets);
           } else {
-            localStorage.setItem('kujang_tickets', JSON.stringify(tickets));
+            localStorage.setItem(window.STORAGE_KEY || 'KUJANG_GATEPASS_TICKETS_V9', JSON.stringify(tickets));
             window.ticketsList = tickets;
           }
 
@@ -3931,16 +3933,20 @@
         approverName: data.approverName,
         approverNip: resolvedApproverNip,
         reassignmentReason: data.reassignmentReason || '',
-        approverNote: null,
+        approverNote: data.isEmergency
+          ? (data.emergencyMethod === 'pin'
+              ? `[Izin Darurat - QR Terkunci]: Menunggu otorisasi PIN pribadi Atasan (${data.approverName}) secara tatap muka.`
+              : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${data.approverName}) di App.`)
+          : null,
         systemNote: null,
         reassignedFrom: null,
         reassignedTo: null,
         directSupervisor: resolvedSupervisorName,
         directSupervisorNip: resolvedSupervisorNip,
-        status: 'Menunggu Persetujuan',
+        status: data.isEmergency ? 'Menunggu Otorisasi Darurat' : 'Menunggu Persetujuan',
         isEmergency: !!data.isEmergency,
-        emergencyLocked: false,
-        qrLocked: false,
+        emergencyLocked: !!data.isEmergency,
+        qrLocked: !!data.isEmergency,
         emergencyMethod: data.emergencyMethod || 'app',
         selectedMethod: data.emergencyMethod || 'app',
         createdAt: nowFormatted,
@@ -4075,7 +4081,7 @@
       if (typeof window.saveTickets === 'function') {
         window.saveTickets(tickets);
       } else {
-        localStorage.setItem('kujang_tickets', JSON.stringify(tickets));
+        localStorage.setItem(window.STORAGE_KEY || 'KUJANG_GATEPASS_TICKETS_V9', JSON.stringify(tickets));
         window.ticketsList = tickets;
       }
 
@@ -4248,9 +4254,9 @@
           <p style="font-size: 0.75rem; color: #64748b; line-height: 1.45; margin: 6px 0 14px 0;">
             Notifikasi prioritas darurat telah diteruskan ke perangkat <strong>${t.approverName}</strong>. Atasan dapat menyetujui langsung dari HP atau antrean sistem.
           </p>
-          <button type="button" class="mobile-btn-primary" style="background: #059669; border-color: #059669; font-weight: 800; padding: 11px;" onclick="window.mobileSimulateApproverUnlock('${t.id}')">
-            <span>Simulasikan Persetujuan Atasan</span>
-          </button>
+          <div style="font-size: 0.78rem; font-weight: 700; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 12px;">
+            Menunggu persetujuan resmi dari Atasan melalui aplikasi Atasan. Status akan diperbarui otomatis begitu disetujui.
+          </div>
         </div>
 
         <!-- Tab 2: Input PIN Rahasia Atasan (Tanpa Icon Mata) -->
@@ -4368,13 +4374,20 @@
     }
 
     const tickets = window.ticketsList || [];
-    const t = tickets.find(x => x.id === ticketId) || getActiveTicket();
-    if (!t) return;
+    const t = tickets.find(x => x.id === ticketId);
+    if (!t) {
+      if (typeof window.showToast === 'function') window.showToast('Tiket darurat tidak ditemukan.', 'danger');
+      return;
+    }
+    if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(t.status)) {
+      if (typeof window.showToast === 'function') window.showToast(`Tiket berstatus "${t.status}" tidak dapat diotorisasi.`, 'warning');
+      return;
+    }
 
-    const users = window.usersList || [];
+    const users = (typeof window.loadUsers === 'function' ? window.loadUsers() : window.MOCK_USERS) || [];
     const approverUser = users.find(u =>
       (t.approverNip && u.nip === t.approverNip) ||
-      (t.approverName && u.name && u.name.toLowerCase().includes(String(t.approverName).toLowerCase()))
+      (t.approverName && u.name && u.name.toLowerCase() === String(t.approverName).toLowerCase())
     );
     const approverNip = t.approverNip || (approverUser ? approverUser.nip : '');
     const approverName = t.approverName || (approverUser ? approverUser.name : 'Atasan Berwenang');
@@ -4387,7 +4400,7 @@
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify_pin', approverNip, approverName, pin: enteredPin })
+        body: JSON.stringify({ action: 'verify_pin', ticketId: t.id, approverNip, approverName, pin: enteredPin })
       });
       const json = await res.json();
       if (res.ok && json && json.success) {
@@ -4396,14 +4409,7 @@
         errorMsg = json.message;
       }
     } catch {
-      try {
-        const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
-        if (approverNip && localPins[approverNip] && enteredPin === String(localPins[approverNip])) {
-          isVerified = true;
-        } else if (!approverNip || !localPins[approverNip]) {
-          errorMsg = 'Atasan belum mengatur PIN Darurat.';
-        }
-      } catch { }
+      errorMsg = 'Tidak dapat terhubung ke server untuk memverifikasi PIN. Periksa koneksi Anda.';
     } finally {
       isVerifyingMobilePin = false;
     }
@@ -4539,8 +4545,10 @@
     }, 350);
   }
 
-  window.mobileSimulateApproverUnlock = function (ticketId) {
-    completeEmergencyUnlock(ticketId, 'Persetujuan Langsung Atasan di App');
+  window.mobileSimulateApproverUnlock = function () {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Otorisasi darurat hanya dapat dilakukan oleh Atasan yang berwenang atau melalui verifikasi PIN pribadi Atasan.', 'warning');
+    }
   };
 
   // (Metode Kode Sandi / OTP telah dihapus sesuai BRD darurat terkini)
@@ -5255,7 +5263,7 @@
 
     const newTime = document.getElementById('mPerpanjangNewTime')?.value || '';
     const rawReason = (document.getElementById('mPerpanjangReason')?.value || '').trim();
-    const reason = rawReason ? escapeHtml(rawReason) : '';
+    const reason = rawReason;
 
     if (!newTime || !reason) {
       if (typeof window.showToast === 'function') window.showToast('Harap lengkapi waktu dan alasan perpanjangan!', 'warning');
@@ -5264,7 +5272,7 @@
     }
 
     isSubmittingPerpanjangan = true;
-
+    try {
     const selDate = new Date(newTime);
     const nowTime = new Date();
 
@@ -5295,6 +5303,13 @@
     const tickets = window.ticketsList || [];
     const t = tickets.find(x => x.id === ticketId);
     if (!t) {
+      unlockBtn();
+      return;
+    }
+    if (t.status !== 'Sedang di Luar' || t.isLate || t.extensionApproved || t.hasExtensionPending) {
+      if (typeof window.showToast === 'function') {
+        window.showToast('Perpanjangan waktu tidak dapat diajukan pada status tiket saat ini.', 'warning');
+      }
       unlockBtn();
       return;
     }
@@ -5363,11 +5378,10 @@
     if (typeof window.saveTickets === 'function') {
       window.saveTickets(tickets);
     } else {
-      localStorage.setItem('kujang_tickets', JSON.stringify(tickets));
+      localStorage.setItem(window.STORAGE_KEY || 'KUJANG_GATEPASS_TICKETS_V9', JSON.stringify(tickets));
       window.ticketsList = tickets;
       try {
-        const apiBase = 'api';
-        fetch(`${apiBase}/update_ticket.php`, {
+        fetch('/perizinan/api/update_ticket.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -5402,7 +5416,9 @@
     renderMobileKaryawan(null, currentKaryawanTab);
     if (typeof window.renderKaryawanView === 'function') window.renderKaryawanView();
     if (typeof window.renderApproverView === 'function') window.renderApproverView();
-    unlockBtn();
+    } finally {
+      unlockBtn();
+    }
   };
 
   // -------------------------------------------------------------------
@@ -5579,6 +5595,10 @@
     } else {
       if (typeof window.showToast === 'function') window.showToast('Library QR belum termuat.', 'danger');
     }
+  };
+
+  window.clearMobilePendingFormData = function () {
+    pendingMobileFormData = null;
   };
 
   window.mobileCloseSheet = function () {

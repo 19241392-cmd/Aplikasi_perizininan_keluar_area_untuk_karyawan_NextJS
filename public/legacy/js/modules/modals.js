@@ -1369,6 +1369,9 @@ function validateWorkingHours(dateInput, label = 'Waktu', isDinas = false) {
   const d = (typeof dateInput === 'string') ? new Date(dateInput) : dateInput;
   if (!d || isNaN(d.getTime())) return { valid: false, message: `Format ${label} tidak valid!` };
 
+  // Perjalanan Dinas Kantor diizinkan lintas hari/akhir pekan/luar jam reguler
+  if (isDinas) return { valid: true };
+
   const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   const day = d.getDay();
   const hours = d.getHours();
@@ -1942,8 +1945,8 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
     const isOutLate = (ticket.status === 'Terlambat');
 
     if (isLateCompleted) {
-      const lateMins = Number(ticket.lateMinutes) || 15;
-      detailStatusPillTop.innerHTML = `<span class="figma-clean-status" style="font-weight: 700; font-size: 0.85rem; color: #b45309;">Selesai (Terlambat ${formatLateDurationFull(lateMins)})</span>`;
+      const lateMins = Number(ticket.lateMinutes || 0);
+      detailStatusPillTop.innerHTML = `<span class="figma-clean-status" style="font-weight: 700; font-size: 0.85rem; color: #b45309;">Selesai (Terlambat${lateMins > 0 ? ' ' + formatLateDurationFull(lateMins) : ''})</span>`;
     } else if (isOutLate) {
       // Real-time counter durasi terlambat saat sedang di luar (Hari, Jam, Menit)
       const calcLateMins = () => {
@@ -2692,9 +2695,8 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
   );
   const isEmergLockedInDetail = !isFinished && isEmergencyTicket && (
     ticket.status === 'Menunggu Otorisasi Darurat' ||
-    ticket.emergencyLocked === true ||
-    ticket.qrLocked === true ||
-    (ticket.status !== 'Disetujui' && ticket.status !== 'Sedang di Luar')
+    (ticket.status === 'Menunggu Persetujuan' && ticket.emergencyLocked !== false) ||
+    (ticket.emergencyLocked === true && !['Disetujui', 'Sedang di Luar', 'Terlambat', 'Menunggu Verifikasi Atasan', 'Menunggu Bukti Kedatangan'].includes(ticket.status))
   );
 
   // 1. Top Prominent Banner (Always visible at the top of detail modal)
@@ -2792,13 +2794,20 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
   const isPendingDecision = (ticket.status === 'Menunggu Persetujuan' || ticket.status === 'Menunggu Otorisasi Darurat');
 
   const isApprover2 = (window.currentActor === 'approver2');
-  const myApproverName = isApprover2 ? (ACTORS.approver2 ? ACTORS.approver2.name : 'Dewi Sartika') : (ACTORS.approver ? ACTORS.approver.name : 'Hendra Gunawan');
+  const myApproverActor = (typeof window.getCurrentApproverActor === 'function')
+    ? window.getCurrentApproverActor()
+    : (isApprover2 ? ACTORS.approver2 : ACTORS.approver);
+  const myApproverName = (myApproverActor && myApproverActor.name) || '';
+  const myApproverNip = String((myApproverActor && myApproverActor.nip) || '').trim();
   const tApprover = (ticket.approverName || '').toLowerCase();
+  const tApproverNip = String(ticket.approverNip || '').trim();
   const tFrom = (ticket.reassignedFrom || '').toLowerCase();
   const myApproverLower = myApproverName.toLowerCase();
 
-  const isAssignedToMe = (myApproverLower.includes('dewi') && tApprover.includes('dewi')) || (myApproverLower.includes('hendra') && (tApprover.includes('hendra') || !tApprover.includes('dewi')));
-  const isReassignedFromMe = Boolean(tFrom && ((myApproverLower.includes('dewi') && tFrom.includes('dewi')) || (myApproverLower.includes('hendra') && tFrom.includes('hendra'))));
+  const isAssignedToMe = (myApproverNip && tApproverNip)
+    ? (myApproverNip === tApproverNip)
+    : Boolean(myApproverLower && tApprover && (tApprover === myApproverLower || tApprover.includes(myApproverLower) || myApproverLower.includes(tApprover)));
+  const isReassignedFromMe = Boolean(tFrom && myApproverLower && (tFrom === myApproverLower || tFrom.includes(myApproverLower)));
 
   const detailSwipeHintBadge = document.getElementById('detailSwipeHintBadge');
   if (typeof window.resetDetailCardSwipeState === 'function') {
@@ -2965,7 +2974,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
 
   if (btnDetailScanIn) {
     const isOutsideToReturn = (ticket.status === 'Sedang di Luar' || ticket.status === 'Terlambat') && !ticket.scanInTime;
-    const isKaryawan = (window.currentActor === 'karyawan');
+    const isKaryawan = (window.currentActor === 'karyawan' || window.currentActor === 'karyawan2');
 
     // Hapus button tap in saat ada button "💳 Simulasi Tap In Gerbang" khusus jika dinas kantor pakai Tim.
     // Jika perorangan / biasa, tetap tampilkan Tap In biasa.
@@ -3043,7 +3052,7 @@ function openTicketDetail(ticketId, defaultTab = 'info', options = {}) {
   if (btnDetailExtend) {
     const isOutsideKembali = (ticket.status === 'Sedang di Luar') && ticket.type === 'Kembali ke Area';
     const hasUsedExtension = ticket.extensionApproved || (ticket.extensionCount && ticket.extensionCount >= 1);
-    if (window.currentActor === 'karyawan' && isOutsideKembali && !hasPendingExt && !hasUsedExtension) {
+    if ((window.currentActor === 'karyawan' || window.currentActor === 'karyawan2') && isOutsideKembali && !hasPendingExt && !hasUsedExtension) {
       btnDetailExtend.style.display = 'inline-flex';
       btnDetailExtend.onclick = function () {
         if (modalTicketDetail) modalTicketDetail.classList.remove('open');
@@ -3355,7 +3364,7 @@ function confirmCancelTicket() {
 
     // Kirim pembatalan langsung ke backend MySQL
     try {
-      fetch('api/update_ticket.php', {
+      fetch('/perizinan/api/update_ticket.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -3893,7 +3902,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (typeof window.showToast === 'function') {
           window.showToast('Harap cari dan pilih nama atasan Anda terlebih dahulu!', 'warning');
         }
-        const searchInput = document.getElementById('searchApproverInput');
+        const searchInput = document.getElementById('searchReqApproverInput');
         if (searchInput) {
           searchInput.focus();
           const dropdown = document.getElementById('approverFloatingDropdown');
@@ -4819,10 +4828,10 @@ document.addEventListener('DOMContentLoaded', () => {
         reason: reason,
         plannedExit: plannedExitVal,
         estimatedReturn: estimatedReturnVal,
-        status: 'Menunggu Persetujuan',
+        status: 'Menunggu Otorisasi Darurat',
         isEmergency: true,
-        emergencyLocked: false,
-        qrLocked: false,
+        emergencyLocked: true,
+        qrLocked: true,
         emergencyPasscode: emergencyPasscode,
         selectedMethod: selectedMethod,
         emergencyUnlockMethod: null,
@@ -4830,7 +4839,11 @@ document.addEventListener('DOMContentLoaded', () => {
         createdAt: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
         approverName: chosenEmergApprover,
         approverNip: emergApproverNip,
-        approverNote: `[Izin Darurat - Prioritas]: Menunggu Persetujuan Langsung Atasan (${chosenEmergApprover}) di App.`,
+        approverNote: selectedMethod === 'pin'
+          ? `[Izin Darurat - QR Terkunci]: Menunggu otorisasi PIN pribadi Atasan (${chosenEmergApprover}) secara tatap muka.`
+          : selectedMethod === 'facescan'
+            ? `[Izin Darurat - QR Terkunci]: Menunggu Atasan (${chosenEmergApprover}) memindai QR Permohonan Darurat (facescan).`
+            : `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${chosenEmergApprover}) di App.`,
         reassignedFrom: isEmergReassigned ? emergDirectSup : null,
         reassignedFromNip: isEmergReassigned ? emergDirectSupNip : null,
         reassignedTo: isEmergReassigned ? chosenEmergApprover : null,

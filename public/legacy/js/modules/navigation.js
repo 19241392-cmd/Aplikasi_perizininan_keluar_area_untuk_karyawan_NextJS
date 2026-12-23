@@ -553,7 +553,7 @@ function switchRole(role, kujangId) {
     }
     if (!targetApprover) {
       try {
-        const savedNip = localStorage.getItem('KUJANG_ACTIVE_APPR_NIP');
+        const savedNip = sessionStorage.getItem('KUJANG_ACTIVE_APPR_NIP');
         if (savedNip) {
           const found = users.find(u => u.nip === savedNip && u.status === 'Aktif');
           if (found) {
@@ -570,7 +570,11 @@ function switchRole(role, kujangId) {
 
     if (targetApprover) {
       window.activeApproverUser = targetApprover;
-      try { localStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetApprover.nip); } catch (e) {}
+      try {
+        sessionStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetApprover.nip);
+        localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+        localStorage.removeItem('KUJANG_ACTIVE_APPROVER_NIP');
+      } catch (e) {}
       if (ACTORS) {
         if (isApp2) {
           ACTORS.approver2 = {
@@ -712,7 +716,7 @@ function switchRole(role, kujangId) {
     if (viewApprover) viewApprover.style.display = 'block';
     if (navApproverGroup) navApproverGroup.style.display = 'flex';
 
-    const app1Obj = window.activeApproverUser || matchedUser || (ACTORS && ACTORS.approver);
+    const app1Obj = matchedUser || window.activeApproverUser || (ACTORS && ACTORS.approver);
     window.activeApproverUser = app1Obj;
     if (window.ACTORS && app1Obj) {
       window.ACTORS.approver = {
@@ -741,7 +745,7 @@ function switchRole(role, kujangId) {
     if (viewApprover) viewApprover.style.display = 'block';
     if (navApproverGroup) navApproverGroup.style.display = 'flex';
 
-    const act2 = window.activeApproverUser || matchedUser || (ACTORS && ACTORS.approver2);
+    const act2 = matchedUser || window.activeApproverUser || (ACTORS && ACTORS.approver2);
     window.activeApproverUser = act2;
     if (window.ACTORS && act2) {
       window.ACTORS.approver2 = {
@@ -1136,7 +1140,7 @@ function renderRoleDropdownContent(category) {
         activeApprNip = window.activeApproverUser.nip;
       } else {
         try {
-          activeApprNip = localStorage.getItem('KUJANG_ACTIVE_APPR_NIP') || '';
+          activeApprNip = sessionStorage.getItem('KUJANG_ACTIVE_APPR_NIP') || '';
         } catch(e) {}
       }
       if (!activeApprNip) {
@@ -1288,7 +1292,11 @@ function selectQuickSwitchAccount(category, nip) {
     switchRole(matchedUser.roleKey === 'karyawan2' ? 'karyawan2' : 'karyawan', matchedUser);
   } else if (category === 'approver') {
     window.activeApproverUser = matchedUser;
-    try { localStorage.setItem('KUJANG_ACTIVE_APPR_NIP', matchedUser.nip); } catch (e) {}
+    try {
+      sessionStorage.setItem('KUJANG_ACTIVE_APPR_NIP', matchedUser.nip);
+      localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+      localStorage.removeItem('KUJANG_ACTIVE_APPROVER_NIP');
+    } catch (e) {}
     const isApp2 = matchedUser.roleKey === 'approver2' || (matchedUser.role && matchedUser.role.includes('Atasan 2'));
     if (window.ACTORS) {
       if (isApp2) {
@@ -1763,6 +1771,7 @@ function resetNavigationStateToDashboard() {
     'KUJANG_ADMIN_NAV',
     'KUJANG_ACTIVE_ROLE',
     'KUJANG_ACTIVE_EMP_NIP',
+    'KUJANG_ACTIVE_APPR_NIP',
     'KUJANG_ACTIVE_APPROVER_NIP',
     'KUJANG_MOBILE_ACTIVE_TAB',
     'KUJANG_MOBILE_ACTIVE_ROLE',

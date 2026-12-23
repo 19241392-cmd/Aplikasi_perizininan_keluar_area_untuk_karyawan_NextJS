@@ -92,33 +92,25 @@ export default function LegacyAppShell() {
 
     const checkSessionValid = async () => {
       try {
-        const params = new URLSearchParams(window.location.search);
-        const urlRole = params.get('role');
         const hasSession = Boolean(
           sessionStorage.getItem('kujang_current_user') || localStorage.getItem('kujang_current_user')
         );
-        if (!urlRole && !hasSession) {
+        const res = await fetch('/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'session' }),
+          cache: 'no-store',
+        });
+        if (!res.ok) {
+          localStorage.removeItem('kujang_current_user');
+          sessionStorage.removeItem('kujang_current_user');
+          if (typeof window.setKujangCurrentUser === 'function') {
+            window.setKujangCurrentUser(null);
+          }
           return false;
         }
-        if (hasSession) {
-          try {
-            const res = await fetch('/api/users', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'session' }),
-              cache: 'no-store',
-            });
-            if (res.status === 401) {
-              localStorage.removeItem('kujang_current_user');
-              sessionStorage.removeItem('kujang_current_user');
-              if (typeof window.setKujangCurrentUser === 'function') {
-                window.setKujangCurrentUser(null);
-              }
-              return false;
-            }
-          } catch {
-            // Biarkan fallback lokal jika jaringan sedang offline
-          }
+        if (!hasSession) {
+          return false;
         }
         return true;
       } catch {

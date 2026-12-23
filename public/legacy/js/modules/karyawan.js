@@ -428,6 +428,12 @@ window.executeTapInGate = function(ticketId, memberNip, memberName) {
   const ticketsList = window.ticketsList || [];
   const t = ticketsList.find(x => x.id === ticketId);
   if (!t) return;
+  if (t.status !== 'Sedang di Luar' && t.status !== 'Terlambat') {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Tap In tidak dapat diproses karena tiket berstatus "${t.status}".`, 'warning');
+    }
+    return;
+  }
 
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
@@ -1189,7 +1195,7 @@ function buildActivePermitTimeline(activeTicket) {
   const eventDibuat = timelineList.find(e => e.event && (e.event.toLowerCase().includes('diajukan') || e.event.toLowerCase().includes('dibuat')));
   const eventDisetujui = timelineList.find(e => e.event && (e.event.toLowerCase().includes('disetujui') || e.event.toLowerCase().includes('otorisasi')));
   const eventScanOut = timelineList.find(e => e.event && e.event.toLowerCase().includes('scan out'));
-  const eventScanIn = timelineList.find(e => e.event && e.event.toLowerCase().includes('Tap In'));
+  const eventScanIn = timelineList.find(e => e.event && e.event.toLowerCase().includes('tap in'));
 
   const timeCreated = eventDibuat ? eventDibuat.time : (activeTicket.createdAt || 'Baru saja diajukan');
   const timeApproved = eventDisetujui ? eventDisetujui.time : (activeTicket.approvedAt || 'Menunggu verifikasi');
@@ -1482,7 +1488,6 @@ function renderKaryawanDashboard() {
         const hasPendingExt = activeTicket.pendingExtension && activeTicket.pendingExtension.status === 'Menunggu Persetujuan';
         const hasUsedExtension = activeTicket.extensionApproved || (activeTicket.extensionCount && activeTicket.extensionCount >= 1);
         const isKembali = activeTicket.type !== 'Pulang Mendahului';
-        const isGroupDinasActive = Boolean(activeTicket.isGroupDinas && Array.isArray(activeTicket.members) && activeTicket.members.filter(m => m.status !== 'batal').length > 0);
 
         actionButtonsHtml = `
           ${(isKembali) ? (
@@ -1545,14 +1550,17 @@ function renderKaryawanDashboard() {
         `;
       } else if (isEmergLocked) {
         const methodToOpen = activeTicket.selectedMethod || 'app';
+        const showUnlockBtn = (methodToOpen === 'pin' || methodToOpen === 'passcode' || methodToOpen === 'facescan');
         const btnLabel = (methodToOpen === 'pin' || methodToOpen === 'passcode')
           ? 'Masukkan PIN Atasan'
-          : (methodToOpen === 'facescan' ? 'Tunjukkan QR ke Atasan' : 'Otorisasi Izin Darurat');
+          : 'Tunjukkan QR ke Atasan';
         actionButtonsHtml = `
           ${!isMemberOnly ? `
+            ${showUnlockBtn ? `
             <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">
               <span>${btnLabel}</span>
             </button>
+            ` : ''}
             <button class="btn-figma-blue" onclick="window.openEditTicketModal('${activeTicket.id}')">
               <span>Edit Pengajuan</span>
             </button>
@@ -2014,14 +2022,17 @@ function renderPengajuanSayaView() {
       `;
     } else if (isEmergLocked) {
       const methodToOpen = activeTicket.selectedMethod || 'app';
+      const showUnlockBtn = (methodToOpen === 'pin' || methodToOpen === 'passcode' || methodToOpen === 'facescan');
       const btnLabel = (methodToOpen === 'pin' || methodToOpen === 'passcode')
         ? 'Masukkan PIN Atasan'
-        : (methodToOpen === 'facescan' ? 'Tunjukkan QR ke Atasan' : 'Otorisasi Izin Darurat');
+        : 'Tunjukkan QR ke Atasan';
       actionButtonsHtml = `
         ${!isMemberOnly ? `
+          ${showUnlockBtn ? `
           <button class="btn-figma-primary" style="background:#059669; border-color:#059669; color:#ffffff; font-weight:800;" onclick="window.openEmergencyUnlockModal('${activeTicket.id}', '${methodToOpen}')">
             <span>${btnLabel}</span>
           </button>
+          ` : ''}
           <button class="btn-figma-blue" onclick="window.openEditTicketModal('${activeTicket.id}')">
             <span>Edit Pengajuan</span>
           </button>
@@ -2783,8 +2794,14 @@ function deleteEmpTicket(ticketId) {
   const myNip = (window.getCurrentEmployeeActor ? window.getCurrentEmployeeActor().nip : null) || 'PK-2024-8841';
 
   if (!t) return;
-  const targetNip = t.applicantNip || 'PK-2024-8841';
-  if (targetNip !== myNip) {
+  const FINAL_HISTORY_STATUSES = ['Selesai', 'Selesai (Terlambat)', 'Dibatalkan', 'Ditolak', 'Kedaluwarsa', 'Kadaluwarsa'];
+  if (!FINAL_HISTORY_STATUSES.includes(t.status) && !(typeof t.status === 'string' && t.status.startsWith('Selesai'))) {
+    if (typeof window.showToast === 'function') window.showToast('Tiket yang masih berjalan tidak dapat dihapus dari riwayat.', 'warning');
+    return;
+  }
+  const isMember = Array.isArray(t.members) && t.members.some(m => m.nip === myNip);
+  const targetNip = t.applicantNip || '';
+  if (targetNip !== myNip && !isMember) {
     if (typeof window.showToast === 'function') window.showToast('Anda tidak berhak menghapus tiket karyawan lain.', 'error');
     return;
   }
@@ -2794,7 +2811,9 @@ function deleteEmpTicket(ticketId) {
   const handler = () => {
     if (!Array.isArray(t.deletedByKaryawanNips)) t.deletedByKaryawanNips = [];
     if (myNip && !t.deletedByKaryawanNips.includes(myNip)) t.deletedByKaryawanNips.push(myNip);
-    t.deletedByKaryawan = true;
+    if (!t.isGroupDinas && targetNip === myNip) {
+      t.deletedByKaryawan = true;
+    }
     window.saveTickets(ticketsList);
     if (window.SyncEngine && typeof window.SyncEngine.softDeleteTickets === 'function') {
       window.SyncEngine.softDeleteTickets([t.id], 'karyawan', myNip);
@@ -2933,20 +2952,25 @@ function renderKaryawanMobileDashboard() {
 
   // 2. Active Ticket Data
   const ticketsList = window.ticketsList || [];
-  const empTickets = ticketsList.filter(t => !t.deletedByKaryawan && (
-    t.applicantNip === empActor.nip || 
-    t.employeeNip === empActor.nip || 
-    t.employeeName === empActor.name || 
-    (!t.applicantNip && empActor.nip === 'PK-2024-8841') ||
-    (!t.employeeName && t.employeeId === 'EMP-001') ||
-    (Array.isArray(t.members) && t.members.some(m => m.nip === empActor.nip))
-  ));
+  const empTickets = ticketsList.filter(t => {
+    const isDel = (typeof window.isTicketDeletedByKaryawan === 'function')
+      ? window.isTicketDeletedByKaryawan(t, empActor.nip)
+      : Boolean(t.deletedByKaryawan);
+    return !isDel && (
+      t.applicantNip === empActor.nip ||
+      t.employeeNip === empActor.nip ||
+      (empActor.name && t.employeeName === empActor.name) ||
+      (Array.isArray(t.members) && t.members.some(m => m.nip === empActor.nip))
+    );
+  });
 
-  const activeTicket = empTickets.find(t => 
-    t.status === 'Sedang di Luar' || 
-    t.status === 'Disetujui' || 
-    t.status === 'Menunggu Persetujuan' || 
+  const activeTicket = (typeof window.getActiveTicket === 'function' ? window.getActiveTicket(empActor.nip) : null) || empTickets.find(t =>
+    t.status === 'Sedang di Luar' ||
+    t.status === 'Disetujui' ||
+    t.status === 'Menunggu Persetujuan' ||
     t.status === 'Menunggu Otorisasi Darurat' ||
+    t.status === 'Menunggu Verifikasi Atasan' ||
+    t.status === 'Menunggu Bukti Kedatangan' ||
     t.status === 'Terlambat'
   );
 
@@ -2983,20 +3007,20 @@ function renderKaryawanMobileDashboard() {
     }
   }
 
-  // 4. Update 3-Column Stats (PDF Page 1)
-  const completedTickets = empTickets.filter(t => t.status === 'Selesai');
-  const lateTickets = completedTickets.filter(t => t.isLate || (t.scanInTime && t.scanInTime.includes('Terlambat')));
-  const onTimeCount = completedTickets.length - lateTickets.length;
+  // 4. Update 3-Column Stats (Real Data, tanpa angka dummy palsu)
+  const completedTickets = empTickets.filter(t => t.status === 'Selesai' || t.status === 'Selesai (Terlambat)');
+  const lateTickets = completedTickets.filter(t => t.isLate || Number(t.lateMinutes || 0) > 0 || (t.scanInTime && t.scanInTime.includes('Terlambat')));
+  const onTimeCount = Math.max(0, completedTickets.length - lateTickets.length);
 
   const statTotalMonth = document.getElementById('mobileStatTotalMonth');
-  if (statTotalMonth) statTotalMonth.textContent = empTickets.length || 8;
+  if (statTotalMonth) statTotalMonth.textContent = empTickets.length;
 
   const statCompleted = document.getElementById('mobileStatCompleted');
-  if (statCompleted) statCompleted.textContent = completedTickets.length || 6;
+  if (statCompleted) statCompleted.textContent = completedTickets.length;
 
   const statCompletedSub = document.getElementById('mobileStatCompletedSub');
   if (statCompletedSub) {
-    statCompletedSub.innerHTML = `${Math.max(1, onTimeCount)} tepat waktu, ${lateTickets.length || 1} terlambat`;
+    statCompletedSub.textContent = `${onTimeCount} tepat waktu, ${lateTickets.length} terlambat`;
   }
 
   const statActive = document.getElementById('mobileStatActive');
@@ -3047,6 +3071,11 @@ function renderKaryawanMobileDashboard() {
       } else if (isOutside) {
         const hasPendingExt = activeTicket.pendingExtension && activeTicket.pendingExtension.status === 'Menunggu Persetujuan';
         const hasUsedExtension = activeTicket.extensionApproved || false;
+        const isGroupDinasActive = Boolean(
+          activeTicket.isGroupDinas &&
+          Array.isArray(activeTicket.members) &&
+          activeTicket.members.filter(m => m.status !== 'batal' && m.status !== 'cancelled').length > 0
+        );
 
         const isLateStatus = (activeTicket.status === 'Terlambat' || activeTicket.isLate);
         mobileBtnsHtml = `
@@ -3210,11 +3239,25 @@ function renderKaryawanMobileDonutChart() {
   const container = document.getElementById('mobileDonutChartContainer');
   if (!container) return;
 
-  const tickets = (window.ticketsList || []).filter(t => !t.deletedByKaryawan);
-  const total = tickets.length || 8;
-  const selesaiCount = tickets.filter(t => t.status === 'Selesai').length || 6;
-  const aktifCount = tickets.filter(t => t.status === 'Sedang di Luar' || t.status === 'Disetujui' || t.status === 'Menunggu Persetujuan').length || 1;
-  const daruratCount = tickets.filter(t => t.isEmergency || (t.id && t.id.includes('-EMG-'))).length || 1;
+  const empActor = (typeof getCurrentEmployeeActor === 'function') ? getCurrentEmployeeActor() : (window.ACTORS && window.ACTORS.karyawan ? window.ACTORS.karyawan : { nip: '' });
+  const tickets = (window.ticketsList || []).filter(t => {
+    const isDel = (typeof window.isTicketDeletedByKaryawan === 'function')
+      ? window.isTicketDeletedByKaryawan(t, empActor.nip)
+      : Boolean(t.deletedByKaryawan);
+    return !isDel && (
+      t.applicantNip === empActor.nip ||
+      (Array.isArray(t.members) && t.members.some(m => m.nip === empActor.nip))
+    );
+  });
+  const total = tickets.length;
+  const selesaiCount = tickets.filter(t => t.status === 'Selesai' || t.status === 'Selesai (Terlambat)').length;
+  const aktifCount = tickets.filter(t => ['Sedang di Luar', 'Disetujui', 'Menunggu Persetujuan', 'Menunggu Otorisasi Darurat', 'Menunggu Verifikasi Atasan', 'Menunggu Bukti Kedatangan', 'Terlambat'].includes(t.status)).length;
+  const daruratCount = tickets.filter(t => t.isEmergency || (t.id && t.id.includes('-EMG-'))).length;
+
+  if (total === 0) {
+    container.innerHTML = '<div style="padding: 18px 12px; text-align: center; color: #64748b; font-size: 0.8rem;">Belum ada data perizinan.</div>';
+    return;
+  }
 
   const selesaiPct = Math.round((selesaiCount / total) * 100);
   const aktifPct = Math.round((aktifCount / total) * 100);
@@ -3545,7 +3588,7 @@ function findApproverTargetDynamically(approverName) {
   const candidates = [
     actors.approver,
     actors.approver2,
-    ...(Array.isArray(window.MOCK_USERS) ? window.MOCK_USERS.filter(u => u && u.role && (u.role.includes('approver') || u.role === 'atasan') && u.isActive !== false && u.active !== false) : [])
+    ...(Array.isArray(window.MOCK_USERS) ? window.MOCK_USERS.filter(u => u && (u.roleKey === 'approver' || u.roleKey === 'approver2' || (u.role && u.role.toLowerCase().includes('atasan'))) && u.status === 'Aktif') : [])
   ].filter(Boolean);
 
   if (targetLower) {

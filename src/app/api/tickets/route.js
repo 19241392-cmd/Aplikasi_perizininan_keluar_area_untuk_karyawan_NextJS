@@ -12,6 +12,16 @@ import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 export const dynamic = 'force-dynamic';
 
 const FINAL_STATUSES = ['Selesai', 'Selesai (Terlambat)', 'Dibatalkan', 'Ditolak', 'Kedaluwarsa'];
+const PENDING_STATUSES = ['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'];
+const OUTSIDE_STATUSES = ['Sedang di Luar', 'Terlambat'];
+
+function isApproverRole(role) {
+  return role === 'approver' || role === 'approver2';
+}
+
+function isEmployeeRole(role) {
+  return role === 'karyawan' || role === 'karyawan2';
+}
 
 export async function GET(request) {
   const session = getSessionFromRequest(request);
@@ -22,10 +32,46 @@ export async function GET(request) {
     const ticketId = searchParams.get('id')?.trim() || null;
 
     let sql = 'SELECT * FROM tickets';
+    const clauses = [];
     const params = [];
+
     if (ticketId) {
-      sql += ' WHERE id = $1';
       params.push(ticketId);
+      clauses.push(`id = $${params.length}`);
+    }
+
+    if (session.role === 'admin' || session.role === 'security') {
+      // Admin & Security memerlukan visibilitas penuh untuk audit dan pemeriksaan gerbang
+    } else if (isApproverRole(session.role)) {
+      params.push(session.nip);
+      const nipIdx = params.length;
+      const sessionName = String(session.nama || '').trim();
+      const approverClauses = [
+        `approver_nip = $${nipIdx}`,
+        `emergency_authorizer_nip = $${nipIdx}`,
+      ];
+      if (sessionName) {
+        params.push(sessionName);
+        const nameIdx = params.length;
+        // Izinkan atasan langsung tetap membaca tiket bawahannya (untuk tab "Pantau Pengalihan" & tembusan tim dinas)
+        approverClauses.push(
+          `(approver_nip IS NULL AND LOWER(approver_name) = LOWER($${nameIdx}))`,
+          `EXISTS (SELECT 1 FROM users u WHERE u.nip = tickets.applicant_nip AND (LOWER(COALESCE(u.direct_supervisor, '')) = LOWER($${nameIdx}) OR LOWER(COALESCE(u.supervisor, '')) = LOWER($${nameIdx})))`,
+          `EXISTS (SELECT 1 FROM ticket_members tm JOIN users mu ON mu.nip = tm.nip WHERE tm.ticket_id = tickets.id AND (LOWER(COALESCE(mu.direct_supervisor, '')) = LOWER($${nameIdx}) OR LOWER(COALESCE(mu.supervisor, '')) = LOWER($${nameIdx})))`
+        );
+      }
+      clauses.push(`(${approverClauses.join(' OR ')})`);
+    } else {
+      // Karyawan hanya boleh melihat tiket miliknya sendiri atau tiket dinas bersama yang melibatkannya
+      params.push(session.nip);
+      const nipIdx = params.length;
+      clauses.push(
+        `(applicant_nip = $${nipIdx} OR EXISTS (SELECT 1 FROM ticket_members tm WHERE tm.ticket_id = tickets.id AND tm.nip = $${nipIdx}))`
+      );
+    }
+
+    if (clauses.length > 0) {
+      sql += ' WHERE ' + clauses.join(' AND ');
     }
     sql += ' ORDER BY created_at DESC';
 
@@ -188,9 +234,6 @@ export async function GET(request) {
         tapInTime = null;
       }
 
-      // Sama persis dengan api/get_tickets.php baris 192
-      curStatus = row.status;
-
       const canHaveExtension = curStatus === 'Sedang di Luar' || curStatus === 'Terlambat';
       const hasPendingExt = canHaveExtension && Boolean(pendingExtMap[id]);
       const exts = extensionsMap[id] || [];
@@ -222,6 +265,9 @@ export async function GET(request) {
           const note = String(row.approver_note || '').toLowerCase();
           if (note.includes('tunjukkan qr') || note.includes('scan qr') || note.includes('menunjukkan qr') || note.includes('facescan')) {
             return 'facescan';
+          }
+          if (note.includes('pin pribadi') || note.includes('pin otorisasi') || note.includes('[pin]') || note.includes('kode pin')) {
+            return 'pin';
           }
           return 'app';
         })(),
@@ -321,7 +367,16 @@ export async function POST(request) {
 
   const isEmergency = input.isEmergency ? 1 : 0;
   const isGroupDinas = input.isGroupDinas ? 1 : 0;
-  const status = input.status ? String(input.status) : isEmergency ? 'Sedang di Luar' : 'Menunggu Persetujuan';
+  if (isEmergency && input.selectedMethod === 'pin' && (!input.approverNote || !String(input.approverNote).toLowerCase().includes('pin'))) {
+    input.approverNote = `[Izin Darurat - QR Terkunci]: Menunggu otorisasi PIN pribadi Atasan (${input.approverName || 'Atasan'}) secara tatap muka.`;
+  } else if (isEmergency && input.selectedMethod === 'facescan' && (!input.approverNote || !String(input.approverNote).toLowerCase().includes('scan qr'))) {
+    input.approverNote = `[Izin Darurat - QR Terkunci]: Menunggu Atasan (${input.approverName || 'Atasan'}) memindai QR Permohonan Darurat (facescan).`;
+  }
+  let status = input.status
+    ? String(input.status)
+    : isEmergency
+      ? 'Menunggu Otorisasi Darurat'
+      : 'Menunggu Persetujuan';
 
   let scanOutGate = input.scanOutGate ?? null;
   let securityOfficerOut = input.securityOfficerOut ?? null;
@@ -350,8 +405,9 @@ export async function POST(request) {
   try {
     await conn.beginTransaction();
 
-    const [existsRows] = await conn.execute('SELECT id, status, planned_exit FROM tickets WHERE id = $1 LIMIT 1', [ticketId]);
-    const ticketAlreadyExists = existsRows.length > 0;
+    const [existsRows] = await conn.execute('SELECT * FROM tickets WHERE id = $1 LIMIT 1', [ticketId]);
+    const existing = existsRows[0] || null;
+    const ticketAlreadyExists = Boolean(existing);
 
     if (input.updateOnly && !ticketAlreadyExists) {
       await conn.commit();
@@ -360,6 +416,133 @@ export async function POST(request) {
         { ticketId, skippedDeleted: true },
         'Tiket sudah tidak ada di database (dihapus), dilewati.'
       );
+    }
+
+    if (!ticketAlreadyExists) {
+      // Tiket baru: hanya admin yang boleh membuat atas nama NIP lain atau langsung menetapkan status final/aktif
+      if (session.role !== 'admin') {
+        if (applicantNip !== session.nip) {
+          await conn.rollback();
+          return sendResponse(false, null, 'Akses ditolak: Anda hanya dapat membuat pengajuan atas nama NIP sendiri.', 403);
+        }
+        status = isEmergency ? 'Menunggu Otorisasi Darurat' : 'Menunggu Persetujuan';
+        scanOutGate = null;
+        securityOfficerOut = null;
+        scanOutTime = null;
+        scanInGate = null;
+        securityOfficerIn = null;
+        scanInTime = null;
+        tapInTime = null;
+      }
+    } else if (session.role !== 'admin') {
+      // Tiket sudah ada: verifikasi otorisasi berdasarkan peran & kepemilikan
+      const isApplicant = existing.applicant_nip === session.nip;
+      const isAssignedApprover =
+        isApproverRole(session.role) &&
+        (existing.approver_nip === session.nip ||
+          (!existing.approver_nip &&
+            existing.approver_name &&
+            String(existing.approver_name).toLowerCase() === String(session.nama || '').toLowerCase()));
+      const isSecurity = session.role === 'security';
+
+      let isMember = false;
+      if (!isApplicant && isEmployeeRole(session.role)) {
+        const [mRows] = await conn.execute(
+          'SELECT id FROM ticket_members WHERE ticket_id = $1 AND nip = $2 LIMIT 1',
+          [ticketId, session.nip]
+        );
+        isMember = mRows.length > 0;
+      }
+
+      if (!isApplicant && !isMember && !isAssignedApprover && !isSecurity) {
+        await conn.rollback();
+        return sendResponse(false, null, 'Akses ditolak: Anda tidak berwenang mengubah tiket ini.', 403);
+      }
+
+      // Cegah eskalasi status tanpa hak akses
+      if (status !== existing.status) {
+        if (isEmployeeRole(session.role)) {
+          const allowedEmpTransition =
+            (isApplicant &&
+              status === 'Dibatalkan' &&
+              [...PENDING_STATUSES, 'Disetujui'].includes(existing.status) &&
+              !existing.scan_out_time) ||
+            (isApplicant &&
+              status === 'Kedaluwarsa' &&
+              [...PENDING_STATUSES, 'Disetujui'].includes(existing.status) &&
+              !existing.scan_out_time) ||
+            ((isApplicant || isMember) &&
+              ['Menunggu Verifikasi Atasan', 'Terlambat'].includes(status) &&
+              OUTSIDE_STATUSES.includes(existing.status)) ||
+            ((isApplicant || isMember) &&
+              status === 'Menunggu Verifikasi Atasan' &&
+              existing.status === 'Menunggu Bukti Kedatangan') ||
+            (isApplicant &&
+              PENDING_STATUSES.includes(status) &&
+              PENDING_STATUSES.includes(existing.status));
+          if (!allowedEmpTransition) {
+            await conn.rollback();
+            return sendResponse(
+              false,
+              null,
+              `Akses ditolak: Karyawan tidak dapat mengubah status tiket dari '${existing.status}' ke '${status}'.`,
+              403
+            );
+          }
+        } else if (isAssignedApprover) {
+          const allowedApproverTransition =
+            (['Disetujui', 'Ditolak'].includes(status) && PENDING_STATUSES.includes(existing.status)) ||
+            (['Selesai', 'Menunggu Bukti Kedatangan'].includes(status) &&
+              existing.status === 'Menunggu Verifikasi Atasan') ||
+            (status === 'Terlambat' && existing.status === 'Sedang di Luar') ||
+            (status === 'Kedaluwarsa' &&
+              [...PENDING_STATUSES, 'Disetujui'].includes(existing.status) &&
+              !existing.scan_out_time);
+          if (!allowedApproverTransition) {
+            await conn.rollback();
+            return sendResponse(
+              false,
+              null,
+              `Akses ditolak: Transisi status dari '${existing.status}' ke '${status}' tidak valid untuk Atasan.`,
+              403
+            );
+          }
+        } else if (isSecurity) {
+          const allowedSecTransition =
+            (status === 'Sedang di Luar' && existing.status === 'Disetujui') ||
+            (status === 'Selesai' && OUTSIDE_STATUSES.includes(existing.status)) ||
+            (status === 'Terlambat' && existing.status === 'Sedang di Luar') ||
+            (status === 'Menunggu Verifikasi Atasan' && OUTSIDE_STATUSES.includes(existing.status));
+          if (!allowedSecTransition) {
+            await conn.rollback();
+            return sendResponse(
+              false,
+              null,
+              `Akses ditolak: Transisi status dari '${existing.status}' ke '${status}' tidak valid untuk Pos Jaga.`,
+              403
+            );
+          }
+        }
+      }
+
+      // Karyawan tidak boleh memanipulasi data gerbang / keputusan atasan pada tiket yang sudah ada
+      if (isEmployeeRole(session.role) && !isAssignedApprover && !isSecurity) {
+        scanOutGate = existing.scan_out_gate;
+        securityOfficerOut = existing.security_officer_out;
+        scanOutTime = existing.scan_out_time;
+        scanInGate = existing.scan_in_gate;
+        securityOfficerIn = existing.security_officer_in;
+        scanInTime = existing.scan_in_time;
+        input.approverNip = PENDING_STATUSES.includes(existing.status)
+          ? (input.approverNip ?? existing.approver_nip)
+          : existing.approver_nip;
+        input.approverName = PENDING_STATUSES.includes(existing.status)
+          ? (input.approverName ?? existing.approver_name)
+          : existing.approver_name;
+        input.approverTitle = PENDING_STATUSES.includes(existing.status)
+          ? (input.approverTitle ?? existing.approver_title)
+          : existing.approver_title;
+      }
     }
 
     if (
@@ -372,10 +555,9 @@ export async function POST(request) {
       const serverNow = new Date();
       const serverPlannedExit = parseWibDate(existsRows[0].planned_exit);
       if (!Number.isNaN(serverPlannedExit.getTime())) {
-        const isSameServerDay =
-          serverPlannedExit.getFullYear() === serverNow.getFullYear() &&
-          serverPlannedExit.getMonth() === serverNow.getMonth() &&
-          serverPlannedExit.getDate() === serverNow.getDate();
+        const nowWib = formatWibDisplay(serverNow).slice(0, 11);
+        const exitWib = formatWibDisplay(serverPlannedExit).slice(0, 11);
+        const isSameServerDay = nowWib === exitWib;
         const minAllowedExpireMs = isSameServerDay
           ? serverPlannedExit.getTime() + 24 * 60 * 60 * 1000
           : serverPlannedExit.getTime();
@@ -606,7 +788,7 @@ export async function POST(request) {
       }
     }
 
-    // Soft deletes sync
+    // Soft deletes sync (scoped to current session role/nip except admin)
     const upsertSoftDelete = async (role, nip) => {
       const softDeleteSql = isMysql
         ? `INSERT INTO ticket_soft_deletes (ticket_id, deleted_by_role, deleted_by_nip, deleted_at)
@@ -618,24 +800,43 @@ export async function POST(request) {
            DO UPDATE SET deleted_at = NOW()`;
       await conn.execute(softDeleteSql, [ticketId, role, nip]);
     };
-    if (Array.isArray(input.deletedByKaryawanNips) && input.deletedByKaryawanNips.length > 0) {
-      for (const knip of input.deletedByKaryawanNips) {
-        const clean = String(knip || '').trim();
-        if (clean) await upsertSoftDelete('karyawan', clean);
+    if (session.role === 'admin') {
+      if (Array.isArray(input.deletedByKaryawanNips) && input.deletedByKaryawanNips.length > 0) {
+        for (const knip of input.deletedByKaryawanNips) {
+          const clean = String(knip || '').trim();
+          if (clean) await upsertSoftDelete('karyawan', clean);
+        }
+      } else if (input.deletedByKaryawan) {
+        await upsertSoftDelete('karyawan', applicantNip || '');
       }
-    } else if (input.deletedByKaryawan) {
-      await upsertSoftDelete('karyawan', applicantNip || '');
-    }
-    if (Array.isArray(input.deletedByApproverNips)) {
-      for (const anip of input.deletedByApproverNips) {
-        const clean = String(anip || '').trim();
-        if (clean) await upsertSoftDelete('approver', clean);
+      if (Array.isArray(input.deletedByApproverNips)) {
+        for (const anip of input.deletedByApproverNips) {
+          const clean = String(anip || '').trim();
+          if (clean) await upsertSoftDelete('approver', clean);
+        }
       }
+      if (input.deletedByApprover1) await upsertSoftDelete('approver', 'PK-2015-1002');
+      if (input.deletedByApprover2) await upsertSoftDelete('approver2', 'PK-2012-0845');
+      if (input.deletedBySecurity) await upsertSoftDelete('security', '');
+      if (input.deletedFromAudit) await upsertSoftDelete('admin', '');
+    } else if (isEmployeeRole(session.role)) {
+      if (
+        (Array.isArray(input.deletedByKaryawanNips) && input.deletedByKaryawanNips.includes(session.nip)) ||
+        (input.deletedByKaryawan && existing && existing.applicant_nip === session.nip)
+      ) {
+        await upsertSoftDelete('karyawan', session.nip);
+      }
+    } else if (isApproverRole(session.role)) {
+      if (
+        (Array.isArray(input.deletedByApproverNips) && input.deletedByApproverNips.includes(session.nip)) ||
+        (session.role === 'approver' && input.deletedByApprover1) ||
+        (session.role === 'approver2' && input.deletedByApprover2)
+      ) {
+        await upsertSoftDelete(session.role, session.nip);
+      }
+    } else if (session.role === 'security' && input.deletedBySecurity) {
+      await upsertSoftDelete('security', session.nip);
     }
-    if (input.deletedByApprover1) await upsertSoftDelete('approver', 'PK-2015-1002');
-    if (input.deletedByApprover2) await upsertSoftDelete('approver2', 'PK-2012-0845');
-    if (input.deletedBySecurity) await upsertSoftDelete('security', '');
-    if (input.deletedFromAudit) await upsertSoftDelete('admin', '');
 
     // Metadata updates
     const rejReason = input.rejectionReason && String(input.rejectionReason).trim() ? String(input.rejectionReason).trim() : null;
@@ -728,7 +929,7 @@ export async function POST(request) {
     return sendResponse(
       true,
       { id: ticketId, status },
-      'Tiket berhasil disinkronisasi ke database PostgreSQL',
+      `Tiket berhasil disinkronisasi ke database ${isMysql ? 'MySQL' : 'PostgreSQL'}`,
       200
     );
   } catch (error) {

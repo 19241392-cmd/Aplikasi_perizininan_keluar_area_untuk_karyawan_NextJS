@@ -1272,11 +1272,16 @@ function executeVerification(inputQuery) {
   const cleanSearchId = (searchId || '').trim().toUpperCase();
   const cleanQuery = (query || '').trim().toUpperCase();
 
-  const ticket = ticketsList.find(t =>
+  // Cari berdasarkan ID tiket eksak terlebih dahulu; jika menggunakan NIP, prioritaskan tiket yang masih aktif
+  let ticket = ticketsList.find(t =>
     (t.id && t.id.trim().toUpperCase() === cleanSearchId) ||
-    (t.applicantNip && t.applicantNip.trim().toUpperCase() === cleanQuery) ||
     (t.id && t.id.trim().toUpperCase() === cleanQuery)
   );
+  if (!ticket) {
+    const byNip = ticketsList.filter(t => t.applicantNip && t.applicantNip.trim().toUpperCase() === cleanQuery);
+    const activePriority = ['Disetujui', 'Sedang di Luar', 'Terlambat', 'Menunggu Otorisasi Darurat', 'Menunggu Persetujuan', 'Menunggu Verifikasi Atasan', 'Menunggu Bukti Kedatangan'];
+    ticket = byNip.find(t => activePriority.includes(t.status)) || byNip[0] || null;
+  }
 
   if (!ticket) {
     if (typeof window.showToast === 'function') window.showToast(`Tiket tidak ditemukan! Kode "${query}" tidak terdaftar di sistem.`, 'danger');
@@ -1284,9 +1289,9 @@ function executeVerification(inputQuery) {
   }
 
   // Status feedback alerts:
-  if (ticket.isEmergency && ticket.emergencyLocked) {
+  if ((ticket.isEmergency && ticket.emergencyLocked) || ticket.status === 'Menunggu Otorisasi Darurat' || ticket.qrLocked) {
     if (typeof window.showToast === 'function') {
-      window.showToast(`Akses Ditolak: Tiket Izin Darurat #${ticket.id} masih berstatus TERKUNCI! Belum dilakukan otorisasi darurat Atasan. Dilarang keluar!`, 'danger');
+      window.showToast(`Akses Ditolak: Tiket #${ticket.id} masih berstatus TERKUNCI! Belum dilakukan otorisasi Atasan. Dilarang keluar!`, 'danger');
     }
   } else if (ticket.status === 'Kedaluwarsa') {
     if (typeof window.showToast === 'function') window.showToast(`Akses Ditolak: Tiket #${ticket.id} telah KEDALUWARSA dan hangus. Dilarang keluar pabrik!`, 'danger');
@@ -1327,7 +1332,7 @@ function executeScanOut(ticketId) {
   const ticket = ticketsList.find(t => t.id === ticketId);
   if (!ticket) return;
 
-  if (ticket.isEmergency && ticket.emergencyLocked) {
+  if ((ticket.isEmergency && ticket.emergencyLocked) || ticket.qrLocked || ticket.status === 'Menunggu Otorisasi Darurat') {
     if (typeof window.showToast === 'function') {
       window.showToast(`Akses Ditolak: Tiket Darurat #${ticket.id} masih TERKUNCI! Diperlukan otorisasi Atasan terlebih dahulu.`, 'danger');
     }
@@ -1393,20 +1398,6 @@ function executeScanOut(ticketId) {
     }
   } else if (ticket.type === 'Pulang Mendahului') {
     ticket.status = 'Selesai';
-    if (typeof window.createNotification === 'function') {
-      window.createNotification({
-        recipientRole: 'karyawan',
-        recipientNip: ticket.applicantNip || 'PK-2024-8841',
-        recipientName: ticket.applicantName || 'Budi Pratama, S.T.',
-        actorSource: 'security',
-        type: 'selesai',
-        title: 'Izin Selesai Diproses',
-        message: `Perjalanan izin keluar Anda (#${ticket.id}) telah selesai dicatat oleh Pos Jaga (Pulang Lebih Awal).`,
-        ticketId: ticket.id,
-        priority: 'normal',
-        eventId: `completed_${ticket.id}`
-      });
-    }
     ticket.timeline.push({
       event: 'Scan Out Pos Jaga (Pulang)',
       time: nowFormatted,
@@ -1553,19 +1544,11 @@ function executeScanIn(ticketId) {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const nowFormatted = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}, ${pad(now.getHours())}.${pad(now.getMinutes())} WIB`;
 
-  // Periksa apakah ada perpanjangan waktu yang sedang aktif
-  const hasPendingExt = ticket.pendingExtension && ticket.pendingExtension.status === 'Menunggu Persetujuan';
-  let isCoveredByExtension = false;
-  if (hasPendingExt && ticket.pendingExtension.newEstimatedReturn) {
-    const extTime = typeof window.parseTicketDateTime === 'function' ? window.parseTicketDateTime(ticket.pendingExtension.newEstimatedReturn) : new Date(ticket.pendingExtension.newEstimatedReturn);
-    if (extTime && !isNaN(extTime.getTime()) && now.getTime() <= extTime.getTime()) {
-      isCoveredByExtension = true;
-    }
-  }
-
+  // Perpanjangan yang belum disetujui TIDAK membebaskan keterlambatan;
+  // perpanjangan sah sudah langsung memperbarui ticket.estimatedReturn oleh Atasan.
   const returnTime = typeof window.parseTicketDateTime === 'function' ? window.parseTicketDateTime(ticket.estimatedReturn) : new Date(ticket.estimatedReturn);
   const isPastReturn = returnTime && !isNaN(returnTime.getTime()) && (now.getTime() > returnTime.getTime());
-  const wasOverdue = (ticket.status === 'Terlambat' || isPastReturn) && !isCoveredByExtension;
+  const wasOverdue = (ticket.status === 'Terlambat' || isPastReturn);
   if (wasOverdue) {
     ticket.isLate = true;
     if (returnTime && !isNaN(returnTime.getTime())) {
@@ -1787,7 +1770,8 @@ async function startCameraScanner(selectedCameraId = null) {
     );
 
     // Kamera berhasil aktif
-    if (cameraActiveToolbar) cameraActiveToolbar.style.display = 'flex';
+    const activeToolbarEl = document.getElementById('cameraActiveToolbar');
+    if (activeToolbarEl) activeToolbarEl.style.display = 'flex';
     if (cameraLoadingPlaceholder) cameraLoadingPlaceholder.style.display = 'none';
     if (cameraIdlePlaceholder) cameraIdlePlaceholder.style.display = 'none';
     if (cameraScanOverlay) cameraScanOverlay.style.display = 'flex';
@@ -1799,7 +1783,8 @@ async function startCameraScanner(selectedCameraId = null) {
     if (typeof window.showToast === 'function') window.showToast('Kamera pemindai QR aktif!', 'success');
   } catch (err) {
     console.error('Camera Scanner Error:', err);
-    if (cameraActiveToolbar) cameraActiveToolbar.style.display = 'none';
+    const activeToolbarErrEl = document.getElementById('cameraActiveToolbar');
+    if (activeToolbarErrEl) activeToolbarErrEl.style.display = 'none';
     if (cameraLoadingPlaceholder) cameraLoadingPlaceholder.style.display = 'none';
     if (cameraIdlePlaceholder) cameraIdlePlaceholder.style.display = 'flex';
     if (cameraScanOverlay) cameraScanOverlay.style.display = 'none';
@@ -1991,23 +1976,17 @@ document.addEventListener('DOMContentLoaded', () => {
       const directResult = await scannerInstance.scanFile(fileInput, false);
       if (directResult) return directResult;
     } catch (firstErr) {
-      // Lanjut ke fallback cerdas
-    }
-
-    // 2. Cek apakah nama berkas mengandung format nomor tiket (misal: Tiket-QR-TK-20261113-319.png)
-    const ticketsList = window.ticketsList || [];
-    if (fileInput && fileInput.name) {
-      const match = fileInput.name.match(/(TK-[0-9A-Za-z-]+|IZ-[0-9A-Za-z-]+)/i);
-      if (match) {
-        const foundId = match[1].toUpperCase();
-        const matchedTicket = ticketsList.find(t => t.id && t.id.toUpperCase() === foundId);
-        if (matchedTicket) {
-          return `KUJANG-PASS|${matchedTicket.id}|${matchedTicket.applicantNip || 'PK-2024-8841'}|${matchedTicket.category || 'Dinas Kantor'}|${matchedTicket.plannedExit || ''}`;
-        }
-      }
+      // Lanjut ke pemrosesan gambar (crop, quiet zone, binarization) tanpa memalsukan payload
     }
 
     return new Promise((resolve, reject) => {
+      let objectUrl = '';
+      const cleanup = () => {
+        if (objectUrl) {
+          try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+          objectUrl = '';
+        }
+      };
       try {
         const img = new Image();
         img.onload = async () => {
@@ -2016,7 +1995,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (img.width >= 400 && img.height > img.width) {
               try {
                 const cropCanvas = document.createElement('canvas');
-                // Estimasi koordinat QR pada kartu komposit (area tengah atas)
                 const cropSize = Math.floor(img.width * 0.75);
                 const cropX = Math.floor((img.width - cropSize) / 2);
                 const cropY = Math.floor(img.height * 0.12);
@@ -2032,6 +2010,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   const cropFile = new File([cropBlob], 'cropped_qr.png', { type: 'image/png' });
                   const cropResult = await scannerInstance.scanFile(cropFile, false);
                   if (cropResult) {
+                    cleanup();
                     return resolve(cropResult);
                   }
                 }
@@ -2055,6 +2034,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!blob) throw new Error('Konversi blob gagal');
                 const paddedFile = new File([blob], 'padded_qr.png', { type: 'image/png' });
                 const result = await scannerInstance.scanFile(paddedFile, false);
+                cleanup();
                 resolve(result);
               } catch (secondErr) {
                 try {
@@ -2069,30 +2049,35 @@ document.addEventListener('DOMContentLoaded', () => {
                   ctx.putImageData(imgData, 0, 0);
                   canvas.toBlob(async (hiBlob) => {
                     try {
+                      if (!hiBlob) throw new Error('Konversi binarisasi gagal');
                       const hiFile = new File([hiBlob], 'hi_qr.png', { type: 'image/png' });
                       const hiResult = await scannerInstance.scanFile(hiFile, false);
+                      cleanup();
                       resolve(hiResult);
                     } catch (thirdErr) {
-                      // Fallback darurat: cari tiket yang siap Scan Out jika hanya ada 1
-                      const approvedTickets = ticketsList.filter(t => t.status === 'Disetujui' && !t.scanOutTime && !t.emergencyLocked);
-                      if (approvedTickets.length === 1) {
-                        return resolve(`KUJANG-PASS|${approvedTickets[0].id}|${approvedTickets[0].applicantNip || 'PK-2024-8841'}|${approvedTickets[0].category || 'Dinas Kantor'}|${approvedTickets[0].plannedExit || ''}`);
-                      }
-                      reject(secondErr);
+                      cleanup();
+                      reject(new Error('QR Code tidak terbaca pada gambar. Pastikan gambar berisi QR Code yang jelas.'));
                     }
                   }, 'image/png');
                 } catch (e) {
+                  cleanup();
                   reject(secondErr);
                 }
               }
             }, 'image/png');
           } catch (err) {
+            cleanup();
             reject(err);
           }
         };
-        img.onerror = () => reject(new Error('Gagal memuat berkas gambar'));
-        img.src = URL.createObjectURL(fileInput);
+        img.onerror = () => {
+          cleanup();
+          reject(new Error('Gagal memuat berkas gambar'));
+        };
+        objectUrl = URL.createObjectURL(fileInput);
+        img.src = objectUrl;
       } catch (e) {
+        cleanup();
         reject(e);
       }
     });
@@ -2339,9 +2324,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // Fallback to CSV
-      const csvRows = rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','));
-      const csvContent = '\uFEFFsep=,\r\n' + [headers.map(h => `"${h}"`).join(','), ...csvRows].join('\r\n');
+      // Fallback to CSV (dengan proteksi CSV Formula Injection)
+      const safeCsvCell = (val) => {
+        let s = String(val ?? '');
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const csvRows = rows.map(r => r.map(safeCsvCell).join(','));
+      const csvContent = '\uFEFFsep=,\r\n' + [headers.map(safeCsvCell).join(','), ...csvRows].join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -2376,8 +2366,9 @@ function deleteSecurityTicket(ticketId, source) {
   const t = ticketsList.find(x => x.id === ticketId);
   if (!t) return;
 
-  const FINISHED_SEC_STATUSES = ['Selesai', 'Dibatalkan', 'Ditolak', 'Kedaluwarsa'];
-  if (!FINISHED_SEC_STATUSES.includes(t.status)) {
+  const FINISHED_SEC_STATUSES = ['Selesai', 'Selesai (Terlambat)', 'Dibatalkan', 'Ditolak', 'Kedaluwarsa', 'Kadaluwarsa'];
+  const isFinishedSec = FINISHED_SEC_STATUSES.includes(t.status) || (t.status === 'Terlambat' && Boolean(t.scanInTime));
+  if (!isFinishedSec) {
     if (typeof window.showToast === 'function') {
       window.showToast('Karyawan yang sedang di luar area atau izin aktif tidak dapat dihapus dari pengawasan.', 'danger');
     }

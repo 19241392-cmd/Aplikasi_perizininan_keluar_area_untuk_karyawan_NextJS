@@ -175,9 +175,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // Fallback to CSV
-      const csvRows = rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(','));
-      const csvContent = '\uFEFFsep=,\r\n' + [headers.map(h => `"${h}"`).join(','), ...csvRows].join('\r\n');
+      // Fallback to CSV (dengan proteksi CSV Formula Injection)
+      const safeCsvCell = (val) => {
+        let s = String(val ?? '');
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const csvRows = rows.map(r => r.map(safeCsvCell).join(','));
+      const csvContent = '\uFEFFsep=,\r\n' + [headers.map(safeCsvCell).join(','), ...csvRows].join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

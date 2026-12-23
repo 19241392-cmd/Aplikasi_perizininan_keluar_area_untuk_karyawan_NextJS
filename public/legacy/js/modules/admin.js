@@ -276,18 +276,18 @@ function renderAdminDashboard() {
               <div style="margin-top: 3px;">${cleanCategoryBadge(ticket.category)}</div>
             </td>
             <td>
-              <div class="report-emp-name">${ticket.applicantName}</div>
-              <div class="report-emp-nip">NIP: ${ticket.applicantNip}</div>
+              <div class="report-emp-name">${window.escapeHtml(ticket.applicantName)}</div>
+              <div class="report-emp-nip">NIP: ${window.escapeHtml(ticket.applicantNip)}</div>
             </td>
             <td>
-              <div class="report-dept-name">${ticket.department}</div>
+              <div class="report-dept-name">${window.escapeHtml(ticket.department)}</div>
             </td>
             <td>
-              <div style="font-weight: 600; font-size: 0.825rem; color: var(--text-primary); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${(ticket.destination || '').replace(/"/g, '&quot;')}">${(ticket.destination || '-').replace(/\r?\n+/g, ' ')}</div>
-              <div style="font-size: 0.725rem; color: var(--text-secondary); max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${(ticket.reason || '').replace(/"/g, '&quot;')}">${(ticket.reason || '-').replace(/\r?\n+/g, ' ')}</div>
+              <div style="font-weight: 600; font-size: 0.825rem; color: var(--text-primary); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${window.escapeHtml(ticket.destination || '')}">${window.escapeHtml((ticket.destination || '-').replace(/\r?\n+/g, ' '))}</div>
+              <div style="font-size: 0.725rem; color: var(--text-secondary); max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${window.escapeHtml(ticket.reason || '')}">${window.escapeHtml((ticket.reason || '-').replace(/\r?\n+/g, ' '))}</div>
             </td>
             <td>
-              ${cleanScanDisplay(ticket.scanOutTime, ticket.gateOut)}
+              ${cleanScanDisplay(ticket.scanOutTime, ticket.scanOutGate || ticket.gateOut)}
             </td>
             <td>
               ${cleanEstimatedReturnDisplay(ticket.estimatedReturn, ticket.type)}
@@ -750,8 +750,6 @@ function deleteAllAdminAudit() {
     ticketsList.forEach(t => {
       if (!t.deletedFromAudit) {
         t.deletedFromAudit = true;
-        t.activityLog = [];
-        t.timeline = [];
         deletedIds.push(t.id);
       }
     });
@@ -792,9 +790,6 @@ function markAuditDetailAsViewed(ticketId) {
       localStorage.setItem('KUJANG_VIEWED_AUDIT_TICKETS', JSON.stringify(viewed));
     }
   } catch (e) {}
-  if (typeof updateAdminStats === 'function') {
-    updateAdminStats();
-  }
   if (typeof updateAdminMetrics === 'function') {
     updateAdminMetrics();
   }
@@ -980,10 +975,10 @@ function renderAdminReports(isPrinting = false) {
           ${cleanCategoryBadge(t.category)}
         </td>
         <td>
-          ${cleanScanDisplay(t.scanOutTime, t.gateOut)}
+          ${cleanScanDisplay(t.scanOutTime, t.scanOutGate || t.gateOut)}
         </td>
         <td>
-          ${cleanScanDisplay(t.scanInTime, t.gateIn)}
+          ${cleanScanDisplay(t.scanInTime, t.scanInGate || t.gateIn)}
         </td>
         <td>
           ${cleanEstimatedReturnDisplay(t.estimatedReturn, t.type)}
@@ -3038,6 +3033,8 @@ function deleteAdminUser(kujangId) {
       }
     });
 
+    let fallbackApp1 = null;
+    let fallbackApp2 = null;
     if (window.ACTORS) {
       if (window.ACTORS.karyawan && window.ACTORS.karyawan.approverName === deletedName) {
         window.ACTORS.karyawan.approverName = '';
@@ -3046,8 +3043,8 @@ function deleteAdminUser(kujangId) {
         window.ACTORS.karyawan2.approverName = '';
       }
       const activeApprovers = users.filter(u => (u.roleKey === 'approver' || u.roleKey === 'approver2') && u.status === 'Aktif' && u.name !== deletedName && u.nip !== user.nip);
-      const fallbackApp1 = activeApprovers.find(u => u.roleKey === 'approver') || activeApprovers[0];
-      const fallbackApp2 = activeApprovers.find(u => u.roleKey === 'approver2' && u !== fallbackApp1) || activeApprovers[1] || fallbackApp1;
+      fallbackApp1 = activeApprovers.find(u => u.roleKey === 'approver') || activeApprovers[0] || null;
+      fallbackApp2 = activeApprovers.find(u => u.roleKey === 'approver2' && u !== fallbackApp1) || activeApprovers[1] || fallbackApp1 || null;
 
       if (window.ACTORS.approver && (window.ACTORS.approver.name === deletedName || window.ACTORS.approver.nip === user.nip)) {
         window.ACTORS.approver = fallbackApp1 ? {
@@ -3135,9 +3132,17 @@ function deleteAdminUser(kujangId) {
     if (window.activeApproverUser && (window.activeApproverUser.nip === user.nip || window.activeApproverUser.name === user.name)) {
       window.activeApproverUser = fallbackApp1 || fallbackApp2 || null;
       if (fallbackApp1) {
-        try { localStorage.setItem('KUJANG_ACTIVE_APPR_NIP', fallbackApp1.nip); } catch (e) {}
+        try {
+          sessionStorage.setItem('KUJANG_ACTIVE_APPR_NIP', fallbackApp1.nip);
+          localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+          localStorage.removeItem('KUJANG_ACTIVE_APPROVER_NIP');
+        } catch (e) {}
       } else {
-        try { localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP'); } catch (e) {}
+        try {
+          sessionStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+          localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+          localStorage.removeItem('KUJANG_ACTIVE_APPROVER_NIP');
+        } catch (e) {}
       }
     }
     if (window.activeEmployeeUser && (window.activeEmployeeUser.nip === user.nip || window.activeEmployeeUser.name === user.name)) {
@@ -3429,13 +3434,14 @@ let adminTrackingSearchTerm = '';
 
 function canonicalStatus(rawStatus) {
   const s = (rawStatus || '').trim().toLowerCase();
+  if (s.includes('selesai')) return 'Selesai';
+  if (s.includes('batal')) return 'Dibatalkan';
   if (s.includes('menunggu')) return 'Menunggu Persetujuan';
   if (s.includes('setuju') && !s.includes('menunggu')) return 'Setuju';
   if (s.includes('tolak')) return 'Ditolak';
   if (s.includes('daluwarsa') || s.includes('hangus')) return 'Kadaluwarsa';
   if (s.includes('lambat')) return 'Terlambat';
   if (s.includes('luar')) return 'Sedang di Luar';
-  if (s.includes('selesai')) return 'Selesai';
   return rawStatus || 'Selesai';
 }
 
@@ -3459,6 +3465,7 @@ function renderAdminStatusTracking() {
     'Sedang di Luar': 0,
     'Terlambat': 0,
     'Selesai': 0,
+    'Dibatalkan': 0,
     'Kadaluwarsa': 0,
     'Ditolak': 0
   };
@@ -3545,19 +3552,22 @@ function renderAdminStatusTracking() {
       progressionText = 'Disetujui atasan, QR Code aktif siap Scan Out di gerbang';
     } else if (cStatus === 'Sedang di Luar') {
       badgeColorClass = 'status-outside';
-      progressionText = `Keluar via ${t.gateOut || 'Pos Gerbang'} (${t.scanOutTime || '-'})`;
+      progressionText = `Keluar via ${t.scanOutGate || t.gateOut || 'Pos Gerbang'} (${t.scanOutTime || '-'})`;
     } else if (cStatus === 'Terlambat') {
       badgeColorClass = 'status-overdue';
       progressionText = `Melewati batas kembali ${cleanEstimatedReturnDisplay(t.estimatedReturn, t.type)}`;
     } else if (cStatus === 'Selesai') {
       badgeColorClass = 'status-selesai';
-      progressionText = `Kembali lengkap via ${t.gateIn || 'Pos Gerbang'} (${t.scanInTime || '-'})`;
+      progressionText = `Kembali lengkap via ${t.scanInGate || t.gateIn || 'Pos Gerbang'} (${t.scanInTime || '-'})`;
     } else if (cStatus === 'Kadaluwarsa') {
       badgeColorClass = 'status-expired';
       progressionText = 'Tiket kedaluwarsa karena tidak digunakan keluar area';
+    } else if (cStatus === 'Dibatalkan') {
+      badgeColorClass = 'status-expired';
+      progressionText = `Dibatalkan: ${window.escapeHtml(t.cancellationReason || 'Dibatalkan oleh pemohon')}`;
     } else if (cStatus === 'Ditolak') {
       badgeColorClass = 'status-expired';
-      progressionText = `Ditolak oleh atasan: ${t.rejectReason || 'Alasan operasional'}`;
+      progressionText = `Ditolak oleh atasan: ${window.escapeHtml(t.rejectionReason || t.rejectReason || 'Alasan operasional')}`;
     }
 
     const isEmergency = Boolean(t.isEmergency || (t.id && t.id.startsWith('TK-EMG')) || (t.category && t.category.toLowerCase().includes('darurat')));
@@ -3598,7 +3608,7 @@ function renderAdminStatusTracking() {
           <div style="font-size: 0.725rem; color: var(--text-secondary); max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${(t.reason || '').replace(/"/g, '&quot;')}">${(t.reason || '-').replace(/\r?\n+/g, ' ')}</div>
         </td>
         <td style="font-size: 0.775rem;">
-          <div><span style="color: var(--text-muted);">Keluar:</span> ${cleanScanDisplay(t.scanOutTime, t.gateOut)}</div>
+          <div><span style="color: var(--text-muted);">Keluar:</span> ${cleanScanDisplay(t.scanOutTime, t.scanOutGate || t.gateOut)}</div>
           <div style="margin-top: 2px;"><span style="color: var(--text-muted);">Estimasi:</span> ${cleanEstimatedReturnDisplay(t.estimatedReturn, t.type)}</div>
         </td>
         <td>
@@ -4011,8 +4021,17 @@ function setAdminSelectedRole(roleKey, jabatanOrTitle) {
     (r.roleKey === roleKey || r.roleKey === normalizedKey) &&
     (r.jabatan === jabatanOrTitle || r.fullTitle === jabatanOrTitle)
   );
+  if (!match && roleKey) {
+    match = AVAILABLE_ROLES_JABATAN.find(r => r.roleKey === roleKey || r.roleKey === normalizedKey);
+  }
   if (!match) {
-    match = AVAILABLE_ROLES_JABATAN.find(r => r.roleKey === roleKey || r.roleKey === normalizedKey) || AVAILABLE_ROLES_JABATAN[0];
+    if (hiddenRoleKey) hiddenRoleKey.value = '';
+    if (hiddenRoleTitle) hiddenRoleTitle.value = '';
+    if (searchInput) searchInput.value = '';
+    if (indicatorText) indicatorText.textContent = 'Pilih Hak Akses & Jabatan';
+    if (clearBtn) clearBtn.style.display = 'none';
+    renderAdminRoleDropdownItems('');
+    return;
   }
 
   const roleKeyVal = match.roleKey;

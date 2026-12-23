@@ -16,11 +16,21 @@ function cleanPersonName(str) {
 }
 
 function getCurrentApproverActor() {
+  // Prioritaskan sesi login tab aktif (sessionStorage) agar 2 tab/akun berbeda tidak saling menimpa
+  try {
+    const sessionUser = typeof window.getKujangCurrentUser === 'function' ? window.getKujangCurrentUser() : null;
+    const sRole = sessionUser ? (sessionUser.roleKey || sessionUser.role || '') : '';
+    if (sessionUser && sessionUser.nip && (sRole === 'approver' || sRole === 'approver2')) {
+      window.activeApproverUser = sessionUser;
+      return sessionUser;
+    }
+  } catch (e) { }
+
   if (window.activeApproverUser && (window.currentActor === 'approver' || window.currentActor === 'approver2')) {
     return window.activeApproverUser;
   }
   try {
-    const savedApprNip = localStorage.getItem('KUJANG_ACTIVE_APPR_NIP');
+    const savedApprNip = sessionStorage.getItem('KUJANG_ACTIVE_APPR_NIP');
     if (savedApprNip) {
       const users = (typeof window.loadUsers === 'function' ? window.loadUsers() : window.MOCK_USERS) || [];
       const found = users.find(u => u.nip === savedApprNip);
@@ -1210,7 +1220,7 @@ function renderApproverTable(list, containerElement, isReadOnlyMonitoring = fals
     } else if (t.status === 'Menunggu Bukti Kedatangan') {
       catatanHtml = `<span style="color: #d97706; font-size: 0.74rem; font-weight: 600;">Putaran #${t.arrivalRejectionRound || 1}: "${t.arrivalRejectReason || 'Menunggu bukti foto'}"</span>`;
     } else if (t.pendingExtension && t.pendingExtension.status === 'Menunggu Persetujuan') {
-      catatanHtml = `<span style="color: #d97706; font-size: 0.74rem; font-weight: 600;">Perpanjangan s/d ${t.pendingExtension.newReturn || '-'} (${t.pendingExtension.reason || '-'})</span>`;
+      catatanHtml = `<span style="color: #d97706; font-size: 0.74rem; font-weight: 600;">Perpanjangan s/d ${t.pendingExtension.newEstimatedReturn || t.pendingExtension.newReturn || '-'} (${t.pendingExtension.reason || '-'})</span>`;
     } else if (t.approverNote) {
       let noteText = t.approverNote;
       if (noteText.includes('[Otorisasi Darurat Sah]: QR Code dibuka melalui "Scan Wajah Atasan (Face Scan Biometrik)"') || (noteText.includes('[Otorisasi') && noteText.includes('Face Scan'))) {
@@ -2066,7 +2076,13 @@ function confirmApproveDecision() {
   const ticketsList = window.ticketsList || [];
   const ticketId = window.currentDecisionTicketId;
   const ticket = ticketsList.find(t => t.id === ticketId);
-  if (!ticket || ticket.status === 'Disetujui') return;
+  if (!ticket) return;
+  if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(ticket.status)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Tiket berstatus "${ticket.status}" tidak dapat disetujui ulang.`, 'warning');
+    }
+    return;
+  }
   if (!isTicketAssignedToCurrentApprover(ticket)) {
     if (typeof window.showToast === 'function') {
       window.showToast('Wewenang ditolak: Anda bukan atasan yang ditugaskan untuk menyetujui izin ini.', 'danger');
@@ -2218,6 +2234,9 @@ function confirmApproveDecision() {
           desc: `Tembusan informasi tugas dinas staf dikirim ke ${supObj.name} untuk: ${formattedMembers}.`
         });
       });
+      if (Object.keys(supGroupMap).length > 0 && typeof window.saveTickets === 'function') {
+        window.saveTickets(ticketsList);
+      }
     }
   }
 
@@ -2290,7 +2309,13 @@ function confirmRejectDecision() {
   const ticketsList = window.ticketsList || [];
   const ticketId = window.currentDecisionTicketId;
   const ticket = ticketsList.find(t => t.id === ticketId);
-  if (!ticket || ticket.status === 'Ditolak') return;
+  if (!ticket) return;
+  if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(ticket.status)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Tiket berstatus "${ticket.status}" tidak dapat ditolak.`, 'warning');
+    }
+    return;
+  }
   if (!isTicketAssignedToCurrentApprover(ticket)) {
     if (typeof window.showToast === 'function') {
       window.showToast('Wewenang ditolak: Anda bukan atasan yang ditugaskan untuk menolak izin ini.', 'danger');
@@ -2298,6 +2323,8 @@ function confirmRejectDecision() {
     return;
   }
 
+  window._isSubmittingRejectDecision = true;
+  try {
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const nowFormatted = `${now.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][now.getMonth()]} ${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
@@ -2365,6 +2392,9 @@ function confirmRejectDecision() {
   if (typeof window.updateKaryawanMetrics === 'function') window.updateKaryawanMetrics();
   if (typeof window.renderSecurityView === 'function') window.renderSecurityView();
   if (typeof window.updateSecurityMetrics === 'function') window.updateSecurityMetrics();
+  } finally {
+    window._isSubmittingRejectDecision = false;
+  }
 
   advanceDetailModalAfterDecision();
 }
@@ -2597,6 +2627,12 @@ function rejectExtensionRequest(ticketId, reason) {
     renderApproverView();
     return;
   }
+  if (!isTicketAssignedToCurrentApprover(ticket)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Wewenang ditolak: Anda bukan atasan yang ditugaskan untuk tiket ini.', 'danger');
+    }
+    return;
+  }
 
   const rejectReason = reason || 'Karyawan diminta segera kembali sesuai jadwal semula.';
   const approverActor = getCurrentApproverActor();
@@ -2615,7 +2651,7 @@ function rejectExtensionRequest(ticketId, reason) {
       actorSource: 'approver',
       type: 'perpanjangan_ditolak',
       title: 'Perpanjangan Waktu Ditolak',
-      message: `Permohonan perpanjangan waktu untuk tiket #${ticket.id} ditolak. Alasan: "${reason}".`,
+      message: `Permohonan perpanjangan waktu untuk tiket #${ticket.id} ditolak. Alasan: "${rejectReason}".`,
       ticketId: ticket.id,
       priority: 'normal',
       eventId: `ext_rej_${ticket.id}`
@@ -2659,7 +2695,13 @@ function deleteApproverTicket(ticketId) {
   const target = tickets.find(t => t.id === ticketId);
   if (!target) return;
 
-  // Approver can delete/hide any ticket from tracking
+  const finalApproverStatuses = ['Selesai', 'Selesai (Terlambat)', 'Dibatalkan', 'Ditolak', 'Kedaluwarsa', 'Kadaluwarsa'];
+  if (!finalApproverStatuses.includes(target.status) && !(typeof target.status === 'string' && target.status.startsWith('Selesai'))) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Tiket yang masih aktif tidak dapat dihapus dari pelacakan.', 'warning');
+    }
+    return;
+  }
 
   if (typeof isTicketUnderMySupervision === 'function' && !isTicketUnderMySupervision(target)) {
     if (typeof window.showToast === 'function') {
@@ -2683,9 +2725,9 @@ function deleteApproverTicket(ticketId) {
         target.deletedByApproverNips.push(nip);
       }
       const isApprover2 = (window.currentActor === 'approver2');
-      if (isApprover2) {
+      if (isApprover2 && nip === 'PK-2012-0845') {
         target.deletedByApprover2 = true;
-      } else {
+      } else if (nip === 'PK-2015-1002') {
         target.deletedByApprover1 = true;
       }
       if (typeof window.saveTickets === 'function') {
@@ -2740,12 +2782,11 @@ function clearApproverTrackingHistory() {
       if (nip && !t.deletedByApproverNips.includes(nip)) {
         t.deletedByApproverNips.push(nip);
       }
-      if (isApprover2) {
+      if (isApprover2 && nip === 'PK-2012-0845') {
         t.deletedByApprover2 = true;
-      } else {
+      } else if (nip === 'PK-2015-1002') {
         t.deletedByApprover1 = true;
       }
-      t.deletedByApprover = true;
     });
     if (typeof window.saveTickets === 'function') {
       window.saveTickets(tickets);
@@ -2924,6 +2965,18 @@ window.confirmArrivalByApprover = function (ticketId) {
   const ticketsList = window.ticketsList || [];
   const t = ticketsList.find(x => x.id === ticketId);
   if (!t) return;
+  if (t.status !== 'Menunggu Verifikasi Atasan') {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Tiket berstatus "${t.status}" tidak berada pada tahap verifikasi kedatangan.`, 'warning');
+    }
+    return;
+  }
+  if (!isTicketAssignedToCurrentApprover(t)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Wewenang ditolak: Anda bukan atasan yang ditugaskan untuk tiket ini.', 'danger');
+    }
+    return;
+  }
 
   const currentApprover = (typeof getCurrentApproverActor === 'function' ? getCurrentApproverActor() : null) || { name: t.approverName || 'Atasan Peninjau' };
   const now = new Date();
@@ -2934,20 +2987,27 @@ window.confirmArrivalByApprover = function (ticketId) {
   const arrivalTime = t.tapInTime || t.arrivalReportedTime || t.arrivalReportedAt || t.reportedReturnTime || nowFormatted;
 
   let wasOverdue = false;
-  if (t.estimatedReturn) {
+  let computedLateMinutes = Number(t.lateMinutes || 0);
+  if (t.estimatedReturn && t.type !== 'Pulang Mendahului' && t.type !== 'Tidak Kembali (Pulang)') {
     try {
       const estD = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(t.estimatedReturn) : new Date(t.estimatedReturn);
-      // Validasi keterlambatan membandingkan waktu tap in yang terkunci di gerbang, BUKAN waktu atasan membuka aplikasi
-      const tapInD = (t.tapInTime && typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(t.tapInTime) : now;
+      const tapInRaw = t.tapInTime || t.arrivalReportedTime || t.arrivalReportedAt || t.reportedReturnTime;
+      const tapInD = (tapInRaw && typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(tapInRaw) : null;
       if (tapInD && estD && !isNaN(tapInD.getTime()) && !isNaN(estD.getTime())) {
-        if (tapInD.getTime() > estD.getTime()) wasOverdue = true;
+        if (tapInD.getTime() > estD.getTime()) {
+          wasOverdue = true;
+          computedLateMinutes = Math.max(1, Math.round((tapInD.getTime() - estD.getTime()) / 60000));
+        }
       }
     } catch (e) { }
   }
 
   t.status = 'Selesai';
   t.scanInTime = `${arrivalTime} (Dikonfirmasi Atasan: ${currentApprover.name})${wasOverdue ? ' [Terlambat]' : ''}`;
-  if (wasOverdue) t.isLate = true;
+  if (wasOverdue) {
+    t.isLate = true;
+    t.lateMinutes = computedLateMinutes;
+  }
   t.arrivalConfirmNote = `Kehadiran fisik karyawan di area kerja telah diverifikasi langsung oleh Atasan (${currentApprover.name}). Izin resmi selesai.`;
 
   if (!t.timeline) t.timeline = [];
@@ -3007,7 +3067,7 @@ window.confirmArrivalByApprover = function (ticketId) {
   try { if (typeof window.renderSecurityView === 'function') window.renderSecurityView(); } catch (e) {}
   try { if (typeof window.renderMobileSecurity === 'function') window.renderMobileSecurity(); } catch (e) {}
   try { if (typeof window.renderAdminView === 'function') window.renderAdminView(); } catch (e) {}
-  try { if (typeof window.renderActiveView === 'function') window.renderActiveView(); } catch (e) {}
+  try { if (typeof window.renderMobileActiveView === 'function') window.renderMobileActiveView({ scrollToTop: false }); } catch (e) {}
 };
 
 function formatArrivalRealtimeWib(dateObj) {
@@ -3075,6 +3135,18 @@ function executeRejectArrivalByApprover(ticketId, reason) {
   const ticketsList = window.ticketsList || [];
   const t = ticketsList.find(x => x.id === ticketId);
   if (!t) return;
+  if (t.status !== 'Menunggu Verifikasi Atasan') {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Tiket berstatus "${t.status}" tidak berada pada tahap verifikasi kedatangan.`, 'warning');
+    }
+    return;
+  }
+  if (!isTicketAssignedToCurrentApprover(t)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Wewenang ditolak: Anda bukan atasan yang ditugaskan untuk tiket ini.', 'danger');
+    }
+    return;
+  }
 
   const currentApprover = (typeof getCurrentApproverActor === 'function' ? getCurrentApproverActor() : null) || { name: t.approverName || 'Atasan Peninjau' };
   const now = new Date();
@@ -3354,10 +3426,7 @@ window.openApproverPinModal = async function () {
       approverPinEmail = json.data.maskedEmail || json.data.email || '';
     }
   } catch {
-    try {
-      const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
-      hasPin = Boolean(nip && localPins[nip]);
-    } catch { }
+    hasPin = false;
   }
 
   approverHasExistingPin = hasPin;
@@ -3448,28 +3517,35 @@ window.requestApproverPinResetOtp = async function () {
     });
     const json = await res.json();
     if (res.ok && json && json.success && json.data) {
-      const targetEmail = json.data.maskedEmail || json.data.email || approverPinEmail || 'email terdaftar';
+      const targetEmail = json.data.maskedEmail || 'email terdaftar';
       approverPinDemoOtp = json.data.demoOtp || '';
       if (emailTextEl) {
-        emailTextEl.innerHTML = `Kode OTP 6 digit telah dikirim ke email <strong>${targetEmail}</strong>.`;
+        emailTextEl.innerHTML = json.data.deliveredViaTelegram
+          ? 'Kode OTP 6 digit telah dikirim ke Telegram terdaftar Anda.'
+          : `Kode OTP 6 digit telah dikirim ke email <strong>${targetEmail}</strong>.`;
       }
-      if (previewCard && demoCodeEl && approverPinDemoOtp) {
-        demoCodeEl.textContent = approverPinDemoOtp;
-        previewCard.style.display = 'block';
+      if (previewCard && demoCodeEl) {
+        if (approverPinDemoOtp) {
+          demoCodeEl.textContent = approverPinDemoOtp;
+          previewCard.style.display = 'block';
+        } else {
+          previewCard.style.display = 'none';
+        }
       }
       if (otpInput) otpInput.focus();
       if (typeof window.showToast === 'function') {
-        window.showToast(`OTP reset PIN dikirim ke email ${targetEmail}`, 'info');
+        window.showToast(json.message || `OTP reset PIN dikirim.`, 'info');
       }
       return;
     }
-  } catch { }
-
-  approverPinDemoOtp = String(Math.floor(100000 + Math.random() * 900000));
-  if (emailTextEl) emailTextEl.innerHTML = `Kode OTP 6 digit telah dikirim ke email terdaftar Anda.`;
-  if (previewCard && demoCodeEl) {
-    demoCodeEl.textContent = approverPinDemoOtp;
-    previewCard.style.display = 'block';
+    if (typeof window.showToast === 'function') {
+      window.showToast((json && json.message) || 'Gagal meminta OTP reset PIN dari server.', 'danger');
+    }
+    return;
+  } catch {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Tidak dapat terhubung ke server untuk meminta OTP reset PIN.', 'danger');
+    }
   }
 };
 
@@ -3513,12 +3589,7 @@ window.verifyApproverPinResetOtp = async function () {
       errMsg = json.message;
     }
   } catch {
-    if (approverPinDemoOtp && otp === approverPinDemoOtp) {
-      ok = true;
-      approverPinResetToken = 'offline-verified';
-    } else {
-      errMsg = 'Kode OTP email tidak sesuai!';
-    }
+    errMsg = 'Tidak dapat terhubung ke server untuk memverifikasi OTP.';
   }
 
   if (!ok) {
@@ -3602,23 +3673,12 @@ window.saveApproverPin = async function () {
       apiErrorMsg = json.message;
     }
   } catch {
-    // Offline fallback check
-    try {
-      const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
-      const existingLocal = nip ? localPins[nip] : '';
-      if (existingLocal && oldPin !== String(existingLocal)) {
-        apiErrorMsg = 'PIN lama yang Anda masukkan tidak sesuai!';
-      } else {
-        apiOk = true;
-      }
-    } catch {
-      apiOk = true;
-    }
+    apiErrorMsg = 'Tidak dapat terhubung ke server untuk menyimpan PIN. Periksa koneksi Anda.';
   }
 
-  if (!apiOk && apiErrorMsg) {
+  if (!apiOk) {
     if (typeof window.showToast === 'function') {
-      window.showToast(apiErrorMsg, 'danger');
+      window.showToast(apiErrorMsg || 'Gagal menyimpan PIN Otorisasi Atasan ke server.', 'danger');
     }
     if (oldInput) {
       oldInput.value = '';
@@ -3628,9 +3688,7 @@ window.saveApproverPin = async function () {
   }
 
   try {
-    const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
-    if (nip) localPins[nip] = pin;
-    localStorage.setItem('KUJANG_APPROVER_PINS', JSON.stringify(localPins));
+    localStorage.removeItem('KUJANG_APPROVER_PINS');
   } catch { }
 
   if (statusEl) {

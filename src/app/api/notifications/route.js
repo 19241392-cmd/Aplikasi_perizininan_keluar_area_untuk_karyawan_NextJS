@@ -5,28 +5,57 @@ import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
+function normalizeRoleForNotif(role) {
+  const r = String(role || '').trim().toLowerCase();
+  if (r.startsWith('karyawan')) return 'karyawan';
+  if (r.startsWith('approver')) return 'approver';
+  if (r.startsWith('security')) return 'security';
+  return r;
+}
+
+function isNotifOwnedBySession(notif, session) {
+  if (!notif || !session) return false;
+  if (session.role === 'admin') return true;
+  const sessionRole = normalizeRoleForNotif(session.role);
+  const notifRole = normalizeRoleForNotif(notif.recipient_role);
+  if (notifRole !== sessionRole && notifRole !== 'all') return false;
+  if (notif.recipient_nip && notif.recipient_nip !== session.nip) return false;
+  return true;
+}
+
 export async function GET(request) {
   const session = getSessionFromRequest(request);
   if (!session) return unauthorizedResponse();
 
   try {
     const { searchParams } = new URL(request.url);
-    const role = searchParams.get('role')?.trim() || null;
-    const nip = searchParams.get('nip')?.trim() || null;
     const limit = Math.max(1, Math.min(500, parseInt(searchParams.get('limit') || '50', 10) || 50));
 
     let sql = 'SELECT * FROM notifications';
     const clauses = [];
     const params = [];
 
-    if (role) {
-      params.push(role);
+    if (session.role === 'admin') {
+      const role = searchParams.get('role')?.trim() || null;
+      const nip = searchParams.get('nip')?.trim() || null;
+      if (role) {
+        params.push(role);
+        clauses.push(`(recipient_role = $${params.length} OR recipient_role = 'all')`);
+      }
+      if (nip) {
+        params.push(nip);
+        clauses.push(`(recipient_nip = $${params.length} OR recipient_nip IS NULL)`);
+      }
+    } else {
+      const sessionRole = normalizeRoleForNotif(session.role);
+      params.push(sessionRole);
       clauses.push(`(recipient_role = $${params.length} OR recipient_role = 'all')`);
+      if (sessionRole !== 'security') {
+        params.push(session.nip);
+        clauses.push(`(recipient_nip = $${params.length} OR recipient_nip IS NULL)`);
+      }
     }
-    if (nip) {
-      params.push(nip);
-      clauses.push(`(recipient_nip = $${params.length} OR recipient_nip IS NULL)`);
-    }
+
     if (clauses.length > 0) {
       sql += ' WHERE ' + clauses.join(' AND ');
     }
@@ -68,6 +97,8 @@ export async function POST(request) {
   }
 
   const action = String(input.action || 'mark_read').trim();
+  const isAdmin = session.role === 'admin';
+  const sessionRole = normalizeRoleForNotif(session.role);
 
   try {
     if (action === 'mark_read') {
@@ -75,24 +106,41 @@ export async function POST(request) {
       if (!notifId) {
         return sendResponse(false, null, 'ID notifikasi wajib disertakan', 400);
       }
+      const rows = await query('SELECT * FROM notifications WHERE id = $1 LIMIT 1', [notifId]);
+      if (!rows[0]) {
+        return sendResponse(false, null, 'Notifikasi tidak ditemukan', 404);
+      }
+      if (!isNotifOwnedBySession(rows[0], session)) {
+        return sendResponse(false, null, 'Akses ditolak: notifikasi bukan milik akun Anda.', 403);
+      }
       await query('UPDATE notifications SET is_read = 1 WHERE id = $1', [notifId]);
       return sendResponse(true, { id: notifId }, 'Notifikasi telah ditandai dibaca');
     }
 
     if (action === 'mark_all_read') {
-      const role = input.role ? String(input.role).trim() : null;
-      const nip = input.nip ? String(input.nip).trim() : null;
       let sql = 'UPDATE notifications SET is_read = 1 WHERE is_read = 0';
       const params = [];
 
-      if (role) {
-        params.push(role);
+      if (isAdmin) {
+        const role = input.role ? String(input.role).trim() : null;
+        const nip = input.nip ? String(input.nip).trim() : null;
+        if (role) {
+          params.push(role);
+          sql += ` AND (recipient_role = $${params.length} OR recipient_role = 'all')`;
+        }
+        if (nip) {
+          params.push(nip);
+          sql += ` AND (recipient_nip = $${params.length} OR recipient_nip IS NULL)`;
+        }
+      } else {
+        params.push(sessionRole);
         sql += ` AND (recipient_role = $${params.length} OR recipient_role = 'all')`;
+        if (sessionRole !== 'security') {
+          params.push(session.nip);
+          sql += ` AND (recipient_nip = $${params.length} OR recipient_nip IS NULL)`;
+        }
       }
-      if (nip) {
-        params.push(nip);
-        sql += ` AND (recipient_nip = $${params.length} OR recipient_nip IS NULL)`;
-      }
+
       await query(sql, params);
       return sendResponse(true, null, 'Semua notifikasi telah ditandai dibaca');
     }
@@ -102,6 +150,41 @@ export async function POST(request) {
       const message = String(input.message || '').trim();
       if (!title || !message) {
         return sendResponse(false, null, 'Title dan message notifikasi wajib diisi', 400);
+      }
+
+      // Cegah pemalsuan notifikasi OTP/PIN atau broadcast ke 'all' oleh non-admin
+      const lowerTitle = title.toLowerCase();
+      if (!isAdmin && (lowerTitle.includes('otp') || lowerTitle.includes('reset pin'))) {
+        return sendResponse(false, null, 'Akses ditolak: tidak dapat membuat notifikasi OTP/PIN.', 403);
+      }
+      const recipientRole = String(input.recipientRole || 'karyawan').trim().toLowerCase();
+      if (!isAdmin && recipientRole === 'all') {
+        return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat mengirim notifikasi ke semua pengguna.', 403);
+      }
+
+      // Jika bukan admin, wajib terikat ke tiket yang memang terkait dengan sesi saat ini
+      if (!isAdmin) {
+        const ticketId = input.ticketId ? String(input.ticketId).trim() : '';
+        if (!ticketId) {
+          return sendResponse(false, null, 'ticketId wajib disertakan untuk membuat notifikasi.', 400);
+        }
+        const tRows = await query(
+          'SELECT id, applicant_nip, approver_nip FROM tickets WHERE id = $1 LIMIT 1',
+          [ticketId]
+        );
+        const ticket = tRows[0];
+        if (!ticket) {
+          return sendResponse(false, null, 'Tiket referensi notifikasi tidak ditemukan.', 404);
+        }
+        if (sessionRole !== 'security' && ticket.applicant_nip !== session.nip && ticket.approver_nip !== session.nip) {
+          const mRows = await query(
+            'SELECT id FROM ticket_members WHERE ticket_id = $1 AND nip = $2 LIMIT 1',
+            [ticketId, session.nip]
+          );
+          if (mRows.length === 0) {
+            return sendResponse(false, null, 'Akses ditolak: Anda tidak terkait dengan tiket ini.', 403);
+          }
+        }
       }
 
       const eventId = input.eventId && String(input.eventId).trim() ? String(input.eventId).trim() : null;
@@ -124,10 +207,10 @@ export async function POST(request) {
         insertNotifSql,
         [
           id,
-          input.recipientRole || 'karyawan',
+          recipientRole,
           input.recipientNip ?? null,
           input.recipientName ?? null,
-          input.actorSource || 'system',
+          isAdmin ? (input.actorSource || 'system') : sessionRole,
           input.type || 'info',
           input.priority || 'normal',
           title,
@@ -139,13 +222,13 @@ export async function POST(request) {
       await sendTelegramNotification({
         title,
         message,
-        recipientRole: input.recipientRole || 'karyawan',
+        recipientRole,
         recipientNip: input.recipientNip ?? null,
         recipientName: input.recipientName ?? null,
         ticketId: input.ticketId ?? null,
         type: input.type || 'info',
         priority: input.priority || 'normal',
-        dedupeKey: eventId || `${input.ticketId || id}|${input.recipientRole || 'karyawan'}|${input.recipientNip || ''}|${input.type || 'info'}`,
+        dedupeKey: eventId || `${input.ticketId || id}|${recipientRole}|${input.recipientNip || ''}|${input.type || 'info'}`,
       });
       return sendResponse(true, { id }, 'Notifikasi baru berhasil dibuat', 201);
     }
@@ -156,43 +239,43 @@ export async function POST(request) {
       if (!notifId && !eventId) {
         return sendResponse(false, null, 'ID atau eventId notifikasi wajib disertakan', 400);
       }
-      if (notifId && eventId) {
-        await query('DELETE FROM notifications WHERE id = $1 OR event_id = $2', [notifId, eventId]);
-      } else if (notifId) {
-        await query('DELETE FROM notifications WHERE id = $1', [notifId]);
-      } else {
-        await query('DELETE FROM notifications WHERE event_id = $1', [eventId]);
+      const existing = notifId
+        ? await query('SELECT * FROM notifications WHERE id = $1 LIMIT 1', [notifId])
+        : await query('SELECT * FROM notifications WHERE event_id = $1 LIMIT 1', [eventId]);
+      if (!existing[0]) {
+        return sendResponse(true, { id: notifId }, 'Notifikasi sudah tidak ada');
       }
-      return sendResponse(true, { id: notifId }, 'Notifikasi berhasil dihapus permanen');
+      if (!isNotifOwnedBySession(existing[0], session)) {
+        return sendResponse(false, null, 'Akses ditolak: tidak dapat menghapus notifikasi akun lain.', 403);
+      }
+      await query('DELETE FROM notifications WHERE id = $1', [existing[0].id]);
+      return sendResponse(true, { id: existing[0].id }, 'Notifikasi berhasil dihapus permanen');
     }
 
     if (action === 'delete_all' || action === 'clear_all') {
-      const ids = Array.isArray(input.ids)
-        ? input.ids.map((x) => String(x || '').trim()).filter(Boolean)
-        : [];
-      const role = input.role ? String(input.role).trim() : null;
-      const nip = input.nip ? String(input.nip).trim() : null;
+      if (isAdmin) {
+        const ids = Array.isArray(input.ids)
+          ? input.ids.map((x) => String(x || '').trim()).filter(Boolean)
+          : [];
+        const role = input.role ? String(input.role).trim() : null;
+        const nip = input.nip ? String(input.nip).trim() : null;
 
-      if (ids.length > 0) {
-        const placeholders = ids.map((_, i) => `$${i + 1}`).join(',');
-        await query(`DELETE FROM notifications WHERE id IN (${placeholders})`, ids);
-      }
-      if (nip) {
-        if (nip === 'PK-2024-8841') {
-          await query(
-            "DELETE FROM notifications WHERE recipient_nip = $1 OR (recipient_nip IS NULL AND recipient_role = 'karyawan')",
-            [nip]
-          );
-        } else if (nip === 'PK-2015-1002') {
-          await query(
-            "DELETE FROM notifications WHERE recipient_nip = $1 OR (recipient_nip IS NULL AND recipient_role = 'approver')",
-            [nip]
-          );
-        } else {
-          await query('DELETE FROM notifications WHERE recipient_nip = $1', [nip]);
+        if (ids.length > 0) {
+          const placeholders = ids.map((_, i) => `$${i + 1}`).join(',');
+          await query(`DELETE FROM notifications WHERE id IN (${placeholders})`, ids);
         }
-      } else if (role) {
-        await query('DELETE FROM notifications WHERE recipient_role = $1', [role]);
+        if (nip) {
+          await query('DELETE FROM notifications WHERE recipient_nip = $1', [nip]);
+        } else if (role) {
+          await query('DELETE FROM notifications WHERE recipient_role = $1', [role]);
+        }
+      } else if (sessionRole === 'security') {
+        await query("DELETE FROM notifications WHERE recipient_role = 'security'");
+      } else {
+        await query(
+          'DELETE FROM notifications WHERE recipient_role = $1 AND recipient_nip = $2',
+          [sessionRole, session.nip]
+        );
       }
       return sendResponse(true, null, 'Semua notifikasi pengguna berhasil dihapus permanen');
     }

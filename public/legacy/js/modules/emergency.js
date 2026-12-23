@@ -125,6 +125,16 @@ function changeEmergencyMethod(newMethod, methodLabel) {
   if (oldMethod === newMethod) return;
 
   ticket.selectedMethod = newMethod;
+  if (['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(ticket.status)) {
+    const appLabel = ticket.approverName || 'Atasan';
+    if (newMethod === 'pin') {
+      ticket.approverNote = `[Izin Darurat - QR Terkunci]: Menunggu otorisasi PIN pribadi Atasan (${appLabel}) secara tatap muka.`;
+    } else if (newMethod === 'facescan') {
+      ticket.approverNote = `[Izin Darurat - QR Terkunci]: Menunggu Atasan (${appLabel}) memindai QR Permohonan Darurat (facescan).`;
+    } else {
+      ticket.approverNote = `[Izin Darurat - QR Terkunci]: Menunggu Persetujuan Langsung Atasan (${appLabel}) di App.`;
+    }
+  }
 
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
@@ -154,6 +164,12 @@ function unlockEmergencyTicket(ticketId, method, authorizerName, extraNote, snap
   const ticketsList = window.ticketsList || [];
   const ticket = ticketsList.find(t => t.id === ticketId);
   if (!ticket) return false;
+  if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(ticket.status)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Tiket berstatus "${ticket.status}" tidak dapat diotorisasi ulang.`, 'warning');
+    }
+    return false;
+  }
 
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
@@ -253,13 +269,45 @@ function emergencyDirectApprove(ticketId) {
   const ticketsList = window.ticketsList || [];
   const ticket = ticketsList.find(t => t.id === ticketId);
   if (!ticket) return;
+  if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(ticket.status)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Tiket berstatus "${ticket.status}" tidak dapat disetujui.`, 'warning');
+    }
+    return;
+  }
+
+  const currentRole = window.currentActor;
+  if (!['approver', 'approver2', 'admin'].includes(currentRole)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('Akses ditolak: hanya Atasan atau Admin yang dapat menyetujui izin darurat.', 'danger');
+    }
+    return;
+  }
 
   const ACTORS = window.ACTORS || {};
-  const currentRole = window.currentActor;
   const isApprover2 = (currentRole === 'approver2');
   const approverActor = isApprover2 ? ACTORS.approver2 : ACTORS.approver;
   const approverName = approverActor ? approverActor.name : (isApprover2 ? 'Dewi Sartika, S.T., M.M.' : 'Ir. Hendra Gunawan, M.T.');
+  const approverNip = approverActor ? approverActor.nip : '';
   const approverTitle = approverActor ? approverActor.title : 'Atasan Peninjau';
+
+  if (currentRole !== 'admin' && ticket.approverNip && approverNip && ticket.approverNip !== approverNip) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Wewenang ditolak: tiket ini ditujukan ke ${ticket.approverName || 'Atasan lain'}.`, 'danger');
+    }
+    return;
+  }
+
+  if (window.SyncEngine && typeof window.SyncEngine.callUpdateTicket === 'function') {
+    window.SyncEngine.callUpdateTicket({
+      ticketId,
+      action: 'approve',
+      approverNip,
+      approverName,
+      approverTitle,
+      approverNote: `[Otorisasi Sah]: Disetujui 1-Klik oleh ${approverName}.`
+    });
+  }
 
   unlockEmergencyTicket(
     ticketId,
@@ -346,11 +394,17 @@ async function verifyEmergencyPasscode() {
   const ticketsList = window.ticketsList || [];
   const ticket = ticketsList.find(t => t.id === ticketId);
   if (!ticket) return;
+  if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(ticket.status)) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(`Tiket berstatus "${ticket.status}" tidak dapat diotorisasi.`, 'warning');
+    }
+    return;
+  }
 
-  const users = window.usersList || [];
+  const users = (typeof window.loadUsers === 'function' ? window.loadUsers() : window.MOCK_USERS) || [];
   const approverUser = users.find(u =>
     (ticket.approverNip && u.nip === ticket.approverNip) ||
-    (ticket.approverName && u.name && u.name.toLowerCase().includes(String(ticket.approverName).toLowerCase()))
+    (ticket.approverName && u.name && u.name.toLowerCase() === String(ticket.approverName).toLowerCase())
   );
   const approverNip = ticket.approverNip || (approverUser ? approverUser.nip : '');
   const approverName = ticket.approverName || (approverUser ? approverUser.name : 'Atasan Berwenang');
@@ -365,6 +419,7 @@ async function verifyEmergencyPasscode() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'verify_pin',
+        ticketId: ticket.id,
         approverNip,
         approverName,
         pin: enteredCode
@@ -377,15 +432,7 @@ async function verifyEmergencyPasscode() {
       errorMsg = json.message;
     }
   } catch {
-    try {
-      const localPins = JSON.parse(localStorage.getItem('KUJANG_APPROVER_PINS') || '{}');
-      const savedLocal = approverNip ? localPins[approverNip] : null;
-      if (savedLocal && enteredCode === String(savedLocal)) {
-        isVerified = true;
-      } else if (!savedLocal) {
-        errorMsg = 'Atasan belum mengatur PIN Darurat.';
-      }
-    } catch { }
+    errorMsg = 'Tidak dapat terhubung ke server untuk memverifikasi PIN. Periksa koneksi Anda.';
   } finally {
     isVerifyingEmergencyPin = false;
   }
@@ -529,10 +576,10 @@ function getActiveApproverActorInfoSafe() {
     if (ACTORS.approver) return ACTORS.approver;
   }
   if (window.currentActor === 'approver2' && ACTORS.approver2) return ACTORS.approver2;
-  return ACTORS.approver || { name: 'Ir. Hendra Gunawan, M.T.', nip: 'PK-2010-0012', title: 'Manager' };
+  return ACTORS.approver || { name: 'Ir. Hendra Gunawan, M.T.', nip: 'PK-2015-1002', title: 'Manager' };
 }
 
-function handleApproverEmergencyQrDecoded(decodedText, expectedTicketId) {
+async function handleApproverEmergencyQrDecoded(decodedText, expectedTicketId) {
   if (!isEmgQrActive || isEmgQrCompleting) return;
   const raw = String(decodedText || '').trim();
   const statusText = document.getElementById(activeApproverScanOpts.statusId);
@@ -621,21 +668,39 @@ function handleApproverEmergencyQrDecoded(decodedText, expectedTicketId) {
   const approverName = approverInfo.name || ticket.approverName || 'Atasan Langsung';
   const approverNip = approverInfo.nip || ticket.approverNip || '';
 
-  // Sinkronkan persetujuan ke backend MySQL
-  try {
-    fetch('/api/tickets/update', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ticketId: ticket.id,
-        action: 'approve',
-        approverNip,
-        approverName,
-        approverTitle: approverInfo.title || ticket.approverTitle || 'Atasan Peninjau',
-        approverNote: `[Otorisasi Sah]: QR Darurat Karyawan dipindai oleh ${approverName}.`
-      })
-    }).catch(() => { });
-  } catch (e) { }
+  // Sinkronkan persetujuan ke backend melalui SyncEngine agar tidak balapan dengan polling
+  const approvePayload = {
+    ticketId: ticket.id,
+    action: 'approve',
+    approverNip,
+    approverName,
+    approverTitle: approverInfo.title || ticket.approverTitle || 'Atasan Peninjau',
+    approverNote: `[Otorisasi Sah]: QR Darurat Karyawan dipindai oleh ${approverName}.`
+  };
+  let approveRes = null;
+  if (window.SyncEngine && typeof window.SyncEngine.callUpdateTicket === 'function') {
+    approveRes = await window.SyncEngine.callUpdateTicket(approvePayload);
+  } else {
+    try {
+      const r = await fetch('/api/tickets/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(approvePayload)
+      });
+      approveRes = r.ok ? await r.json() : null;
+    } catch (e) { }
+  }
+  if (!approveRes || !approveRes.success) {
+    if (statusText) {
+      statusText.style.color = '#dc2626';
+      statusText.textContent = (approveRes && approveRes.message) || 'Gagal memproses persetujuan ke server.';
+    }
+    if (typeof window.showToast === 'function') {
+      window.showToast((approveRes && approveRes.message) || 'Gagal memproses persetujuan ke server.', 'danger');
+    }
+    isEmgQrCompleting = false;
+    return;
+  }
 
   unlockEmergencyTicket(
     ticket.id,
@@ -1603,37 +1668,29 @@ function getAtasanPinMeta(nipOrName) {
 
 async function setAtasanPin(nipOrName, newPin, oldPin = null) {
   const id = resolveAtasanIdentity(nipOrName);
-  const store = loadAtasanPinStore();
-  const existing = store[id.nip];
-
-  if (existing && existing.hash) {
-    if (!oldPin || !/^\d{6}$/.test(String(oldPin).trim())) {
-      return { ok: false, message: 'Masukkan 6-digit PIN lama Anda terlebih dahulu untuk verifikasi.' };
-    }
-    const oldHash = await hashAtasanPin(id.nip, oldPin);
-    if (oldHash !== existing.hash) {
-      return { ok: false, message: 'PIN lama tidak sesuai.' };
-    }
-  }
-
   const check = validateNewAtasanPin(newPin, oldPin);
   if (!check.ok) return check;
 
-  const newHash = await hashAtasanPin(id.nip, newPin);
-  const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  const updatedAt = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
-
-  store[id.nip] = {
-    nip: id.nip,
-    name: id.name,
-    hash: newHash,
-    updatedAt,
-    updatedBy: 'Self-Service Atasan'
-  };
-  saveAtasanPinStore(store);
-
-  return { ok: true, message: `PIN Otorisasi Darurat untuk ${id.name} berhasil disimpan.` };
+  try {
+    const res = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'update_pin',
+        nip: id.nip,
+        oldPin: oldPin ? String(oldPin).trim() : '',
+        pin: String(newPin).trim(),
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json || !json.success) {
+      return { ok: false, message: (json && json.message) || 'Gagal menyimpan PIN ke server.' };
+    }
+    try { localStorage.removeItem(ATASAN_PIN_STORAGE_KEY); } catch (e) {}
+    return { ok: true, message: `PIN Otorisasi Darurat untuk ${id.name} berhasil disimpan.` };
+  } catch (e) {
+    return { ok: false, message: 'Tidak dapat terhubung ke server untuk menyimpan PIN.' };
+  }
 }
 
 function resetAtasanPinByAdmin(nipOrName, adminName = 'Admin K3') {
@@ -1706,25 +1763,8 @@ async function verifyAtasanPinForTicket(ticketId, enteredPin) {
   const ticketsList = window.ticketsList || [];
   const ticket = ticketsList.find(t => t.id === ticketId);
   if (!ticket) return { ok: false, message: 'Tiket darurat tidak ditemukan.' };
-
-  const lockState = getTicketPinLockoutState(ticketId);
-  if (lockState.isLocked) {
-    return {
-      ok: false,
-      locked: true,
-      remainingSec: lockState.remainingSec,
-      message: `Verifikasi PIN dikunci sementara karena 3x salah. Coba lagi dalam ${lockState.remainingSec} detik atau gunakan Persetujuan 1-Klik di Aplikasi Atasan.`
-    };
-  }
-
-  const approverId = resolveAtasanIdentity(ticket.approverNip || ticket.approverName);
-  const pinMeta = getAtasanPinMeta(approverId.nip);
-  if (!pinMeta || !pinMeta.hash) {
-    return {
-      ok: false,
-      notConfigured: true,
-      message: `${approverId.name} belum mengatur PIN Otorisasi Darurat. Silakan Atasan atur PIN di Pengaturan Akun Atasan, atau setujui via 1-Klik di Aplikasi Atasan.`
-    };
+  if (!['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'].includes(ticket.status)) {
+    return { ok: false, message: `Tiket berstatus "${ticket.status}" tidak dapat diotorisasi ulang.` };
   }
 
   const cleanPin = String(enteredPin || '').trim();
@@ -1732,47 +1772,39 @@ async function verifyAtasanPinForTicket(ticketId, enteredPin) {
     return { ok: false, message: 'Masukkan tepat 6 digit angka PIN Otorisasi Atasan.' };
   }
 
-  const enteredHash = await hashAtasanPin(approverId.nip, cleanPin);
-  if (enteredHash !== pinMeta.hash) {
-    const map = loadAtasanPinLockouts();
-    const cur = map[ticketId] || { failedCount: 0, lockedUntil: 0 };
-    cur.failedCount = (cur.failedCount || 0) + 1;
-    let lockedNow = false;
-    if (cur.failedCount >= ATASAN_PIN_MAX_ATTEMPTS) {
-      cur.lockedUntil = Date.now() + ATASAN_PIN_LOCKOUT_MS;
-      lockedNow = true;
-      sendAtasanPinAuditNotification(ticket, false, 'Input PIN dikunci sementara selama 60 detik.');
+  const approverId = resolveAtasanIdentity(ticket.approverNip || ticket.approverName);
+  try {
+    const res = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'verify_pin',
+        ticketId: ticket.id,
+        approverNip: ticket.approverNip || approverId.nip,
+        approverName: ticket.approverName || approverId.name,
+        pin: cleanPin,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json || !json.success) {
+      const isLocked = res.status === 429;
+      return {
+        ok: false,
+        locked: isLocked,
+        message: (json && json.message) || 'PIN Otorisasi Atasan salah.',
+      };
     }
-    map[ticketId] = cur;
-    saveAtasanPinLockouts(map);
-
-    const left = Math.max(0, ATASAN_PIN_MAX_ATTEMPTS - cur.failedCount);
-    return {
-      ok: false,
-      locked: lockedNow,
-      attemptsLeft: left,
-      remainingSec: lockedNow ? 60 : 0,
-      message: lockedNow
-        ? 'PIN salah 3 kali! Verifikasi PIN dikunci 60 detik dan peringatan telah dikirim ke Atasan.'
-        : `PIN tidak cocok. Sisa kesempatan: ${left} kali.`
-    };
+    const verifiedName = (json.data && json.data.approverName) || approverId.name;
+    unlockEmergencyTicket(
+      ticketId,
+      'PIN Otorisasi Atasan',
+      `${verifiedName} (Verifikasi PIN Di Tempat)`,
+      'Otorisasi disetujui menggunakan 6-digit PIN pribadi Atasan di perangkat pemohon.'
+    );
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: 'Tidak dapat terhubung ke server untuk memverifikasi PIN.' };
   }
-
-  // PIN cocok -> bersihkan lockout, kirim notifikasi audit real-time, lalu buka QR
-  const map = loadAtasanPinLockouts();
-  delete map[ticketId];
-  saveAtasanPinLockouts(map);
-
-  sendAtasanPinAuditNotification(ticket, true);
-
-  unlockEmergencyTicket(
-    ticketId,
-    'PIN Otorisasi Atasan',
-    `${approverId.name} (Verifikasi PIN Di Tempat)`,
-    'Otorisasi disetujui menggunakan 6-digit PIN pribadi Atasan di perangkat pemohon. Notifikasi audit terkirim ke Atasan.'
-  );
-
-  return { ok: true };
 }
 
 function refreshEmergencyPinUi(ticket) {
@@ -1994,7 +2026,7 @@ window.switchEmergencyQrCamera = switchApproverEmergencyQrCamera;
 window.handleEmergencyQrDecoded = handleApproverEmergencyQrDecoded;
 window.startEmergencyFaceScanner = startApproverEmergencyQrScanner;
 window.switchEmergencyFaceCamera = switchApproverEmergencyQrCamera;
-window.triggerEmergencyFaceScan = startApproverEmergencyQrScanner;
+window.triggerEmergencyFaceScan = triggerEmergencyFaceScan;
 window.completeEmergencyFaceScan = completeEmergencyFaceScan;
 window.stopEmergencyFaceScanner = stopApproverEmergencyQrScanner;
 window.hasAtasanPin = hasAtasanPin;

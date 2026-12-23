@@ -9,8 +9,17 @@ function getSessionSecret() {
   if (configured && configured.trim().length >= 16) {
     return configured.trim();
   }
-  const fallbackSeed = process.env.DATABASE_URL || 'kujang-local-session-seed';
-  return crypto.createHash('sha256').update(`kujang-session:${fallbackSeed}`).digest('hex');
+  const fallbackSeed = process.env.DATABASE_URL;
+  if (fallbackSeed && fallbackSeed.trim().length > 0) {
+    return crypto.createHash('sha256').update(`kujang-session:${fallbackSeed}`).digest('hex');
+  }
+  if (!globalThis.__kujangEphemeralSessionSecret) {
+    globalThis.__kujangEphemeralSessionSecret = crypto.randomBytes(32).toString('hex');
+    console.warn(
+      '[Session] AUTH_SESSION_SECRET belum diset. Menggunakan secret acak sementara (sesi reset saat server restart).'
+    );
+  }
+  return globalThis.__kujangEphemeralSessionSecret;
 }
 
 function signPayload(payloadB64) {
@@ -81,15 +90,30 @@ export function getSessionFromRequest(request) {
   return verifySessionToken(token);
 }
 
+function shouldUseSecureCookie(request) {
+  if (process.env.COOKIE_SECURE === 'true') return true;
+  if (process.env.COOKIE_SECURE === 'false') return false;
+  if (request) {
+    const forwardedProto = request.headers?.get?.('x-forwarded-proto');
+    if (forwardedProto) return forwardedProto.split(',')[0].trim() === 'https';
+    try {
+      return new URL(request.url).protocol === 'https:';
+    } catch {
+      // Fallback below
+    }
+  }
+  return process.env.NODE_ENV === 'production' && /^https:\/\//i.test(process.env.APP_BASE_URL || '');
+}
+
 /**
  * Attaches the httpOnly signed session cookie onto a NextResponse.
  */
-export function setSessionCookie(response, user) {
+export function setSessionCookie(response, user, request = null) {
   const token = createSessionToken(user);
   response.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: shouldUseSecureCookie(request),
     path: '/',
     maxAge: SESSION_TTL_SECONDS,
   });
@@ -99,11 +123,11 @@ export function setSessionCookie(response, user) {
 /**
  * Clears the httpOnly session cookie on logout.
  */
-export function clearSessionCookie(response) {
+export function clearSessionCookie(response, request = null) {
   response.cookies.set(SESSION_COOKIE_NAME, '', {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: shouldUseSecureCookie(request),
     path: '/',
     maxAge: 0,
   });

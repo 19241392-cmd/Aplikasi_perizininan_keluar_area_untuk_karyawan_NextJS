@@ -9,7 +9,7 @@
   // State Auth
   let selectedMethod = 'identik'; // 'identik' | 'ess' | 'dof'
   let pendingAccount = null;
-  let generatedOtp = '884120';
+  let generatedOtp = '';
   let waNotificationTimeout = null;
 
   /**
@@ -434,7 +434,7 @@
       return;
     }
 
-    if (enteredOtp !== generatedOtp && enteredOtp !== '884120' && enteredOtp !== '123456') {
+    if (enteredOtp !== generatedOtp) {
       if (otpErr) {
         otpErr.textContent = 'Kode OTP salah. Silakan periksa kembali pesan WhatsApp Anda.';
         otpErr.style.display = 'block';
@@ -499,7 +499,11 @@
       try { localStorage.setItem('KUJANG_ACTIVE_EMP_NIP', account.nip); } catch(e) {}
     } else if (account.roleKey === 'approver' || account.role === 'approver' || account.roleKey === 'approver2' || account.role === 'approver2') {
       window.activeApproverUser = account;
-      try { localStorage.setItem('KUJANG_ACTIVE_APPROVER_NIP', account.nip); } catch(e) {}
+      try {
+        sessionStorage.setItem('KUJANG_ACTIVE_APPR_NIP', account.nip);
+        localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+        localStorage.removeItem('KUJANG_ACTIVE_APPROVER_NIP');
+      } catch(e) {}
     }
 
     // Set role bawaan aplikasi (karyawan, approver, approver2, security, admin)
@@ -540,6 +544,8 @@
     try {
       localStorage.removeItem('kujang_current_user');
       localStorage.removeItem('KUJANG_ACTIVE_ROLE');
+      localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+      localStorage.removeItem('KUJANG_ACTIVE_APPROVER_NIP');
       localStorage.removeItem('KUJANG_MOBILE_ACTIVE_ROLE');
       sessionStorage.removeItem('kujang_current_user');
       sessionStorage.clear();
@@ -629,23 +635,24 @@
     // Bersihkan sisa kunci lama di localStorage agar tab baru selalu mulai dari halaman login
     try { localStorage.removeItem('kujang_current_user'); } catch (e) {}
 
-    // Cek apakah ada query parameter ?role=approver&nip=...&nav=antrean untuk akses langsung
+    // Bersihkan parameter URL navigasi tanpa pernah melakukan login otomatis tanpa kredensial
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const urlRole = urlParams.get('role');
-      const urlNip = urlParams.get('nip');
       const urlNav = urlParams.get('nav');
-      if (urlRole && typeof window.kujangQuickLogin === 'function') {
-        if (urlNav) {
+      const existingSessionUser = window.getKujangCurrentUser();
+      if (urlRole && existingSessionUser) {
+        const normRole = urlRole.toLowerCase();
+        const sessionRole = String(existingSessionUser.roleKey || existingSessionUser.role || '').toLowerCase();
+        if (urlNav && (normRole === sessionRole || (normRole.startsWith('atasan') && sessionRole.startsWith('approver')) || (normRole === 'posjaga' && sessionRole === 'security'))) {
           try {
-            const normRole = urlRole.toLowerCase();
-            if (normRole === 'approver' || normRole === 'approver2' || normRole === 'atasan1' || normRole === 'atasan2') {
+            if (sessionRole.startsWith('approver')) {
               sessionStorage.setItem('KUJANG_APPROVER_NAV', urlNav);
               localStorage.setItem('KUJANG_APPROVER_NAV', urlNav);
-            } else if (normRole === 'karyawan' || normRole === 'karyawan2') {
+            } else if (sessionRole.startsWith('karyawan')) {
               sessionStorage.setItem('KUJANG_KARYAWAN_NAV', urlNav);
               localStorage.setItem('KUJANG_KARYAWAN_NAV', urlNav);
-            } else if (normRole === 'security' || normRole === 'posjaga') {
+            } else if (sessionRole === 'security') {
               sessionStorage.setItem('KUJANG_SEC_NAV', urlNav);
               localStorage.setItem('KUJANG_SEC_NAV', urlNav);
             }
@@ -653,11 +660,11 @@
             localStorage.setItem('KUJANG_MOBILE_ACTIVE_TAB', urlNav);
           } catch (err) {}
         }
-        window.kujangQuickLogin(urlRole, urlNip);
         if (window.history && typeof window.history.replaceState === 'function') {
           window.history.replaceState({}, document.title, window.location.pathname);
         }
-        return;
+      } else if (urlRole && window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState({}, document.title, window.location.pathname);
       }
     } catch (e) {}
 

@@ -3,12 +3,28 @@ import {
   sendResponse,
   formatWibDisplay,
   toMysqlDatetime,
+  parseWibDate,
   generateNotifId,
 } from '@/lib/formatters';
 import { sendTelegramNotification } from '@/lib/telegram';
 import { getSessionFromRequest, unauthorizedResponse } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
+
+const PENDING_STATUSES = ['Menunggu Persetujuan', 'Menunggu Otorisasi Darurat'];
+const OUTSIDE_STATUSES = ['Sedang di Luar', 'Terlambat'];
+
+function isAssignedApprover(session, ticket) {
+  if (session.role === 'admin') return true;
+  if (!['approver', 'approver2'].includes(session.role)) return false;
+  if (ticket.approver_nip) {
+    return ticket.approver_nip === session.nip;
+  }
+  if (ticket.approver_name && session.nama) {
+    return String(ticket.approver_name).toLowerCase() === String(session.nama).toLowerCase();
+  }
+  return false;
+}
 
 export async function POST(request) {
   const session = getSessionFromRequest(request);
@@ -29,18 +45,33 @@ export async function POST(request) {
   }
 
   const APPROVER_ACTIONS = ['approve', 'reject', 'approve_extension', 'reject_extension'];
-  const SECURITY_ACTIONS = ['scan_out'];
+  const SECURITY_ACTIONS = ['scan_out', 'tap_in'];
+  const APPLICANT_ACTIONS = ['cancel', 'request_extension', 'cancel_extension'];
+
   if (APPROVER_ACTIONS.includes(action) && !['approver', 'approver2', 'admin'].includes(session.role)) {
     return sendResponse(false, null, 'Akses ditolak: hanya Atasan atau Admin yang dapat memproses persetujuan.', 403);
   }
   if (SECURITY_ACTIONS.includes(action) && !['security', 'admin'].includes(session.role)) {
-    return sendResponse(false, null, 'Akses ditolak: hanya Pos Jaga atau Admin yang dapat memproses scan keluar.', 403);
+    return sendResponse(false, null, 'Akses ditolak: hanya Pos Jaga atau Admin yang dapat memproses pemindaian gerbang.', 403);
   }
 
   const rows = await query('SELECT * FROM tickets WHERE id = $1', [ticketId]);
   const ticket = rows[0];
   if (!ticket) {
     return sendResponse(false, null, `Tiket ${ticketId} tidak ditemukan`, 404);
+  }
+
+  if (APPROVER_ACTIONS.includes(action) && !isAssignedApprover(session, ticket)) {
+    return sendResponse(false, null, 'Akses ditolak: Anda bukan atasan peninjau yang ditugaskan untuk tiket ini.', 403);
+  }
+  if (APPLICANT_ACTIONS.includes(action) && session.role !== 'admin' && ticket.applicant_nip !== session.nip) {
+    return sendResponse(false, null, 'Akses ditolak: hanya pemohon tiket atau Admin yang dapat melakukan aksi ini.', 403);
+  }
+  if (action === 'cancel_member' && session.role !== 'admin') {
+    const memberNip = String(input.memberNip || '').trim();
+    if (ticket.applicant_nip !== session.nip && memberNip !== session.nip) {
+      return sendResponse(false, null, 'Akses ditolak: Anda hanya dapat membatalkan keikutsertaan Anda sendiri.', 403);
+    }
   }
 
   const nowDisplay = formatWibDisplay(new Date());
@@ -51,8 +82,17 @@ export async function POST(request) {
 
     switch (action) {
       case 'approve': {
-        const approverNip = input.approverNip ?? ticket.approver_nip;
-        const approverName = input.approverName ?? ticket.approver_name;
+        if (!PENDING_STATUSES.includes(ticket.status)) {
+          await conn.rollback();
+          return sendResponse(
+            false,
+            null,
+            `Tiket berstatus '${ticket.status}' tidak dapat disetujui ulang.`,
+            400
+          );
+        }
+        const approverNip = session.role === 'admin' ? (input.approverNip ?? ticket.approver_nip) : session.nip;
+        const approverName = session.role === 'admin' ? (input.approverName ?? ticket.approver_name) : (session.nama || ticket.approver_name);
         const approverTitle = input.approverTitle ?? ticket.approver_title;
         const approverNote = input.approverNote ?? 'Disetujui.';
 
@@ -90,8 +130,17 @@ export async function POST(request) {
       }
 
       case 'reject': {
+        if (!PENDING_STATUSES.includes(ticket.status)) {
+          await conn.rollback();
+          return sendResponse(
+            false,
+            null,
+            `Tiket berstatus '${ticket.status}' tidak dapat ditolak.`,
+            400
+          );
+        }
         const rejectionReason = String(input.rejectionReason || 'Tidak disetujui.').trim();
-        const approverName = input.approverName ?? ticket.approver_name;
+        const approverName = session.role === 'admin' ? (input.approverName ?? ticket.approver_name) : (session.nama || ticket.approver_name);
 
         await conn.execute(
           "UPDATE tickets SET status = 'Ditolak', rejection_reason = $1, approver_note = $2, updated_at = NOW() WHERE id = $3",
@@ -127,8 +176,17 @@ export async function POST(request) {
       }
 
       case 'cancel': {
+        if (![...PENDING_STATUSES, 'Disetujui'].includes(ticket.status) || ticket.scan_out_time) {
+          await conn.rollback();
+          return sendResponse(
+            false,
+            null,
+            `Tiket berstatus '${ticket.status}' tidak dapat dibatalkan.`,
+            400
+          );
+        }
         const cancellationReason = String(input.cancellationReason || 'Dibatalkan oleh pemohon.').trim();
-        const cancelledBy = input.cancelledBy || ticket.applicant_name;
+        const cancelledBy = session.role === 'admin' ? (input.cancelledBy || ticket.applicant_name) : (session.nama || ticket.applicant_name);
 
         await conn.execute(
           "UPDATE tickets SET status = 'Dibatalkan', cancellation_reason = $1, updated_at = NOW() WHERE id = $2",
@@ -187,11 +245,29 @@ export async function POST(request) {
       }
 
       case 'tap_in': {
+        if (!OUTSIDE_STATUSES.includes(ticket.status)) {
+          await conn.rollback();
+          return sendResponse(
+            false,
+            null,
+            `Akses Ditolak: Hanya tiket berstatus 'Sedang di Luar' atau 'Terlambat' yang dapat diproses Tap In (status saat ini: ${ticket.status}).`,
+            400
+          );
+        }
         const gate = input.gate || 'Pos 1 Gerbang Utama';
-        const officer = input.officer || 'Petugas Keamanan';
+        const officer = session.role === 'admin' ? (input.officer || 'Petugas Keamanan') : (session.nama || input.officer || 'Petugas Keamanan');
         const scanInTime = `${nowDisplay} (${gate})`;
-        const isLate = input.isLate ? 1 : 0;
-        const lateMinutes = Number(input.lateMinutes || 0);
+        // Hitung keterlambatan di server berdasarkan estimated_return (jangan percaya klaim client)
+        const nowServer = new Date();
+        let isLate = 0;
+        let lateMinutes = 0;
+        if (ticket.estimated_return && ticket.type !== 'Pulang Mendahului' && ticket.type !== 'Tidak Kembali (Pulang)') {
+          const estReturn = parseWibDate(ticket.estimated_return);
+          if (!Number.isNaN(estReturn.getTime()) && nowServer.getTime() > estReturn.getTime()) {
+            isLate = 1;
+            lateMinutes = Math.max(1, Math.round((nowServer.getTime() - estReturn.getTime()) / 60000));
+          }
+        }
 
         await conn.execute(
           "UPDATE tickets SET status = 'Selesai', scan_in_gate = $1, security_officer_in = $2, scan_in_time = $3, is_late = $4, late_minutes = $5, updated_at = NOW() WHERE id = $6",
@@ -244,6 +320,15 @@ export async function POST(request) {
       }
 
       case 'request_extension': {
+        if (!OUTSIDE_STATUSES.includes(ticket.status)) {
+          await conn.rollback();
+          return sendResponse(
+            false,
+            null,
+            `Perpanjangan hanya dapat diajukan saat status 'Sedang di Luar' atau 'Terlambat' (status saat ini: ${ticket.status}).`,
+            400
+          );
+        }
         const newEstimatedReturn = input.newEstimatedReturn || '';
         const extensionReason = input.reason || '';
         if (!newEstimatedReturn || !extensionReason) {
@@ -286,8 +371,12 @@ export async function POST(request) {
       }
 
       case 'approve_extension': {
+        if (!OUTSIDE_STATUSES.includes(ticket.status)) {
+          await conn.rollback();
+          return sendResponse(false, null, `Perpanjangan tidak dapat disetujui untuk status '${ticket.status}'.`, 400);
+        }
         const extensionId = Number(input.extensionId || 0);
-        const approverName = input.approverName ?? ticket.approver_name;
+        const approverName = session.role === 'admin' ? (input.approverName ?? ticket.approver_name) : (session.nama || ticket.approver_name);
         const note = input.note ?? 'Perpanjangan disetujui.';
 
         const [extRows] = extensionId > 0
@@ -323,8 +412,12 @@ export async function POST(request) {
       }
 
       case 'reject_extension': {
+        if (!OUTSIDE_STATUSES.includes(ticket.status)) {
+          await conn.rollback();
+          return sendResponse(false, null, `Perpanjangan tidak dapat ditolak untuk status '${ticket.status}'.`, 400);
+        }
         const extensionId = Number(input.extensionId || 0);
-        const approverName = input.approverName ?? ticket.approver_name;
+        const approverName = session.role === 'admin' ? (input.approverName ?? ticket.approver_name) : (session.nama || ticket.approver_name);
         const note = input.note ?? 'Perpanjangan ditolak, harap kembali segera.';
 
         const [extRows] = extensionId > 0

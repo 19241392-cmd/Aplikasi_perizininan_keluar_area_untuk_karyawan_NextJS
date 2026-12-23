@@ -28,8 +28,6 @@ export async function POST(request) {
   }
 
   const action = String(input.action || 'soft_delete').trim();
-  const role = String(input.role || 'karyawan').trim();
-  const nip = String(input.nip || '').trim();
 
   if (action === 'purge' && session.role !== 'admin') {
     return sendResponse(false, null, 'Akses ditolak: hanya Admin yang dapat menghapus permanen data tiket.', 403);
@@ -38,12 +36,60 @@ export async function POST(request) {
   try {
     if (action === 'purge') {
       const placeholders = ticketIds.map((_, i) => `$${i + 1}`).join(',');
-      await query(`DELETE FROM tickets WHERE id IN (${placeholders})`, ticketIds);
+      const conn = await pool.getConnection();
+      try {
+        await conn.beginTransaction();
+        await conn.execute(`DELETE FROM ticket_timeline WHERE ticket_id IN (${placeholders})`, ticketIds);
+        await conn.execute(`DELETE FROM ticket_members WHERE ticket_id IN (${placeholders})`, ticketIds);
+        await conn.execute(`DELETE FROM ticket_extensions WHERE ticket_id IN (${placeholders})`, ticketIds);
+        await conn.execute(`DELETE FROM ticket_arrival_proofs WHERE ticket_id IN (${placeholders})`, ticketIds);
+        await conn.execute(`DELETE FROM ticket_soft_deletes WHERE ticket_id IN (${placeholders})`, ticketIds);
+        await conn.execute(`DELETE FROM tickets WHERE id IN (${placeholders})`, ticketIds);
+        await conn.commit();
+      } catch (err) {
+        await conn.rollback();
+        throw err;
+      } finally {
+        conn.release();
+      }
       return sendResponse(
         true,
         { ticketIds },
         'Tiket berhasil dihapus permanen oleh Administrator'
       );
+    }
+
+    // Soft-delete: paksa role & nip berasal dari sesi (kecuali admin)
+    const isAdmin = session.role === 'admin';
+    const role = isAdmin ? String(input.role || 'admin').trim() : session.role;
+    const nip = isAdmin ? String(input.nip || session.nip || '').trim() : session.nip;
+
+    // Non-admin hanya boleh soft-delete tiket yang terkait dengan dirinya
+    let allowedIds = ticketIds;
+    if (!isAdmin && session.role !== 'security') {
+      const placeholders = ticketIds.map((_, i) => `$${i + 1}`).join(',');
+      const foundRows = await query(
+        `SELECT id, applicant_nip, approver_nip FROM tickets WHERE id IN (${placeholders})`,
+        ticketIds
+      );
+      if (session.role === 'approver' || session.role === 'approver2') {
+        allowedIds = foundRows
+          .filter((r) => r.approver_nip === session.nip)
+          .map((r) => r.id);
+      } else {
+        const memberRows = await query(
+          `SELECT ticket_id FROM ticket_members WHERE ticket_id IN (${placeholders}) AND nip = $${ticketIds.length + 1}`,
+          [...ticketIds, session.nip]
+        );
+        const memberSet = new Set(memberRows.map((m) => m.ticket_id));
+        allowedIds = foundRows
+          .filter((r) => r.applicant_nip === session.nip || memberSet.has(r.id))
+          .map((r) => r.id);
+      }
+    }
+
+    if (allowedIds.length === 0) {
+      return sendResponse(false, null, 'Tidak ada tiket yang berwenang untuk disembunyikan.', 403);
     }
 
     const conn = await pool.getConnection();
@@ -57,7 +103,7 @@ export async function POST(request) {
            VALUES ($1, $2, $3, NOW())
            ON CONFLICT (ticket_id, deleted_by_role, deleted_by_nip)
            DO UPDATE SET deleted_at = NOW()`;
-      for (const tid of ticketIds) {
+      for (const tid of allowedIds) {
         await conn.execute(softDeleteSql, [tid, role, nip]);
       }
       await conn.commit();
@@ -70,8 +116,8 @@ export async function POST(request) {
 
     return sendResponse(
       true,
-      { ticketIds, count: ticketIds.length, role, nip },
-      `${ticketIds.length} tiket berhasil disembunyikan dari riwayat Anda`
+      { ticketIds: allowedIds, count: allowedIds.length, role, nip },
+      `${allowedIds.length} tiket berhasil disembunyikan dari riwayat Anda`
     );
   } catch (error) {
     return sendResponse(false, null, 'Gagal menghapus tiket: ' + error.message, 500);

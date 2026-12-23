@@ -314,8 +314,9 @@
     if (t.type === 'Pulang Mendahului' || t.returnType === 'Pulang Mendahului') return false;
     const ret = t.estimatedReturn || t.plannedReturn;
     if (!ret) return false;
-    const retDt = new Date(ret);
-    return !isNaN(retDt.getTime()) && retDt < new Date();
+    const retDt = typeof window.parseTicketDateTime === 'function' ? window.parseTicketDateTime(ret) : new Date(ret);
+    const nowDt = typeof window.getSyncedNow === 'function' ? window.getSyncedNow() : new Date();
+    return retDt && !isNaN(retDt.getTime()) && retDt < nowDt;
   }
 
   // -------------------------------------------------------------------
@@ -400,21 +401,25 @@
     // Karyawan Sedang di Luar list (PDF Hal 1)
     const outsideListHtml = outsideTickets.slice(0, 3).map(t => {
       const isLate = isTicketLate(t);
-      const scanOutT = formatTimeOnly(t.scanOutTime) || '10.05 WIB';
-      const returnT = formatTimeOnly(getTReturnTime(t)) || '13.00 WIB';
+      const scanOutT = formatTimeOnly(t.scanOutTime) || '-';
+      const returnT = formatTimeOnly(getTReturnTime(t)) || '-';
+      const safeName = escapeHtml(getTName(t));
+      const safeNip = escapeHtml(getTNip(t));
+      const safeDept = escapeHtml(t.department || '-');
+      const lateMinsVal = Number(t.lateMinutes || 0);
       return `
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9;">
           <div>
             <div style="font-size: 0.825rem; font-weight: 800; color: #0f172a;">
-              ${getTName(t)}${isLate ? ' <span class="mobile-badge terlambat" style="margin-left: 4px;">Terlambat</span>' : ''}
+              ${safeName}${isLate ? ' <span class="mobile-badge terlambat" style="margin-left: 4px;">Terlambat</span>' : ''}
             </div>
             <div style="font-size: 0.7rem; color: #64748b; margin-top: 2px;">
-              ${getTNip(t)} • ${t.department || 'Rekayasa & Pemeliharaan'}
+              ${safeNip} • ${safeDept}
             </div>
             <div style="font-size: 0.7rem; color: #475569; margin-top: 2px;">
-              Scan Out ${scanOutT} • Kembali ${returnT}
+              Scan Out ${escapeHtml(scanOutT)} • Kembali ${escapeHtml(returnT)}
             </div>
-            ${isLate ? `<div style="font-size: 0.675rem; color: #b91c1c; font-weight: 700; margin-top: 2px;">Terlambat ${t.lateMinutes || 30} menit</div>` : ''}
+            ${isLate && lateMinsVal > 0 ? `<div style="font-size: 0.675rem; color: #b91c1c; font-weight: 700; margin-top: 2px;">Terlambat ${lateMinsVal} menit</div>` : ''}
           </div>
           <!-- Tombol Detail Pengajuan -->
           <button type="button" class="mobile-btn-secondary" title="Detail Pengajuan" aria-label="Detail Pengajuan" style="height: 32px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1.5px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.04); font-size: 0.725rem; font-weight: 700;" onclick="window.mobileSecurityInspectTicket('${t.id}')">
@@ -915,14 +920,14 @@
       eligible = eligible.filter(t => {
         const raw = t.scanOutTime || t.scanInTime || t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) >= riwayatDateStart;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) >= riwayatDateStart;
       });
     }
     if (riwayatDateEnd) {
       eligible = eligible.filter(t => {
         const raw = t.scanOutTime || t.scanInTime || t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) <= riwayatDateEnd;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) <= riwayatDateEnd;
       });
     }
 
@@ -1701,7 +1706,15 @@
     if (typeof window.saveTickets === 'function') {
       window.saveTickets(tickets);
     } else {
-      localStorage.setItem('kujang_tickets', JSON.stringify(tickets));
+      localStorage.setItem(window.STORAGE_KEY || 'KUJANG_GATEPASS_TICKETS_V9', JSON.stringify(tickets));
+    }
+    if (window.SyncEngine && typeof window.SyncEngine.callUpdateTicket === 'function') {
+      window.SyncEngine.callUpdateTicket({
+        ticketId: t.id,
+        action: 'scan_out',
+        gate: activeGate,
+        officer: officer.name
+      });
     }
 
     if (typeof window.currentOpenedMobileQrTicketId !== 'undefined' && window.currentOpenedMobileQrTicketId === t.id) {
@@ -1735,29 +1748,29 @@
     if (typeof window.executeScanIn === 'function') {
       try {
         window.executeScanIn(ticketId);
-        if (typeof window.currentOpenedMobileQrTicketId !== 'undefined' && window.currentOpenedMobileQrTicketId === t.id) {
-      window.currentOpenedMobileQrTicketId = null;
-      if (typeof window.stopQrScanOutWatcher === 'function') window.stopQrScanOutWatcher();
-      if (typeof window.mobileCloseSheet === 'function') window.mobileCloseSheet();
-    }
-    if (typeof window.currentOpenedDesktopQrTicketId !== 'undefined' && window.currentOpenedDesktopQrTicketId === t.id) {
-      window.currentOpenedDesktopQrTicketId = null;
-      if (typeof window.stopDesktopQrScanOutWatcher === 'function') window.stopDesktopQrScanOutWatcher();
-    }
-    const modalPass = document.getElementById('modalDigitalPassQR');
-    if (modalPass) modalPass.classList.remove('open');
-    const modalDetail = document.getElementById('modalTicketDetail');
-    if (modalDetail) {
-      if (typeof window.closeTicketDetailModal === 'function') window.closeTicketDetailModal();
-      else {
-        modalDetail.classList.remove('open');
-        modalDetail.style.display = 'none';
-      }
-    }
+        if (typeof window.currentOpenedMobileQrTicketId !== 'undefined' && window.currentOpenedMobileQrTicketId === ticketId) {
+          window.currentOpenedMobileQrTicketId = null;
+          if (typeof window.stopQrScanOutWatcher === 'function') window.stopQrScanOutWatcher();
+          if (typeof window.mobileCloseSheet === 'function') window.mobileCloseSheet();
+        }
+        if (typeof window.currentOpenedDesktopQrTicketId !== 'undefined' && window.currentOpenedDesktopQrTicketId === ticketId) {
+          window.currentOpenedDesktopQrTicketId = null;
+          if (typeof window.stopDesktopQrScanOutWatcher === 'function') window.stopDesktopQrScanOutWatcher();
+        }
+        const modalPass = document.getElementById('modalDigitalPassQR');
+        if (modalPass) modalPass.classList.remove('open');
+        const modalDetail = document.getElementById('modalTicketDetail');
+        if (modalDetail) {
+          if (typeof window.closeTicketDetailModal === 'function') window.closeTicketDetailModal();
+          else {
+            modalDetail.classList.remove('open');
+            modalDetail.style.display = 'none';
+          }
+        }
 
-    closeMobileSheet();
+        closeMobileSheet();
         renderMobileSecurity(null, currentSecurityTab);
-        if (typeof window.renderActiveView === 'function') window.renderActiveView();
+        if (typeof window.renderMobileActiveView === 'function') window.renderMobileActiveView();
         return;
       } catch (err) {
         console.warn('executeScanIn threw error, falling back to mobile handler:', err);
@@ -1875,7 +1888,15 @@
     if (typeof window.saveTickets === 'function') {
       window.saveTickets(tickets);
     } else {
-      localStorage.setItem('kujang_tickets', JSON.stringify(tickets));
+      localStorage.setItem(window.STORAGE_KEY || 'KUJANG_GATEPASS_TICKETS_V9', JSON.stringify(tickets));
+    }
+    if (window.SyncEngine && typeof window.SyncEngine.callUpdateTicket === 'function') {
+      window.SyncEngine.callUpdateTicket({
+        ticketId: t.id,
+        action: 'tap_in',
+        gate: activeGate,
+        officer: officer.name
+      });
     }
 
     if (typeof window.currentOpenedMobileQrTicketId !== 'undefined' && window.currentOpenedMobileQrTicketId === t.id) {
@@ -2029,6 +2050,7 @@
     } catch (err) {
       console.warn('Mobile camera start error:', err);
       isMobileCameraActive = false;
+    isMobileTorchOn = false;
       if (idleCard) idleCard.style.display = 'block';
       if (readerWrap) {
         readerWrap.style.display = 'none';
@@ -2100,6 +2122,7 @@
       mobileHtml5QrScanner = null;
     }
     isMobileCameraActive = false;
+    isMobileTorchOn = false;
 
     const idleCard = document.getElementById('mCameraIdlePlaceholder');
     const activeBar = document.getElementById('mCameraActiveBar');
@@ -2166,23 +2189,17 @@
       const directResult = await scannerInstance.scanFile(fileInput, false);
       if (directResult) return directResult;
     } catch (firstErr) {
-      // Lanjut ke fallback cerdas
-    }
-
-    // 2. Cek apakah nama berkas mengandung format nomor tiket
-    const ticketsList = getTickets();
-    if (fileInput && fileInput.name) {
-      const match = fileInput.name.match(/(TK-[0-9A-Za-z-]+|IZ-[0-9A-Za-z-]+)/i);
-      if (match) {
-        const foundId = match[1].toUpperCase();
-        const matchedTicket = ticketsList.find(t => t.id && t.id.toUpperCase() === foundId);
-        if (matchedTicket) {
-          return `KUJANG-PASS|${matchedTicket.id}|${matchedTicket.applicantNip || 'PK-2024-8841'}|${matchedTicket.category || 'Dinas Kantor'}|${matchedTicket.plannedExit || ''}`;
-        }
-      }
+      // Lanjut ke pemrosesan gambar (crop, quiet zone, binarization) tanpa memalsukan payload
     }
 
     return new Promise((resolve, reject) => {
+      let objectUrl = '';
+      const cleanup = () => {
+        if (objectUrl) {
+          try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+          objectUrl = '';
+        }
+      };
       try {
         const img = new Image();
         img.onload = async () => {
@@ -2205,7 +2222,10 @@
                 if (cropBlob) {
                   const cropFile = new File([cropBlob], 'cropped_qr.png', { type: 'image/png' });
                   const cropResult = await scannerInstance.scanFile(cropFile, false);
-                  if (cropResult) return resolve(cropResult);
+                  if (cropResult) {
+                    cleanup();
+                    return resolve(cropResult);
+                  }
                 }
               } catch (cropErr) { }
             }
@@ -2225,6 +2245,7 @@
                 if (!blob) throw new Error('Konversi blob gagal');
                 const paddedFile = new File([blob], 'padded_qr.png', { type: 'image/png' });
                 const result = await scannerInstance.scanFile(paddedFile, false);
+                cleanup();
                 resolve(result);
               } catch (secondErr) {
                 try {
@@ -2238,29 +2259,35 @@
                   ctx.putImageData(imgData, 0, 0);
                   canvas.toBlob(async (hiBlob) => {
                     try {
+                      if (!hiBlob) throw new Error('Konversi binarisasi gagal');
                       const hiFile = new File([hiBlob], 'hi_qr.png', { type: 'image/png' });
                       const hiResult = await scannerInstance.scanFile(hiFile, false);
+                      cleanup();
                       resolve(hiResult);
                     } catch (thirdErr) {
-                      const approvedTickets = ticketsList.filter(t => t.status === 'Disetujui' && !t.scanOutTime && !t.emergencyLocked);
-                      if (approvedTickets.length === 1) {
-                        return resolve(`KUJANG-PASS|${approvedTickets[0].id}|${approvedTickets[0].applicantNip || 'PK-2024-8841'}|${approvedTickets[0].category || 'Dinas Kantor'}|${approvedTickets[0].plannedExit || ''}`);
-                      }
-                      reject(secondErr);
+                      cleanup();
+                      reject(new Error('QR Code tidak terbaca pada gambar. Pastikan gambar berisi QR Code yang jelas.'));
                     }
                   }, 'image/png');
                 } catch (e) {
+                  cleanup();
                   reject(secondErr);
                 }
               }
             }, 'image/png');
           } catch (err) {
+            cleanup();
             reject(err);
           }
         };
-        img.onerror = () => reject(new Error('Gagal memuat berkas gambar'));
-        img.src = URL.createObjectURL(fileInput);
+        img.onerror = () => {
+          cleanup();
+          reject(new Error('Gagal memuat berkas gambar'));
+        };
+        objectUrl = URL.createObjectURL(fileInput);
+        img.src = objectUrl;
       } catch (e) {
+        cleanup();
         reject(e);
       }
     });
@@ -2631,14 +2658,14 @@
       eligible = eligible.filter(t => {
         const raw = t.scanOutTime || t.scanInTime || t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) >= riwayatDateStart;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) >= riwayatDateStart;
       });
     }
     if (riwayatDateEnd) {
       eligible = eligible.filter(t => {
         const raw = t.scanOutTime || t.scanInTime || t.createdAt || t.plannedExit || 0;
         const d = (typeof window.parseTicketDateTime === 'function') ? window.parseTicketDateTime(raw) : new Date(raw);
-        return d && !isNaN(d.getTime()) && d.toISOString().slice(0, 10) <= riwayatDateEnd;
+        return d && !isNaN(d.getTime()) && (typeof window.toWibDateStr === 'function' ? window.toWibDateStr(d) : d.toISOString().slice(0, 10)) <= riwayatDateEnd;
       });
     }
 
@@ -2712,7 +2739,7 @@
         reqDate,
         getTNip(t),
         getTName(t) || '',
-        getTDept(t) || '',
+        t.department || '',
         t.category || '-',
         t.type || t.returnType || '-',
         t.destination || '',

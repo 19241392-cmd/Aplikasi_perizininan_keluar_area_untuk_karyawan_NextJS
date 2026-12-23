@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import dns from 'node:dns';
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
@@ -9,6 +10,30 @@ try {
 }
 
 export const dynamic = 'force-dynamic';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function isValidWebhookRequest(request) {
+  const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+  if (!expectedSecret) {
+    return { ok: false, status: 503, reason: 'Webhook secret not configured' };
+  }
+  const providedSecret = request.headers.get('x-telegram-bot-api-secret-token')?.trim() || '';
+  if (!providedSecret) {
+    return { ok: false, status: 403, reason: 'Missing webhook secret header' };
+  }
+  const a = Buffer.from(providedSecret, 'utf8');
+  const b = Buffer.from(expectedSecret, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { ok: false, status: 403, reason: 'Invalid webhook secret' };
+  }
+  return { ok: true };
+}
 
 async function replyTelegram(token, chatId, text) {
   if (!token || !chatId) return;
@@ -29,6 +54,14 @@ async function replyTelegram(token, chatId, text) {
 }
 
 export async function POST(request) {
+  const verification = isValidWebhookRequest(request);
+  if (!verification.ok) {
+    return NextResponse.json(
+      { ok: false, error: verification.reason },
+      { status: verification.status }
+    );
+  }
+
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   let update = {};
   try {
@@ -52,7 +85,7 @@ export async function POST(request) {
       await replyTelegram(
         token,
         chatId,
-        `Halo! Chat ID Telegram Anda adalah: <code>${chatId}</code>\n\nUntuk menghubungkan akun SAKTI GatePass secara otomatis, kirim:\n<code>/start NIP_ANDA</code>\nContoh: <code>/start PK-2015-1002</code>`
+        `Halo! Chat ID Telegram Anda adalah: <code>${escapeHtml(chatId)}</code>\n\nUntuk menghubungkan akun SAKTI GatePass secara otomatis, kirim:\n<code>/start NIP_ANDA</code>\nContoh: <code>/start PK-2015-1002</code>`
       );
       return NextResponse.json({ ok: true });
     }
@@ -67,7 +100,7 @@ export async function POST(request) {
         await replyTelegram(
           token,
           chatId,
-          `❌ Akun dengan identitas <code>${identifier}</code> tidak ditemukan di SAKTI GatePass.\nPastikan NIP / Username benar.`
+          `❌ Akun dengan identitas <code>${escapeHtml(identifier)}</code> tidak ditemukan di SAKTI GatePass.\nPastikan NIP / Username benar.`
         );
         return NextResponse.json({ ok: true });
       }
@@ -79,10 +112,10 @@ export async function POST(request) {
       await replyTelegram(
         token,
         chatId,
-        `✅ <b>Telegram Terhubung!</b>\n\n👤 <b>Nama:</b> ${user.name}\n🪪 <b>NIP:</b> <code>${user.nip}</code>\n🏷️ <b>Peran:</b> ${user.role}\n\nNotifikasi izin keluar dan kode OTP Reset PIN Anda akan dikirim langsung ke chat ini.`
+        `✅ <b>Telegram Terhubung!</b>\n\n👤 <b>Nama:</b> ${escapeHtml(user.name)}\n🪪 <b>NIP:</b> <code>${escapeHtml(user.nip)}</code>\n🏷️ <b>Peran:</b> ${escapeHtml(user.role)}\n\nNotifikasi izin keluar dan kode OTP Reset PIN Anda akan dikirim langsung ke chat ini.`
       );
-    } catch (error) {
-      await replyTelegram(token, chatId, `⚠️ Gagal menghubungkan akun: ${error.message}`);
+    } catch {
+      await replyTelegram(token, chatId, '⚠️ Gagal menghubungkan akun saat ini. Silakan coba lagi nanti.');
     }
   }
 

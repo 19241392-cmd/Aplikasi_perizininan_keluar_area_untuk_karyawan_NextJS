@@ -162,7 +162,7 @@
       avatarEl.title = 'Dewi Sartika (Atasan 2) — Klik untuk ganti peran';
     } else if (currentMobileRole === 'security') {
       subEl.textContent = 'Perizinan Keluar Area • Pos Jaga';
-      photoUrl = typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl('SEC-2020-042') : '/img/avatars/agus.svg';
+      photoUrl = typeof window.getEmployeePhotoUrl === 'function' ? window.getEmployeePhotoUrl('SEC-2018-042') : '/img/avatars/agus.svg';
       initials = 'SA';
       avatarEl.style.background = '#e0f2fe';
       avatarEl.style.borderColor = '#bae6fd';
@@ -660,14 +660,22 @@
         allUsers.find(u => u.roleKey === 'approver' && !delNips.has((u.nip || '').toLowerCase()));
       if (targetUser) {
         window.activeApproverUser = targetUser;
-        try { localStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetUser.nip); } catch (e) { }
+        try {
+          sessionStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetUser.nip);
+          localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+          localStorage.removeItem('KUJANG_ACTIVE_APPROVER_NIP');
+        } catch (e) { }
       }
     } else if (role === 'approver2') {
       targetUser = allUsers.find(u => u.roleKey === 'approver2' && u.status === 'Aktif' && !delNips.has((u.nip || '').toLowerCase())) ||
         allUsers.find(u => u.roleKey === 'approver2' && !delNips.has((u.nip || '').toLowerCase()));
       if (targetUser) {
         window.activeApproverUser = targetUser;
-        try { localStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetUser.nip); } catch (e) { }
+        try {
+          sessionStorage.setItem('KUJANG_ACTIVE_APPR_NIP', targetUser.nip);
+          localStorage.removeItem('KUJANG_ACTIVE_APPR_NIP');
+          localStorage.removeItem('KUJANG_ACTIVE_APPROVER_NIP');
+        } catch (e) { }
       }
     } else if (role === 'security') {
       targetUser = allUsers.find(u => u.nip === 'SEC-2018-042' && !delNips.has('sec-2018-042')) ||
@@ -791,6 +799,9 @@
     if (typeof window.stopQrScanOutWatcher === 'function') {
       window.stopQrScanOutWatcher();
     }
+    if (typeof window.stopEmergencyFaceScanner === 'function') {
+      window.stopEmergencyFaceScanner();
+    }
     window.currentOpenedMobileQrTicketId = null;
 
     const wasFromNotif = Boolean(window._openedFromNotification);
@@ -831,6 +842,16 @@
         backdrop.classList.remove('closing');
       }
     }, 280);
+
+    try {
+      if (typeof window.mobileUpdateStepperUI === 'function' && window.currentKaryawanTab === 'form_pengajuan') {
+        window.mobileUpdateStepperUI(window.currentMobileFormStep || 1);
+      }
+      window.editingTicketId = null;
+      if (typeof window.clearMobilePendingFormData === 'function') {
+        window.clearMobilePendingFormData();
+      }
+    } catch (e) { }
 
     try {
       if (history.state && history.state.mobileDetailOpen) {
@@ -945,7 +966,7 @@
       }
     };
 
-    const isSameRole = (user && user.role === currentMobileRole);
+    const isSameRole = (user && (user.roleKey || user.role) === currentMobileRole);
     const defaultProfile = actorProfiles[currentMobileRole] || actorProfiles.karyawan;
     const profile = {
       name: (isSameRole && user.name) ? user.name : defaultProfile.name,
@@ -1002,7 +1023,7 @@
           ${(currentMobileRole === 'approver' || currentMobileRole === 'approver2') ? (() => {
             const isBlk = typeof window.isApproverReassignBlocked === 'function' && window.isApproverReassignBlocked(profile.nip);
             return `
-            <button type="button" class="mobile-btn-secondary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; border: 1.5px solid ${isBlk ? '#f59e0b' : '#cbd5e1'}; color: ${isBlk ? '#b45309' : ''};" onclick="window.toggleApproverReassignOptOut && window.toggleApproverReassignOptOut(); window.openMobileProfileMenu && window.openMobileProfileMenu();">
+            <button type="button" class="mobile-btn-secondary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; border: 1.5px solid ${isBlk ? '#f59e0b' : '#cbd5e1'}; color: ${isBlk ? '#b45309' : ''};" onclick="window.toggleApproverReassignOptOut && window.toggleApproverReassignOptOut(); window.openMobileAvatarMenu && window.openMobileAvatarMenu();">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                 <circle cx="8.5" cy="7" r="4"></circle>
@@ -1235,6 +1256,15 @@
         confirmText: 'Hapus',
         onConfirm: handler
       });
+      return;
+    }
+
+    const sheet = document.getElementById('mobileActionSheet');
+    const backdrop = document.getElementById('mobileModalBackdrop');
+    if (!sheet || !backdrop) {
+      if (confirm(`Hapus ${finishedTickets.length} tiket riwayat selesai dari daftar tampilan Anda?`)) {
+        handler();
+      }
       return;
     }
 
